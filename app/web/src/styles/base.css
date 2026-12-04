@@ -1,0 +1,26 @@
+/* Minimal base styles for Stage A. 1.11 replaces this with the Graphite tokens and full base. */
+:root {
+  color-scheme: dark;
+  font-family:
+    system-ui,
+    -apple-system,
+    'Segoe UI',
+    Roboto,
+    sans-serif;
+  color: #ededf0;
+  background: #0a0a0c;
+}
+
+body {
+  margin: 0;
+}
+
+main {
+  max-width: 1240px;
+  margin: 0 auto;
+  padding: 32px 24px;
+}
+
+a {
+  color: #7c83ff;
+}

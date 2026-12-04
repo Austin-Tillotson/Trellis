@@ -110,7 +110,16 @@ Tests sit next to the code they test, named `*.test.ts` or `*.test.tsx`. Web tes
 
 ### GraphQL types
 
-The API is schema-first. `app/api/src/graphql/schema.graphql` is the source of truth, and GraphQL Codegen turns it into resolver types in `app/api/src/generated/`. That folder is git-ignored and rebuilt by `npm run codegen`, which `lint`, `typecheck` and the API `dev` script run automatically. After changing the schema, run `npm run codegen` so your editor sees the new types.
+The API is schema-first. `app/api/src/graphql/schema.graphql` is the source of truth, and GraphQL Codegen generates types from it for both sides:
+
+| Workspace | Output (git-ignored)     | What it contains                                                                  |
+| --------- | ------------------------ | --------------------------------------------------------------------------------- |
+| API       | `app/api/src/generated/` | Resolver types                                                                    |
+| Web       | `app/web/src/gql/`       | A typed `graphql()` function: each query written with it returns fully typed data |
+
+`npm run codegen` rebuilds both. `lint`, `typecheck`, `build` and both `dev` scripts run it automatically. After changing the schema or a web query, run `npm run codegen` so your editor sees the new types.
+
+Web queries are checked against the schema. If a query asks for a field the schema doesn't have, codegen fails with `Cannot query field "…"`. If a component reads a field its query didn't request, `tsc` fails.
 
 ## 3. Running the site
 
@@ -128,6 +137,10 @@ This starts the web app and the API together, with prefixed `[web]` and `[api]` 
 | API     | http://localhost:4000 | Express + Apollo Server, restarts on every save |
 
 `npm run dev` starts the database first (`npm run db:up`), so Docker Desktop must be running.
+
+The web app calls the API at `/api/...`. Vite proxies that path to `http://localhost:4000`, so the browser only ever talks to port 5173, the same way it will talk to CloudFront in production. Until the redesigned dashboard arrives, `/` lists the first five employees from the database. That proves the whole web → API → database loop works.
+
+If the page shows "Received status code 502" right after startup, the web app loaded before the API was listening. Wait for `[api] API ready` and refresh.
 
 ### One piece at a time
 
@@ -282,5 +295,4 @@ docker compose down -v; npm run db:up; npm run db:reset
 
 This guide is updated as each Phase 1 step lands. Still to come:
 
-- **1.5:** GraphQL Codegen for the web app, and the Vite `/api` proxy.
 - **1.9:** `AUTH_MODE=local` (default, works offline) or `AUTH_MODE=cognito` for sign-in.

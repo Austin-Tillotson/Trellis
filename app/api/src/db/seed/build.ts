@@ -77,7 +77,9 @@ export function orderTopDown(list: readonly SeedEmployee[]): SeedEmployee[] {
   if (ordered.length !== list.length) {
     // Anyone not reached from the CEO is in a loop of managers.
     const reached = new Set(ordered.map((employee) => employee.key));
-    const stuck = list.filter((employee) => !reached.has(employee.key)).map((employee) => employee.key);
+    const stuck = list
+      .filter((employee) => !reached.has(employee.key))
+      .map((employee) => employee.key);
     throw new Error(`Reporting cycle involving: ${stuck.join(', ')}`);
   }
   return ordered;
