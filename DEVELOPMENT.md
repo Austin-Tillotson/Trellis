@@ -16,7 +16,7 @@ The repo is an npm workspaces monorepo:
 
 - **Node 24** (pinned in `.nvmrc`). With nvm: `nvm use`. Check with `node -v`.
 - **npm 11** (ships with Node 24).
-- **Docker Desktop**, for the local Postgres database (used from step 1.3 onward).
+- **Docker Desktop**, for the local Postgres database. It must be running before `npm run dev`.
 
 ### Install
 
@@ -31,6 +31,24 @@ npm install <package> -w app/web
 ```
 
 Use `-D` for a dev dependency.
+
+### Local settings and database (first time only)
+
+Copy the example settings. `.env` is git-ignored and only holds the throwaway credentials for the local Docker database:
+
+```powershell
+Copy-Item .env.example .env
+```
+
+Then start Postgres and create the tables:
+
+```powershell
+npm run db:up
+```
+
+```powershell
+npm run db:migrate
+```
 
 ### Clean reinstall
 
@@ -88,6 +106,8 @@ npm test -w app/web -- App.test
 
 Tests sit next to the code they test, named `*.test.ts` or `*.test.tsx`. Web tests run in a simulated browser (jsdom) with Testing Library. Their shared setup is in `app/web/src/test/setup.ts`. API tests run in Node. They call resolvers through Apollo Server, the Express routes through Supertest, and the Lambda handler with sample API Gateway events, so no server needs to be running.
 
+**Database tests** (`app/api/src/db/db.test.ts`) run against the local Postgres whenever `DATABASE_URL` is set, which `.env` does. Start the database first (`npm run db:up`), or those tests fail with a connection error. Without a `.env` they are skipped. They roll back everything they write.
+
 ### GraphQL types
 
 The API is schema-first. `app/api/src/graphql/schema.graphql` is the source of truth, and GraphQL Codegen turns it into resolver types in `app/api/src/generated/`. That folder is git-ignored and rebuilt by `npm run codegen`, which `lint`, `typecheck` and the API `dev` script run automatically. After changing the schema, run `npm run codegen` so your editor sees the new types.
@@ -107,6 +127,8 @@ This starts the web app and the API together, with prefixed `[web]` and `[api]` 
 | Web     | http://localhost:5173 | Vite dev server with hot reload                 |
 | API     | http://localhost:4000 | Express + Apollo Server, restarts on every save |
 
+`npm run dev` starts the database first (`npm run db:up`), so Docker Desktop must be running.
+
 ### One piece at a time
 
 Start just the web app:
@@ -123,12 +145,12 @@ npm run dev -w app/api
 
 ### API endpoints
 
-| URL                               | What you get                                                                    |
-| --------------------------------- | ------------------------------------------------------------------------------- |
-| http://localhost:4000/api/health  | `{ "status": "ok", "version": ... }`, a quick "is it up" check                  |
-| http://localhost:4000/api/graphql | Open in a browser for **Apollo Sandbox**, to explore the schema and run queries |
+| URL                               | What you get                                                                                   |
+| --------------------------------- | ---------------------------------------------------------------------------------------------- |
+| http://localhost:4000/api/health  | `{ "status": "ok", "version": ..., "db": "ok" }`. `db` is `"error"` if Postgres is unreachable |
+| http://localhost:4000/api/graphql | Open in a browser for **Apollo Sandbox**, to explore the schema and run queries                |
 
-Try `{ health { status version } }` in Sandbox. From PowerShell:
+Try `{ health { status version db } }` or `{ employees(first: 5) { displayName department { name } } }` in Sandbox. `employees` is empty until the seed data arrives in step 1.4. From PowerShell:
 
 ```powershell
 Invoke-RestMethod http://localhost:4000/api/health
@@ -136,13 +158,14 @@ Invoke-RestMethod http://localhost:4000/api/health
 
 ### Environment variables
 
-The API validates its settings at startup and stops with a clear message if one is invalid. All have defaults, so nothing is needed yet.
+The API reads `.env` at the repo root, validates its settings at startup, and stops with a clear message if one is missing or invalid. Variables already set in your shell take priority over `.env`.
 
-| Variable      | Default             | Notes                                             |
-| ------------- | ------------------- | ------------------------------------------------- |
-| `API_PORT`    | `4000`              | Port for the local API server                     |
-| `APP_VERSION` | the package version | Shown by `/api/health`. CI sets it to the git SHA |
-| `NODE_ENV`    | `development`       | `development`, `test` or `production`             |
+| Variable       | Default             | Notes                                                                     |
+| -------------- | ------------------- | ------------------------------------------------------------------------- |
+| `API_PORT`     | `4000`              | Port for the local API server                                             |
+| `APP_VERSION`  | the package version | Shown by `/api/health`. CI sets it to the git SHA                         |
+| `NODE_ENV`     | `development`       | `development`, `test` or `production`                                     |
+| `DATABASE_URL` | none (required)     | Local Postgres URL, from `.env.example`. In AWS it comes from SSM instead |
 
 ### Preview the production build
 
@@ -158,11 +181,87 @@ npm run preview -w app/web
 
 The preview opens at http://localhost:4173.
 
+## 4. The local database
+
+Postgres 17 runs in Docker (`docker-compose.yml`) on port 5432, with its data kept in a Docker volume between restarts.
+
+| Command               | What it does                                                        |
+| --------------------- | ------------------------------------------------------------------- |
+| `npm run db:up`       | Starts Postgres and waits until it is ready                         |
+| `npm run db:down`     | Stops Postgres. Data is kept                                        |
+| `npm run db:migrate`  | Applies any migrations not yet run. Safe to repeat                  |
+| `npm run db:generate` | Writes a new SQL migration from changes in `app/api/src/db/schema/` |
+
+Start and stop the database:
+
+```powershell
+npm run db:up
+```
+
+```powershell
+npm run db:down
+```
+
+### After pulling changes
+
+`npm run dev` starts the database but does not migrate it. If the changes you pulled include new files in `app/api/src/db/migrations/`, apply them before starting the site:
+
+```powershell
+npm run db:migrate
+```
+
+Running it when there is nothing new is harmless: already-applied migrations are skipped.
+
+### Changing the database schema
+
+1. Edit the table definitions in `app/api/src/db/schema/`.
+2. Generate a migration. It writes a new numbered `.sql` file to `app/api/src/db/migrations/`:
+
+   ```powershell
+   npm run db:generate
+   ```
+
+3. Read the generated SQL before applying it. Look out for anything that loses data, such as a dropped or renamed column. drizzle-kit may ask whether a change is a rename or a drop.
+4. Apply it to your local database:
+
+   ```powershell
+   npm run db:migrate
+   ```
+
+5. Commit the schema change and the migration files (including `migrations/meta/`) together. Never edit a migration that has already been applied; add a new one instead.
+
+### Where migrations run automatically
+
+Generating a migration is always manual, so a person reviews the SQL. Applying migrations happens on its own in these places:
+
+| Where              | When                                  | How                                                                         |
+| ------------------ | ------------------------------------- | --------------------------------------------------------------------------- |
+| API tests          | `npm test`, when a database is set    | `db.test.ts` runs all migrations first                                      |
+| Live site (Neon)   | Every deploy (from steps 1.7 and 1.8) | The migrate Lambda runs during `cdk deploy`, triggered by merging to `main` |
+| `npm run db:reset` | When you run it (from step 1.4)       | Migrates, then reloads the demo data                                        |
+
+### Looking at the data
+
+Open a `psql` prompt inside the container:
+
+```powershell
+docker exec -it trellis-postgres psql -U trellis -d trellis
+```
+
+Useful commands there: `\dt` lists tables, `\d employees` describes one, `\q` quits.
+
+### Starting over
+
+To delete the local database completely and recreate it empty:
+
+```powershell
+docker compose down -v; npm run db:up; npm run db:migrate
+```
+
 ## Coming in later steps
 
 This guide is updated as each Phase 1 step lands. Still to come:
 
-- **1.3:** local Postgres (`npm run db:up` / `db:down`), migrations (`db:generate`, `db:migrate`) and a `.env` file copied from `.env.example`.
 - **1.4:** demo data (`npm run db:seed`, `npm run db:reset`).
 - **1.5:** GraphQL Codegen for the web app, and the Vite `/api` proxy.
 - **1.9:** `AUTH_MODE=local` (default, works offline) or `AUTH_MODE=cognito` for sign-in.

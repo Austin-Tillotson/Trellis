@@ -21,8 +21,8 @@ import { getHealth } from '../health';
 export function createApp(apollo: ApolloServer<GraphQLContext>): express.Express {
   const app = express();
 
-  app.get('/api/health', (_req, res) => {
-    res.json(getHealth());
+  app.get('/api/health', async (_req, res) => {
+    res.json(await getHealth());
   });
 
   app.use(

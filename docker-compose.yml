@@ -1,0 +1,22 @@
+# Local Postgres for development. The deployed site uses Neon instead (step 1.7).
+# Start: npm run db:up · Stop: npm run db:down (data is kept in the named volume)
+services:
+  postgres:
+    image: postgres:17
+    container_name: trellis-postgres
+    environment:
+      POSTGRES_USER: trellis
+      POSTGRES_PASSWORD: trellis
+      POSTGRES_DB: trellis
+    ports:
+      - '5432:5432'
+    volumes:
+      - trellis-pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ['CMD-SHELL', 'pg_isready -U trellis -d trellis']
+      interval: 2s
+      timeout: 5s
+      retries: 15
+
+volumes:
+  trellis-pgdata:

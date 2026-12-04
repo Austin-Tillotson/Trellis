@@ -10,6 +10,12 @@ const config: CodegenConfig = {
         contextType: '../graphql/context#GraphQLContext',
         useTypeImports: true,
         enumsAsTypes: true,
+        // Resolvers for these types receive database rows, not the GraphQL shape. Fields that
+        // don't exist on the row (displayName, department, ...) then need their own resolvers.
+        mappers: {
+          Department: '../db/schema#DepartmentRow',
+          Employee: '../db/schema#EmployeeRow',
+        },
       },
     },
   },

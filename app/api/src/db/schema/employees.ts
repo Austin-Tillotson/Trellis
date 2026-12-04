@@ -1,0 +1,37 @@
+import { boolean, date, index, pgTable, text, uuid, type AnyPgColumn } from 'drizzle-orm/pg-core';
+import { id, timestamps } from './columns';
+import { departments } from './departments';
+import { employeeRole } from './enums';
+
+export const employees = pgTable(
+  'employees',
+  {
+    id: id(),
+    authUsername: text('auth_username').unique(), // Cognito username; null = no login (most employees)
+    email: text('email').notNull().unique(),
+    firstName: text('first_name').notNull(),
+    lastName: text('last_name').notNull(),
+    preferredName: text('preferred_name'),
+    pronouns: text('pronouns'),
+    jobTitle: text('job_title').notNull(),
+    role: employeeRole('role').notNull().default('EMPLOYEE'),
+    departmentId: uuid('department_id')
+      .notNull()
+      .references(() => departments.id),
+    // Self-reference: AnyPgColumn breaks the circular type. Null only for the CEO.
+    managerId: uuid('manager_id').references((): AnyPgColumn => employees.id),
+    location: text('location').notNull(), // 'Denver', 'Remote · Austin'
+    phone: text('phone'),
+    bio: text('bio'),
+    avatarColor: text('avatar_color').notNull(), // background for the initials avatar
+    hireDate: date('hire_date').notNull(),
+    isActive: boolean('is_active').notNull().default(true),
+    ...timestamps,
+  },
+  (table) => [
+    index('employees_manager_id_idx').on(table.managerId),
+    index('employees_department_id_idx').on(table.departmentId),
+  ],
+);
+
+export type EmployeeRow = typeof employees.$inferSelect;

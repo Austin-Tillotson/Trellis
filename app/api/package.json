@@ -9,7 +9,9 @@
     "lint": "npm run codegen && eslint .",
     "typecheck": "npm run codegen && tsc --noEmit",
     "test": "vitest run",
-    "test:watch": "vitest"
+    "test:watch": "vitest",
+    "db:generate": "drizzle-kit generate",
+    "db:migrate": "tsx src/db/migrate-run.ts"
   },
   "devDependencies": {
     "@graphql-codegen/cli": "^8.0.0",
@@ -18,7 +20,9 @@
     "@types/aws-lambda": "^8.10.164",
     "@types/express": "^5.0.6",
     "@types/node": "^24.10.0",
+    "@types/pg": "^8.23.1",
     "@types/supertest": "^7.2.1",
+    "drizzle-kit": "^0.31.11",
     "supertest": "^7.3.2",
     "tsx": "^4.23.15",
     "vitest": "^5.1.2"
@@ -27,8 +31,10 @@
     "@apollo/server": "^5.5.4",
     "@as-integrations/aws-lambda": "^4.1.0",
     "@as-integrations/express5": "^1.1.2",
+    "drizzle-orm": "^0.45.4",
     "express": "^5.3.0",
     "graphql": "^16.15.0",
+    "pg": "^8.23.1",
     "zod": "^4.6.7"
   }
 }

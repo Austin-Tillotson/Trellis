@@ -1,7 +1,12 @@
 // Local development entry point: `npm run dev -w app/api` runs this with `tsx watch`.
+import '../load-env'; // must stay first: fills process.env from .env before config is read
 import { config } from '../config';
 import { createApolloServer } from '../graphql/server';
 import { createApp } from './app';
+
+if (!config.DATABASE_URL) {
+  throw new Error('DATABASE_URL is not set. Copy .env.example to .env at the repo root.');
+}
 
 const apollo = createApolloServer();
 await apollo.start();

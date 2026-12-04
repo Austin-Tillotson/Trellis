@@ -12,14 +12,18 @@
     "app/infra"
   ],
   "scripts": {
-    "dev": "concurrently --kill-others-on-fail --names web,api --prefix-colors cyan,magenta \"npm run dev -w app/web\" \"npm run dev -w app/api --if-present\"",
+    "dev": "npm run db:up && concurrently --kill-others-on-fail --names web,api --prefix-colors cyan,magenta \"npm run dev -w app/web\" \"npm run dev -w app/api --if-present\"",
     "codegen": "npm run codegen --workspaces --if-present",
     "lint": "npm run codegen && eslint .",
     "typecheck": "npm run typecheck --workspaces --if-present",
     "test": "npm run test --workspaces --if-present",
     "build": "npm run build -w app/web -w app/api --if-present",
     "format": "prettier --write .",
-    "format:check": "prettier --check ."
+    "format:check": "prettier --check .",
+    "db:up": "docker compose up -d --wait",
+    "db:down": "docker compose down",
+    "db:generate": "npm run db:generate -w app/api",
+    "db:migrate": "npm run db:migrate -w app/api"
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",

@@ -1,0 +1,4 @@
+// Every table and enum. drizzle-kit reads this file to generate migrations.
+export * from './departments';
+export * from './employees';
+export * from './enums';

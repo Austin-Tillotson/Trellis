@@ -11,6 +11,8 @@ const envSchema = z.object({
     .string()
     .min(1)
     .default(process.env.npm_package_version ?? 'dev'),
+  // Locally from .env. Optional here because in AWS it comes from SSM Parameter Store (1.7).
+  DATABASE_URL: z.url({ protocol: /^postgres(ql)?$/ }).optional(),
 });
 
 export type Config = z.infer<typeof envSchema>;

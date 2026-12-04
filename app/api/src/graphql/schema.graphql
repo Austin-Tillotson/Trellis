@@ -1,5 +1,7 @@
 type Query {
   health: Health!
+  "Temporary (Stage A): proves the web → API → database loop. Phase 2 replaces it with the directory query."
+  employees(first: Int = 10): [Employee!]!
 }
 
 type Health {
@@ -7,4 +9,37 @@ type Health {
   status: String!
   "Git SHA in AWS, package version locally."
   version: String!
+  "\"ok\" if the database answered, otherwise \"error\"."
+  db: String!
+}
+
+"What an employee may do in Trellis."
+enum Role {
+  EMPLOYEE
+  MANAGER
+  ADMIN
+}
+
+type Department {
+  id: ID!
+  name: String!
+  "Token name or hex colour, used for department dots and bars."
+  color: String!
+}
+
+type Employee {
+  id: ID!
+  firstName: String!
+  lastName: String!
+  "Preferred name (or first name) plus last name."
+  displayName: String!
+  "Two letters for the avatar, from the display name."
+  initials: String!
+  email: String!
+  jobTitle: String!
+  role: Role!
+  department: Department!
+  location: String!
+  "Background colour for the initials avatar."
+  avatarColor: String!
 }

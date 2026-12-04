@@ -1,6 +1,7 @@
 import assert from 'node:assert';
 import { describe, expect, it } from 'vitest';
 import { config } from '../../config';
+import { buildContext } from '../context';
 import { createApolloServer } from '../server';
 
 describe('health query', () => {
@@ -8,7 +9,7 @@ describe('health query', () => {
     const server = createApolloServer();
     const response = await server.executeOperation(
       { query: '{ health { status version } }' },
-      { contextValue: {} },
+      { contextValue: await buildContext() },
     );
 
     assert(response.body.kind === 'single');

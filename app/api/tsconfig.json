@@ -3,5 +3,5 @@
   "compilerOptions": {
     "types": ["node"]
   },
-  "include": ["src", "codegen.ts"]
+  "include": ["src", "codegen.ts", "drizzle.config.ts", "vitest.config.ts"]
 }
