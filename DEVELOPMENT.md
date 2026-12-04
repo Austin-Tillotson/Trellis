@@ -71,6 +71,7 @@ These are the same checks CI runs. Run them all before pushing.
 | `npm run format`       | Prettier: rewrites files to the project style                   |
 | `npm run format:check` | Prettier: reports files that aren't formatted, changes nothing  |
 | `npm run codegen`      | Regenerates GraphQL types (lint and typecheck run it for you)   |
+| `npm run synth`        | Builds the CloudFormation templates (no AWS calls needed)       |
 
 Run everything in one go:
 
@@ -291,8 +292,42 @@ To delete the local database completely and recreate it from scratch:
 docker compose down -v; npm run db:up; npm run db:reset
 ```
 
+## 5. AWS infrastructure
+
+The AWS setup is a CDK app in `app/infra`. `bin/trellis.ts` creates every stack, `lib/config.ts` holds the shared settings, and each stack has its own file in `lib/`. Everything is deployed to `us-east-1` and tagged `project=trellis`.
+
+| Stack          | Stack name in AWS | Contains             |
+| -------------- | ----------------- | -------------------- |
+| `AccountStack` | `trellis-account` | $5/month cost budget |
+
+### What you need
+
+- **AWS CLI v2** with a named profile, `trellis`, that signs in through IAM Identity Center (SSO). Never use the root user.
+- **`TRELLIS_ALERT_EMAIL`** in the repo-root `.env`: the address that receives budget alerts. It's personal, so it's kept out of the repo. Synth stops with a clear message if it's missing.
+
+No AWS credentials are needed for `npm run synth`, `npm test` or `npm run typecheck`.
+
+### Commands
+
+All CDK commands run from `app/infra`. `npx cdk` uses the CDK version pinned in its `package.json`.
+
+| Command                                                            | What it does                                                     |
+| ------------------------------------------------------------------ | ---------------------------------------------------------------- |
+| `aws sso login --profile trellis`                                  | Signs in. Sessions expire, so run this again when AWS says so    |
+| `npx cdk synth`                                                    | Builds the templates into `cdk.out/` (git-ignored)               |
+| `npx cdk diff --profile trellis`                                   | Shows what a deploy would change in the account                  |
+| `npx cdk deploy AccountStack --profile trellis`                    | Deploys one stack. Changes your AWS account                      |
+| `npx cdk bootstrap aws://<account-id>/us-east-1 --profile trellis` | One time per account and region: creates CDK's staging resources |
+
+Read `cdk diff` before every deploy. From 1.8 on, merging to `main` deploys automatically, so manual deploys are only for setting things up.
+
+### Cost
+
+The target is **$0/month**. The `trellis-monthly-cost` budget emails `TRELLIS_ALERT_EMAIL` at 20%, 50% and 100% of $5 actual spend, and when the month's forecast passes $5. It ignores credits, so real usage shows up even while free-tier credits are paying for it. Any alert means something unexpected is running: check **Billing and Cost Management → Bills**, or **Cost Explorer** grouped by the `project` tag.
+
 ## Coming in later steps
 
 This guide is updated as each Phase 1 step lands. Still to come:
 
+- **1.7:** Neon, SSM parameters, and the `DataStack`, `ApiStack` and `WebStack` deploys.
 - **1.9:** `AUTH_MODE=local` (default, works offline) or `AUTH_MODE=cognito` for sign-in.
