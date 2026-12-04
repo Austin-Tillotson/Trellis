@@ -9,3 +9,6 @@ cdk.out/
 
 # Claude Code local settings
 .claude/
+
+# Local design material
+design/

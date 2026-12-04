@@ -1,0 +1,9 @@
+node_modules/
+dist/
+cdk.out/
+coverage/
+package-lock.json
+design/
+app/web/src/gql/
+app/api/src/generated/
+app/api/src/db/migrations/
