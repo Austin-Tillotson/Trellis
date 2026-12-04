@@ -1,0 +1,10 @@
+type Query {
+  health: Health!
+}
+
+type Health {
+  "Always \"ok\" when the API is serving requests."
+  status: String!
+  "Git SHA in AWS, package version locally."
+  version: String!
+}

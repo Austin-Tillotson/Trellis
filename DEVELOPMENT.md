@@ -52,6 +52,7 @@ These are the same checks CI runs. Run them all before pushing.
 | `npm run build`        | Production build of web (and the API, once it has a build step) |
 | `npm run format`       | Prettier: rewrites files to the project style                   |
 | `npm run format:check` | Prettier: reports files that aren't formatted, changes nothing  |
+| `npm run codegen`      | Regenerates GraphQL types (lint and typecheck run it for you)   |
 
 Run everything in one go:
 
@@ -85,7 +86,11 @@ npm test -w app/web -- App.test
 
 ### Where tests live
 
-Tests sit next to the code they test, named `*.test.ts` or `*.test.tsx`. Web tests run in a simulated browser (jsdom) with Testing Library. Their shared setup is in `app/web/src/test/setup.ts`. API tests run in Node.
+Tests sit next to the code they test, named `*.test.ts` or `*.test.tsx`. Web tests run in a simulated browser (jsdom) with Testing Library. Their shared setup is in `app/web/src/test/setup.ts`. API tests run in Node. They call resolvers through Apollo Server, the Express routes through Supertest, and the Lambda handler with sample API Gateway events, so no server needs to be running.
+
+### GraphQL types
+
+The API is schema-first. `app/api/src/graphql/schema.graphql` is the source of truth, and GraphQL Codegen turns it into resolver types in `app/api/src/generated/`. That folder is git-ignored and rebuilt by `npm run codegen`, which `lint`, `typecheck` and the API `dev` script run automatically. After changing the schema, run `npm run codegen` so your editor sees the new types.
 
 ## 3. Running the site
 
@@ -97,10 +102,10 @@ npm run dev
 
 This starts the web app and the API together, with prefixed `[web]` and `[api]` output. Stop both with `Ctrl+C`.
 
-| Service | URL                   | Notes                                                             |
-| ------- | --------------------- | ----------------------------------------------------------------- |
-| Web     | http://localhost:5173 | Vite dev server with hot reload                                   |
-| API     | http://localhost:4000 | Added in step 1.2. Until then it exits at once, which is expected |
+| Service | URL                   | Notes                                           |
+| ------- | --------------------- | ----------------------------------------------- |
+| Web     | http://localhost:5173 | Vite dev server with hot reload                 |
+| API     | http://localhost:4000 | Express + Apollo Server, restarts on every save |
 
 ### One piece at a time
 
@@ -109,6 +114,35 @@ Start just the web app:
 ```powershell
 npm run dev -w app/web
 ```
+
+Start just the API:
+
+```powershell
+npm run dev -w app/api
+```
+
+### API endpoints
+
+| URL                               | What you get                                                                    |
+| --------------------------------- | ------------------------------------------------------------------------------- |
+| http://localhost:4000/api/health  | `{ "status": "ok", "version": ... }`, a quick "is it up" check                  |
+| http://localhost:4000/api/graphql | Open in a browser for **Apollo Sandbox**, to explore the schema and run queries |
+
+Try `{ health { status version } }` in Sandbox. From PowerShell:
+
+```powershell
+Invoke-RestMethod http://localhost:4000/api/health
+```
+
+### Environment variables
+
+The API validates its settings at startup and stops with a clear message if one is invalid. All have defaults, so nothing is needed yet.
+
+| Variable      | Default             | Notes                                             |
+| ------------- | ------------------- | ------------------------------------------------- |
+| `API_PORT`    | `4000`              | Port for the local API server                     |
+| `APP_VERSION` | the package version | Shown by `/api/health`. CI sets it to the git SHA |
+| `NODE_ENV`    | `development`       | `development`, `test` or `production`             |
 
 ### Preview the production build
 
@@ -128,7 +162,6 @@ The preview opens at http://localhost:4173.
 
 This guide is updated as each Phase 1 step lands. Still to come:
 
-- **1.2:** the API dev server on port 4000 (`npm run dev -w app/api`) and a health check at `/api/health`.
 - **1.3:** local Postgres (`npm run db:up` / `db:down`), migrations (`db:generate`, `db:migrate`) and a `.env` file copied from `.env.example`.
 - **1.4:** demo data (`npm run db:seed`, `npm run db:reset`).
 - **1.5:** GraphQL Codegen for the web app, and the Vite `/api` proxy.

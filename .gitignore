@@ -12,3 +12,7 @@ cdk.out/
 
 # Local design material
 design/
+
+# Generated code
+app/api/src/generated/
+app/web/src/gql/

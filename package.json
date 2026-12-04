@@ -13,7 +13,8 @@
   ],
   "scripts": {
     "dev": "concurrently --kill-others-on-fail --names web,api --prefix-colors cyan,magenta \"npm run dev -w app/web\" \"npm run dev -w app/api --if-present\"",
-    "lint": "eslint .",
+    "codegen": "npm run codegen --workspaces --if-present",
+    "lint": "npm run codegen && eslint .",
     "typecheck": "npm run typecheck --workspaces --if-present",
     "test": "npm run test --workspaces --if-present",
     "build": "npm run build -w app/web -w app/api --if-present",

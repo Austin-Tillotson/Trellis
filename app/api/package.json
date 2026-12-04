@@ -4,13 +4,31 @@
   "version": "0.0.0",
   "type": "module",
   "scripts": {
-    "lint": "eslint .",
-    "typecheck": "tsc --noEmit",
+    "dev": "npm run codegen && tsx watch --include src/graphql/schema.graphql src/server/local.ts",
+    "codegen": "graphql-codegen --config codegen.ts",
+    "lint": "npm run codegen && eslint .",
+    "typecheck": "npm run codegen && tsc --noEmit",
     "test": "vitest run",
     "test:watch": "vitest"
   },
   "devDependencies": {
+    "@graphql-codegen/cli": "^8.0.0",
+    "@graphql-codegen/typescript": "^7.0.1",
+    "@graphql-codegen/typescript-resolvers": "^7.0.1",
+    "@types/aws-lambda": "^8.10.164",
+    "@types/express": "^5.0.6",
     "@types/node": "^24.10.0",
+    "@types/supertest": "^7.2.1",
+    "supertest": "^7.3.2",
+    "tsx": "^4.23.15",
     "vitest": "^5.1.2"
+  },
+  "dependencies": {
+    "@apollo/server": "^5.5.4",
+    "@as-integrations/aws-lambda": "^4.1.0",
+    "@as-integrations/express5": "^1.1.2",
+    "express": "^5.3.0",
+    "graphql": "^16.15.0",
+    "zod": "^4.6.7"
   }
 }
