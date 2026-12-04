@@ -40,14 +40,14 @@ Copy the example settings. `.env` is git-ignored and only holds the throwaway cr
 Copy-Item .env.example .env
 ```
 
-Then start Postgres and create the tables:
+Then start Postgres, create the tables and load the demo company:
 
 ```powershell
 npm run db:up
 ```
 
 ```powershell
-npm run db:migrate
+npm run db:reset
 ```
 
 ### Clean reinstall
@@ -106,7 +106,7 @@ npm test -w app/web -- App.test
 
 Tests sit next to the code they test, named `*.test.ts` or `*.test.tsx`. Web tests run in a simulated browser (jsdom) with Testing Library. Their shared setup is in `app/web/src/test/setup.ts`. API tests run in Node. They call resolvers through Apollo Server, the Express routes through Supertest, and the Lambda handler with sample API Gateway events, so no server needs to be running.
 
-**Database tests** (`app/api/src/db/db.test.ts`) run against the local Postgres whenever `DATABASE_URL` is set, which `.env` does. Start the database first (`npm run db:up`), or those tests fail with a connection error. Without a `.env` they are skipped. They roll back everything they write.
+**Database tests** (`app/api/src/db/db.test.ts`) run against the local Postgres whenever `DATABASE_URL` is set, which `.env` does. Start the database first (`npm run db:up`), or those tests fail with a connection error. Without a `.env` they are skipped. The seed tests reload the demo data, exactly as `npm run db:seed` does; the other database tests roll back everything they write.
 
 ### GraphQL types
 
@@ -150,7 +150,7 @@ npm run dev -w app/api
 | http://localhost:4000/api/health  | `{ "status": "ok", "version": ..., "db": "ok" }`. `db` is `"error"` if Postgres is unreachable |
 | http://localhost:4000/api/graphql | Open in a browser for **Apollo Sandbox**, to explore the schema and run queries                |
 
-Try `{ health { status version db } }` or `{ employees(first: 5) { displayName department { name } } }` in Sandbox. `employees` is empty until the seed data arrives in step 1.4. From PowerShell:
+Try `{ health { status version db } }` or `{ employees(first: 5) { displayName department { name } } }` in Sandbox. From PowerShell:
 
 ```powershell
 Invoke-RestMethod http://localhost:4000/api/health
@@ -191,6 +191,8 @@ Postgres 17 runs in Docker (`docker-compose.yml`) on port 5432, with its data ke
 | `npm run db:down`     | Stops Postgres. Data is kept                                        |
 | `npm run db:migrate`  | Applies any migrations not yet run. Safe to repeat                  |
 | `npm run db:generate` | Writes a new SQL migration from changes in `app/api/src/db/schema/` |
+| `npm run db:seed`     | Wipes the demo data and loads it again. Safe to repeat              |
+| `npm run db:reset`    | `db:migrate`, then `db:seed`                                        |
 
 Start and stop the database:
 
@@ -238,7 +240,25 @@ Generating a migration is always manual, so a person reviews the SQL. Applying m
 | ------------------ | ------------------------------------- | --------------------------------------------------------------------------- |
 | API tests          | `npm test`, when a database is set    | `db.test.ts` runs all migrations first                                      |
 | Live site (Neon)   | Every deploy (from steps 1.7 and 1.8) | The migrate Lambda runs during `cdk deploy`, triggered by merging to `main` |
-| `npm run db:reset` | When you run it (from step 1.4)       | Migrates, then reloads the demo data                                        |
+| `npm run db:reset` | When you run it                       | Migrates, then reloads the demo data                                        |
+
+### Demo data
+
+The seed loads a fictional company: 50 employees across 7 departments, up to 4 levels deep under the CEO, Helen Ward. Three of them are the demo users that the sign-in buttons log in as (from step 1.9):
+
+| Role     | Employee                          | `auth_username` |
+| -------- | --------------------------------- | --------------- |
+| Employee | Sam Chen, Software Engineer       | `demo-employee` |
+| Manager  | Jordan Reyes, Engineering Manager | `demo-manager`  |
+| Admin    | Priya Shah, Head of People        | `demo-admin`    |
+
+The data is hand-written in `app/api/src/db/seed/data/`. To change it, edit those files and run `npm run db:seed`. Each person keeps the same ID across re-seeds.
+
+To undo changes you made to the data while testing, reload it:
+
+```powershell
+npm run db:seed
+```
 
 ### Looking at the data
 
@@ -252,16 +272,15 @@ Useful commands there: `\dt` lists tables, `\d employees` describes one, `\q` qu
 
 ### Starting over
 
-To delete the local database completely and recreate it empty:
+To delete the local database completely and recreate it from scratch:
 
 ```powershell
-docker compose down -v; npm run db:up; npm run db:migrate
+docker compose down -v; npm run db:up; npm run db:reset
 ```
 
 ## Coming in later steps
 
 This guide is updated as each Phase 1 step lands. Still to come:
 
-- **1.4:** demo data (`npm run db:seed`, `npm run db:reset`).
 - **1.5:** GraphQL Codegen for the web app, and the Vite `/api` proxy.
 - **1.9:** `AUTH_MODE=local` (default, works offline) or `AUTH_MODE=cognito` for sign-in.

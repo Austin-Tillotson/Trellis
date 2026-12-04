@@ -23,7 +23,9 @@
     "db:up": "docker compose up -d --wait",
     "db:down": "docker compose down",
     "db:generate": "npm run db:generate -w app/api",
-    "db:migrate": "npm run db:migrate -w app/api"
+    "db:migrate": "npm run db:migrate -w app/api",
+    "db:seed": "npm run db:seed -w app/api",
+    "db:reset": "npm run db:migrate && npm run db:seed"
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",
