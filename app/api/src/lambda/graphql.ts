@@ -6,6 +6,7 @@ import type {
   APIGatewayProxyStructuredResultV2,
   Context,
 } from 'aws-lambda';
+import { initDb } from '../db/client';
 import { buildContext } from '../graphql/context';
 import { createApolloServer } from '../graphql/server';
 import { getHealth } from '../health';
@@ -20,6 +21,10 @@ const graphqlHandler = startServerAndCreateLambdaHandler(
 /**
  * Lambda entry point for API Gateway HTTP API (payload format 2.0) requests.
  *
+ * The database URL is loaded from SSM first (once per cold start). If that fails, the request still
+ * goes ahead: the health check reports `db: 'error'` and GraphQL queries that need the database
+ * return an error, so a database problem never takes down the whole API.
+ *
  * `GET /api/health` is answered directly with the JSON health check. Every other request is
  * passed to Apollo Server as a GraphQL request.
  *
@@ -32,6 +37,10 @@ export async function handler(
   event: APIGatewayProxyEventV2,
   context: Context,
 ): Promise<APIGatewayProxyStructuredResultV2> {
+  await initDb().catch((err: unknown) => {
+    console.error('Database setup failed:', err instanceof Error ? err.message : err);
+  });
+
   if (event.requestContext.http.method === 'GET' && event.rawPath === '/api/health') {
     return {
       statusCode: 200,

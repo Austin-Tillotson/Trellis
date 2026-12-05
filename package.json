@@ -26,7 +26,7 @@
     "db:migrate": "npm run db:migrate -w app/api",
     "db:seed": "npm run db:seed -w app/api",
     "db:reset": "npm run db:migrate && npm run db:seed",
-    "synth": "npm run synth -w app/infra"
+    "synth": "npm run build -w app/web && npm run synth -w app/infra"
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",

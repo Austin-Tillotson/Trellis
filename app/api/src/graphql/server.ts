@@ -1,5 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { ApolloServer } from '@apollo/server';
+import { config } from '../config';
 import type { GraphQLContext } from './context';
 import { resolvers } from './resolvers';
 
@@ -15,5 +16,10 @@ export const typeDefs = readFileSync(new URL('./schema.graphql', import.meta.url
  * @returns A new, unstarted Apollo Server with the Trellis schema and resolvers.
  */
 export function createApolloServer(): ApolloServer<GraphQLContext> {
-  return new ApolloServer<GraphQLContext>({ typeDefs, resolvers });
+  return new ApolloServer<GraphQLContext>({
+    typeDefs,
+    resolvers,
+    // Stack traces help locally but would expose code paths to visitors in production.
+    includeStacktraceInErrorResponses: config.NODE_ENV !== 'production',
+  });
 }

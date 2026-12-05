@@ -1,5 +1,6 @@
 // Settings shared by every stack. Nothing here is secret, and nothing personal is committed:
 // the AWS account comes from your CLI profile and the alert email from the environment.
+import { fileURLToPath } from 'node:url';
 
 /** Everything the stacks need to know about the deployment. */
 export type InfraConfig = {
@@ -11,15 +12,38 @@ export type InfraConfig = {
   readonly account: string | undefined;
   /** The single region everything runs in. */
   readonly region: string;
+  /** Shown by `/api/health`. CI sets `APP_VERSION` to the git SHA; manual deploys say `local`. */
+  readonly appVersion: string;
   readonly budget: {
     /** Monthly limit in USD. The design targets $0, so any alert at all means something unexpected. */
     readonly limitUsd: number;
     /** Where budget alerts are emailed. */
     readonly alertEmail: string;
   };
+  /**
+   * Names (never values) of the SSM `SecureString` parameters holding the Neon connection strings.
+   * They're created by hand, because CloudFormation can't create `SecureString` parameters.
+   */
+  readonly database: {
+    /** Neon's pooled endpoint, used by the app. */
+    readonly pooledUrlParam: string;
+    /** Neon's direct endpoint, used only for migrations. */
+    readonly directUrlParam: string;
+  };
+  /** Absolute paths to the code being deployed. */
+  readonly paths: {
+    /** `app/api/src`: Lambda entry points live in `lambda/` under it. */
+    readonly apiSrc: string;
+    /** The repo root, where the single `package-lock.json` is. */
+    readonly repoRoot: string;
+    /** `app/web/dist`: the production web build (`npm run build -w app/web`). */
+    readonly webDist: string;
+  };
 };
 
 const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+
+const fromHere = (relative: string) => fileURLToPath(new URL(relative, import.meta.url));
 
 /**
  * Builds the infrastructure config from environment variables.
@@ -41,11 +65,23 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): InfraConfig {
     );
   }
 
+  const project = 'trellis';
+  const stage = 'prod';
   return {
-    project: 'trellis',
-    stage: 'prod',
+    project,
+    stage,
     account: env.CDK_DEFAULT_ACCOUNT,
     region: 'us-east-1',
+    appVersion: env.APP_VERSION?.trim() || 'local',
     budget: { limitUsd: 5, alertEmail },
+    database: {
+      pooledUrlParam: `/${project}/${stage}/database-url`,
+      directUrlParam: `/${project}/${stage}/database-url-direct`,
+    },
+    paths: {
+      apiSrc: fromHere('../../api/src'),
+      repoRoot: fromHere('../../..'),
+      webDist: fromHere('../../web/dist'),
+    },
   };
 }

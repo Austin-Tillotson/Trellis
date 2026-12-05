@@ -2,7 +2,7 @@
 // The pool is created on first use, so code paths that never touch the database never connect.
 import { drizzle, type NodePgDatabase } from 'drizzle-orm/node-postgres';
 import pg from 'pg';
-import { config } from '../config';
+import { config, resolveDatabaseUrl } from '../config';
 import * as schema from './schema';
 
 export type Db = NodePgDatabase<typeof schema>;
@@ -40,18 +40,47 @@ let shared: { db: Db; pool: pg.Pool } | undefined;
 /**
  * Returns the process-wide database, creating it on first call from `DATABASE_URL`.
  *
- * @throws Error if `DATABASE_URL` is not set, with a hint on how to fix it locally.
+ * In Lambda, `initDb()` must have completed first (the handlers do this), since there the URL
+ * comes from SSM rather than the environment.
+ *
+ * @throws Error if no database is available, with a hint on how to fix it locally.
  */
 export function getDb(): Db {
   if (!shared) {
     if (!config.DATABASE_URL) {
       throw new Error(
-        'DATABASE_URL is not set. Locally, copy .env.example to .env at the repo root.',
+        config.DATABASE_URL_PARAM
+          ? 'The database is unavailable: its URL could not be loaded from SSM (see the log).'
+          : 'DATABASE_URL is not set. Locally, copy .env.example to .env at the repo root.',
       );
     }
     shared = createDb(config.DATABASE_URL);
   }
   return shared.db;
+}
+
+let initializing: Promise<Db> | undefined;
+
+/**
+ * Prepares the process-wide database, resolving its URL first if needed.
+ *
+ * In AWS the URL isn't in the environment: it's read from SSM Parameter Store (see
+ * `resolveDatabaseUrl`). Lambda handlers await this once per invocation; after the first success
+ * it returns immediately. A failure isn't cached, so the next invocation tries again.
+ *
+ * Locally, `getDb()` alone is enough, because `DATABASE_URL` is already in the environment.
+ */
+export function initDb(): Promise<Db> {
+  if (shared) return Promise.resolve(shared.db);
+  initializing ??= resolveDatabaseUrl('pooled')
+    .then((url) => {
+      shared ??= createDb(url);
+      return shared.db;
+    })
+    .finally(() => {
+      initializing = undefined;
+    });
+  return initializing;
 }
 
 /** Closes the shared pool, if one was opened. Used by scripts and tests so Node can exit. */

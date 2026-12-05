@@ -296,38 +296,83 @@ docker compose down -v; npm run db:up; npm run db:reset
 
 The AWS setup is a CDK app in `app/infra`. `bin/trellis.ts` creates every stack, `lib/config.ts` holds the shared settings, and each stack has its own file in `lib/`. Everything is deployed to `us-east-1` and tagged `project=trellis`.
 
-| Stack          | Stack name in AWS | Contains             |
-| -------------- | ----------------- | -------------------- |
-| `AccountStack` | `trellis-account` | $5/month cost budget |
+| Stack          | Stack name in AWS | Contains                                                                     |
+| -------------- | ----------------- | ---------------------------------------------------------------------------- |
+| `AccountStack` | `trellis-account` | $5/month cost budget                                                         |
+| `DataStack`    | `trellis-data`    | Migrate Lambda (runs automatically during deploys) and seed Lambda (by hand) |
+| `ApiStack`     | `trellis-api`     | API Gateway HTTP API and the GraphQL Lambda                                  |
+| `WebStack`     | `trellis-web`     | Private S3 bucket and CloudFront, which also routes `/api/*` to the API      |
+
+The Lambdas are bundled from `app/api` by esbuild during synth (`lib/constructs/api-function.ts`). The database is Neon, outside AWS, so no stack can delete it.
 
 ### What you need
 
 - **AWS CLI v2** with a named profile, `trellis`, that signs in through IAM Identity Center (SSO). Never use the root user.
 - **`TRELLIS_ALERT_EMAIL`** in the repo-root `.env`: the address that receives budget alerts. It's personal, so it's kept out of the repo. Synth stops with a clear message if it's missing.
+- **A web build** in `app/web/dist`. `npm run synth` at the root builds it first; when running `npx cdk` directly, run `npm run build -w app/web` before.
+- **The two Neon SSM parameters** (below), before the first deploy of `DataStack` or `ApiStack`.
 
 No AWS credentials are needed for `npm run synth`, `npm test` or `npm run typecheck`.
+
+### Secrets: Neon connection strings in SSM
+
+The Lambdas read the database URLs from SSM Parameter Store once per cold start. Their environment only holds the parameter **names**, so the values never appear in the repo, the templates, CDK output or the Lambda console.
+
+| Parameter                           | Used by                  | Value                                                  |
+| ----------------------------------- | ------------------------ | ------------------------------------------------------ |
+| `/trellis/prod/database-url`        | GraphQL and seed Lambdas | Neon **pooled** connection string (host has `-pooler`) |
+| `/trellis/prod/database-url-direct` | Migrate Lambda           | Neon **direct** connection string                      |
+
+Create or update both with the helper, which asks for the values at hidden prompts:
+
+```powershell
+powershell -ExecutionPolicy Bypass -File scripts/put-neon-params.ps1
+```
+
+Run SSM commands from PowerShell, not Git Bash: Git Bash rewrites arguments that look like Unix paths, so `/trellis/prod/...` would become a Windows path.
 
 ### Commands
 
 All CDK commands run from `app/infra`. `npx cdk` uses the CDK version pinned in its `package.json`.
 
-| Command                                                            | What it does                                                     |
-| ------------------------------------------------------------------ | ---------------------------------------------------------------- |
-| `aws sso login --profile trellis`                                  | Signs in. Sessions expire, so run this again when AWS says so    |
-| `npx cdk synth`                                                    | Builds the templates into `cdk.out/` (git-ignored)               |
-| `npx cdk diff --profile trellis`                                   | Shows what a deploy would change in the account                  |
-| `npx cdk deploy AccountStack --profile trellis`                    | Deploys one stack. Changes your AWS account                      |
-| `npx cdk bootstrap aws://<account-id>/us-east-1 --profile trellis` | One time per account and region: creates CDK's staging resources |
+| Command                                                            | What it does                                                          |
+| ------------------------------------------------------------------ | --------------------------------------------------------------------- |
+| `aws sso login --profile trellis`                                  | Signs in. Sessions expire, so run this again when AWS says so         |
+| `npx cdk synth`                                                    | Builds the templates and Lambda bundles into `cdk.out/` (git-ignored) |
+| `npx cdk diff --profile trellis`                                   | Shows what a deploy would change in the account                       |
+| `npx cdk deploy --all --profile trellis`                           | Deploys every stack, in dependency order. Changes your AWS account    |
+| `npx cdk deploy ApiStack --profile trellis`                        | Deploys one stack                                                     |
+| `npx cdk bootstrap aws://<account-id>/us-east-1 --profile trellis` | One time per account and region: creates CDK's staging resources      |
 
-Read `cdk diff` before every deploy. From 1.8 on, merging to `main` deploys automatically, so manual deploys are only for setting things up.
+Read `cdk diff` before every deploy. When a deploy adds IAM permissions, CDK lists them and asks for confirmation. From 1.8 on, merging to `main` deploys automatically, so manual deploys are only for setting things up.
+
+Migrations run by themselves during a deploy: the migrate Lambda is a CDK Trigger, so it runs whenever its bundle changes, which includes every new migration file. A failed migration fails the deploy.
+
+### Demo data in Neon
+
+Reload the demo data (wipes and reseeds, like `npm run db:seed` locally):
+
+```powershell
+aws lambda invoke --function-name trellis-seed --profile trellis "$env:TEMP/seed.json"; Get-Content "$env:TEMP/seed.json"
+```
+
+To look at the live data, use the **SQL Editor** in the Neon console.
+
+### Checking the live site
+
+The live site is **https://d39rniaoswjppa.cloudfront.net** (the `trellis-web` stack's `SiteUrl` output). The address stays the same across deploys; it only changes if the CloudFront distribution is deleted and recreated. `/api/health` there reports the deployed version (`local` for manual deploys, the git SHA once CI deploys) and whether the database answers.
+
+Lambda logs are in **CloudWatch → Log groups**, kept for two weeks.
 
 ### Cost
 
 The target is **$0/month**. The `trellis-monthly-cost` budget emails `TRELLIS_ALERT_EMAIL` at 20%, 50% and 100% of $5 actual spend, and when the month's forecast passes $5. It ignores credits, so real usage shows up even while free-tier credits are paying for it. Any alert means something unexpected is running: check **Billing and Cost Management → Bills**, or **Cost Explorer** grouped by the `project` tag.
 
+Neon's free plan never bills: if the `trellis` project ever hits a limit, Neon suspends it instead. Check its usage in the Neon console now and then.
+
 ## Coming in later steps
 
 This guide is updated as each Phase 1 step lands. Still to come:
 
-- **1.7:** Neon, SSM parameters, and the `DataStack`, `ApiStack` and `WebStack` deploys.
+- **1.8:** CI/CD with GitHub Actions: checks on every PR, deploys on merge to `main`.
 - **1.9:** `AUTH_MODE=local` (default, works offline) or `AUTH_MODE=cognito` for sign-in.
