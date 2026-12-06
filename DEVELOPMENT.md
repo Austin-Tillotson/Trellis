@@ -298,7 +298,7 @@ The AWS setup is a CDK app in `app/infra`. `bin/trellis.ts` creates every stack,
 
 | Stack          | Stack name in AWS | Contains                                                                     |
 | -------------- | ----------------- | ---------------------------------------------------------------------------- |
-| `AccountStack` | `trellis-account` | $5/month cost budget                                                         |
+| `AccountStack` | `trellis-account` | $5/month cost budget, and the GitHub Actions deploy role (OIDC)              |
 | `DataStack`    | `trellis-data`    | Migrate Lambda (runs automatically during deploys) and seed Lambda (by hand) |
 | `ApiStack`     | `trellis-api`     | API Gateway HTTP API and the GraphQL Lambda                                  |
 | `WebStack`     | `trellis-web`     | Private S3 bucket and CloudFront, which also routes `/api/*` to the API      |
@@ -344,13 +344,13 @@ All CDK commands run from `app/infra`. `npx cdk` uses the CDK version pinned in 
 | `npx cdk deploy ApiStack --profile trellis`                        | Deploys one stack                                                     |
 | `npx cdk bootstrap aws://<account-id>/us-east-1 --profile trellis` | One time per account and region: creates CDK's staging resources      |
 
-Read `cdk diff` before every deploy. When a deploy adds IAM permissions, CDK lists them and asks for confirmation. From 1.8 on, merging to `main` deploys automatically, so manual deploys are only for setting things up.
+Read `cdk diff` before every deploy. When a deploy adds IAM permissions, CDK lists them and asks for confirmation. Merging to `main` deploys automatically (section 6), so manual deploys are only for setup and emergencies.
 
 Migrations run by themselves during a deploy: the migrate Lambda is a CDK Trigger, so it runs whenever its bundle changes, which includes every new migration file. A failed migration fails the deploy.
 
 ### Demo data in Neon
 
-Reload the demo data (wipes and reseeds, like `npm run db:seed` locally):
+Reload the demo data (wipes and reseeds, like `npm run db:seed` locally). The easiest way is GitHub: **Actions → Reseed demo data → Run workflow** (on `main`). From your machine:
 
 ```powershell
 aws lambda invoke --function-name trellis-seed --profile trellis "$env:TEMP/seed.json"; Get-Content "$env:TEMP/seed.json"
@@ -360,7 +360,7 @@ To look at the live data, use the **SQL Editor** in the Neon console.
 
 ### Checking the live site
 
-The live site is **https://d39rniaoswjppa.cloudfront.net** (the `trellis-web` stack's `SiteUrl` output). The address stays the same across deploys; it only changes if the CloudFront distribution is deleted and recreated. `/api/health` there reports the deployed version (`local` for manual deploys, the git SHA once CI deploys) and whether the database answers.
+The live site is **https://d39rniaoswjppa.cloudfront.net** (the `trellis-web` stack's `SiteUrl` output). The address stays the same across deploys; it only changes if the CloudFront distribution is deleted and recreated. `/api/health` there reports the deployed version (the git commit SHA when GitHub deployed it, `local` for a manual deploy) and whether the database answers.
 
 Lambda logs are in **CloudWatch → Log groups**, kept for two weeks.
 
@@ -370,9 +370,74 @@ The target is **$0/month**. The `trellis-monthly-cost` budget emails `TRELLIS_AL
 
 Neon's free plan never bills: if the `trellis` project ever hits a limit, Neon suspends it instead. Check its usage in the Neon console now and then.
 
+## 6. Shipping changes (CI/CD)
+
+Changes reach the live site through GitHub. There is nothing to run by hand.
+
+### How a change goes live
+
+1. Work on a branch, commit and push it.
+2. Open a pull request into `main`. GitHub runs the **`ci`** check: format, lint, typecheck, tests (API tests against a throwaway Postgres), the production build and `cdk synth`. Branch protection stops the merge until it passes.
+3. Merge the pull request. GitHub runs **Deploy**: the same checks again, then `cdk deploy --all`, then a smoke test against the live site.
+4. Watch it in the repo's **Actions** tab. A deploy takes a few minutes (longer when CloudFront changes). When it's green, the site is updated: `/api/health` shows the merged commit's SHA as `version`.
+
+Migrations in the change run automatically during step 3, before the new API code goes live.
+
+### The workflows
+
+| File                           | Runs when                                           | What it does                                           |
+| ------------------------------ | --------------------------------------------------- | ------------------------------------------------------ |
+| `.github/workflows/ci.yml`     | Every pull request, and pushes to non-main branches | All checks. Never touches AWS                          |
+| `.github/workflows/deploy.yml` | Every push to `main`; or by hand (**Run workflow**) | Checks, deploys every stack, smoke-tests the live site |
+| `.github/workflows/reseed.yml` | By hand only (**Run workflow**, on `main`)          | Invokes the seed Lambda to reset the demo data         |
+
+The smoke test is `scripts/smoke-test.mjs`. You can run it yourself against any deployment: `node scripts/smoke-test.mjs https://d39rniaoswjppa.cloudfront.net`.
+
+### If something fails
+
+- **`ci` fails on a pull request:** open the failed run in the Actions tab, fix it on the branch, push again. Nothing was deployed.
+- **Deploy fails:** CloudFormation rolls the failing stack back, so the site keeps running the previous version. Read the error in the Actions log (CloudFormation's reason is near the end), fix it in a new pull request, or rerun the workflow if it was a temporary problem.
+- **Smoke test fails:** the deploy finished but the site isn't healthy. Check `/api/health` and the GraphQL Lambda's logs in CloudWatch.
+
+### How GitHub is allowed to deploy (no AWS keys)
+
+GitHub stores no AWS keys. Each deploy job asks GitHub for a short-lived **OIDC token** that says which repo and branch it's running on. AWS trusts GitHub's tokens (the OIDC provider in `AccountStack`) and exchanges one for temporary credentials for the `trellis-github-deploy` role, but only if the token says `Austin-Tillotson/Trellis` on `main`. Pull requests and other branches can't deploy. The role itself can only use the CDK bootstrap roles and invoke the seed Lambda. See `app/infra/lib/account-stack.ts`.
+
+### GitHub repository settings
+
+Set once, in the repo on GitHub:
+
+| Setting                                                    | Value                                                                                         |
+| ---------------------------------------------------------- | --------------------------------------------------------------------------------------------- |
+| Settings → Secrets and variables → Actions → **Variables** | `AWS_REGION` = `us-east-1`                                                                    |
+|                                                            | `AWS_DEPLOY_ROLE_ARN` = the `trellis-account` stack's `DeployRoleArn` output                  |
+| Settings → Secrets and variables → Actions → **Secrets**   | `TRELLIS_ALERT_EMAIL` = the budget alert address (a secret so it's masked in the public logs) |
+| Settings → Branches → branch protection for `main`         | Require the `ci` status check to pass before merging                                          |
+
+### Deploying by hand
+
+Only for setup or an emergency (for example, when GitHub Actions is down). From the repo root:
+
+```powershell
+aws sso login --profile trellis
+```
+
+```powershell
+npm run build -w app/web
+```
+
+```powershell
+cd app/infra; npx cdk diff --profile trellis
+```
+
+```powershell
+npx cdk deploy --all --profile trellis
+```
+
+The web build must be fresh: the deploy uploads whatever is in `app/web/dist`. A manual deploy sets `version` to `local`; the next GitHub deploy replaces it.
+
 ## Coming in later steps
 
 This guide is updated as each Phase 1 step lands. Still to come:
 
-- **1.8:** CI/CD with GitHub Actions: checks on every PR, deploys on merge to `main`.
 - **1.9:** `AUTH_MODE=local` (default, works offline) or `AUTH_MODE=cognito` for sign-in.

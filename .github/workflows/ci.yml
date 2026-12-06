@@ -1,0 +1,71 @@
+# Checks every change: formatting, lint, types, tests (API tests against a real Postgres),
+# the production build and `cdk synth`. Never deploys and never touches AWS.
+#
+# Runs on pull requests and on pushes to any branch except main. deploy.yml also calls it, so
+# main is checked the same way before every deploy. Branch protection requires the `ci` check.
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches-ignore: [main]
+  workflow_call:
+
+permissions:
+  contents: read
+
+jobs:
+  ci:
+    name: ci
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+
+    services:
+      # Same image and credentials as docker-compose.yml. Throwaway, for tests only.
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_USER: trellis
+          POSTGRES_PASSWORD: trellis
+          POSTGRES_DB: trellis
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U trellis -d trellis"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+
+    env:
+      DATABASE_URL: postgres://trellis:trellis@localhost:5432/trellis
+      # `cdk synth` requires an alert address. CI never deploys, so a placeholder is enough.
+      TRELLIS_ALERT_EMAIL: ci@example.com
+
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+
+      - name: Install
+        run: npm ci
+
+      - name: Format
+        run: npm run format:check
+
+      - name: Lint
+        run: npm run lint
+
+      - name: Typecheck
+        run: npm run typecheck
+
+      - name: Test
+        run: npm test
+
+      - name: Build
+        run: npm run build
+
+      - name: CDK synth
+        run: npm run synth -w app/infra -- --quiet

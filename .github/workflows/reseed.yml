@@ -1,0 +1,43 @@
+# Resets the live demo data: wipes it and loads the seed again, like `npm run db:seed` locally.
+# Run it by hand from the Actions tab (Actions → Reseed demo data → Run workflow).
+# Phase 3 adds a nightly schedule.
+name: Reseed demo data
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  id-token: write # lets the job request the OIDC token AWS trusts
+
+# Never reseed while a deploy (which may be migrating) is running.
+concurrency:
+  group: deploy-prod
+  cancel-in-progress: false
+
+jobs:
+  reseed:
+    name: reseed
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    # The deploy role only trusts main, so make that explicit instead of failing at sign-in.
+    if: github.ref == 'refs/heads/main'
+
+    steps:
+      - name: Sign in to AWS
+        uses: aws-actions/configure-aws-credentials@v6
+        with:
+          role-to-assume: ${{ vars.AWS_DEPLOY_ROLE_ARN }}
+          aws-region: ${{ vars.AWS_REGION }}
+          role-session-name: trellis-reseed-${{ github.run_id }}
+
+      - name: Invoke the seed Lambda
+        run: |
+          aws lambda invoke --function-name trellis-seed --query FunctionError --output text \
+            result.json > status.txt
+          cat result.json; echo
+          # FunctionError is "None" on success, or "Unhandled" if the seed threw.
+          if [ "$(cat status.txt)" != "None" ]; then
+            echo "::error::The seed Lambda failed (see the output above)."
+            exit 1
+          fi

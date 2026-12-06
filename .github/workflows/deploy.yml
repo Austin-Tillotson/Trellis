@@ -1,0 +1,74 @@
+# Deploys to AWS on every push to main (merging a pull request), after the same checks as CI.
+#
+# No AWS keys are stored in GitHub. The job asks GitHub for a short-lived OIDC token, and AWS
+# exchanges it for temporary credentials for the `trellis-github-deploy` role, which only trusts
+# this repo's main branch (see app/infra/lib/account-stack.ts).
+#
+# Needs these repository settings:
+#   Variables: AWS_REGION, AWS_DEPLOY_ROLE_ARN
+#   Secrets:   TRELLIS_ALERT_EMAIL (a secret, not a variable, so it's masked in the public logs)
+name: Deploy
+
+on:
+  push:
+    branches: [main]
+  # Lets you redeploy main by hand from the Actions tab.
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+# One deploy at a time. A newer push waits for the running deploy rather than cancelling it,
+# since stopping CloudFormation halfway would leave a stack mid-update.
+concurrency:
+  group: deploy-prod
+  cancel-in-progress: false
+
+jobs:
+  ci:
+    uses: ./.github/workflows/ci.yml
+
+  deploy:
+    name: deploy
+    needs: ci
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    permissions:
+      contents: read
+      id-token: write # lets the job request the OIDC token AWS trusts
+
+    env:
+      APP_VERSION: ${{ github.sha }}
+      TRELLIS_ALERT_EMAIL: ${{ secrets.TRELLIS_ALERT_EMAIL }}
+
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+
+      - name: Install
+        run: npm ci
+
+      - name: Build web app
+        run: npm run build -w app/web
+
+      - name: Sign in to AWS
+        uses: aws-actions/configure-aws-credentials@v6
+        with:
+          role-to-assume: ${{ vars.AWS_DEPLOY_ROLE_ARN }}
+          aws-region: ${{ vars.AWS_REGION }}
+          role-session-name: trellis-deploy-${{ github.run_id }}
+
+      # Deploys every stack in dependency order. DataStack's Trigger runs any new migrations
+      # before ApiStack goes out; a failed migration fails the deploy here.
+      - name: Deploy
+        working-directory: app/infra
+        run: npx cdk deploy --all --require-approval never --outputs-file cdk-outputs.json
+
+      - name: Smoke test
+        run: |
+          SITE_URL=$(node -p "Object.values(require('./app/infra/cdk-outputs.json')).find((o) => o.SiteUrl).SiteUrl")
+          node scripts/smoke-test.mjs "$SITE_URL" "$APP_VERSION"
