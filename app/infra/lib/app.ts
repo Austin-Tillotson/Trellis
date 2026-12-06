@@ -30,7 +30,7 @@ export function buildApp(config: InfraConfig, app: App = new App()): App {
   new AccountStack(app, 'AccountStack', {
     ...common,
     stackName: `${config.project}-account`,
-    description: 'Trellis account safety rails: monthly cost budget',
+    description: 'Trellis account: monthly cost budget and the GitHub Actions deploy role',
   });
 
   const data = new DataStack(app, 'DataStack', {

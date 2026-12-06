@@ -20,6 +20,15 @@ export type InfraConfig = {
     /** Where budget alerts are emailed. */
     readonly alertEmail: string;
   };
+  /** The GitHub repository allowed to deploy, through OIDC (no AWS keys stored in GitHub). */
+  readonly github: {
+    readonly owner: string;
+    readonly repo: string;
+    /** Only workflows running on this branch may assume the deploy role. */
+    readonly branch: string;
+  };
+  /** Fixed name of the seed Lambda, so people and the reseed workflow can invoke it. */
+  readonly seedFunctionName: string;
   /**
    * Names (never values) of the SSM `SecureString` parameters holding the Neon connection strings.
    * They're created by hand, because CloudFormation can't create `SecureString` parameters.
@@ -74,6 +83,8 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): InfraConfig {
     region: 'us-east-1',
     appVersion: env.APP_VERSION?.trim() || 'local',
     budget: { limitUsd: 5, alertEmail },
+    github: { owner: 'Austin-Tillotson', repo: 'Trellis', branch: 'main' },
+    seedFunctionName: `${project}-seed`,
     database: {
       pooledUrlParam: `/${project}/${stage}/database-url`,
       directUrlParam: `/${project}/${stage}/database-url-direct`,

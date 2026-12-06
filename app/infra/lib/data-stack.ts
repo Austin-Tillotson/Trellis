@@ -55,7 +55,7 @@ export class DataStack extends Stack {
     this.seedFunction = new ApiFunction(this, 'SeedFunction', {
       config,
       entry: 'lambda/seed.ts',
-      functionName: `${config.project}-seed`,
+      functionName: config.seedFunctionName,
       description: 'Wipes and reloads the demo data (invoke by hand)',
       timeout: Duration.minutes(1),
       environment: { DATABASE_URL_PARAM: config.database.pooledUrlParam },
