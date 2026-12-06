@@ -401,7 +401,9 @@ The smoke test is `scripts/smoke-test.mjs`. You can run it yourself against any 
 
 ### How GitHub is allowed to deploy (no AWS keys)
 
-GitHub stores no AWS keys. Each deploy job asks GitHub for a short-lived **OIDC token** that says which repo and branch it's running on. AWS trusts GitHub's tokens (the OIDC provider in `AccountStack`) and exchanges one for temporary credentials for the `trellis-github-deploy` role, but only if the token says `Austin-Tillotson/Trellis` on `main`. Pull requests and other branches can't deploy. The role itself can only use the CDK bootstrap roles and invoke the seed Lambda. See `app/infra/lib/account-stack.ts`.
+GitHub stores no AWS keys. Each deploy job asks GitHub for a short-lived **OIDC token** that says which repo and branch it's running on. AWS trusts GitHub's tokens (the OIDC provider in `AccountStack`) and exchanges one for temporary credentials for the `trellis-github-deploy` role, but only if the token's subject is `repo:Austin-Tillotson@264837640/Trellis@1478346269:ref:refs/heads/main` (GitHub includes the owner's and repo's permanent numeric IDs next to their names). Pull requests and other branches can't deploy. The role itself can only use the CDK bootstrap roles and invoke the seed Lambda. See `app/infra/lib/account-stack.ts`.
+
+The deploy role can't change its own trust policy, so changes to `trellis-account` are deployed by hand (`npx cdk deploy AccountStack --profile trellis` in `app/infra`; the CLI picks stacks by construct ID, not by the `trellis-…` stack name). If GitHub sign-in fails with "Not authorized to perform sts:AssumeRoleWithWebIdentity", CloudTrail's failed `AssumeRoleWithWebIdentity` events show the subject GitHub actually sent.
 
 ### GitHub repository settings
 

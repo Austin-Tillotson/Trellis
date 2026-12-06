@@ -83,8 +83,10 @@ export class AccountStack extends Stack {
         StringEquals: {
           [`${GITHUB_OIDC_HOST}:aud`]: GITHUB_OIDC_AUDIENCE,
           // The token's subject names the repo and branch the workflow runs on. Pull requests and
-          // other branches get a different subject, so they can't assume this role.
-          [`${GITHUB_OIDC_HOST}:sub`]: `repo:${github.owner}/${github.repo}:ref:refs/heads/${github.branch}`,
+          // other branches get a different subject, so they can't assume this role. GitHub puts
+          // the owner's and repo's numeric IDs next to their names, so a deleted repo whose name
+          // someone else later takes can't match.
+          [`${GITHUB_OIDC_HOST}:sub`]: githubSubject(github),
         },
       }),
     });
@@ -119,4 +121,13 @@ export class AccountStack extends Stack {
       description: 'Set as the AWS_DEPLOY_ROLE_ARN variable in GitHub',
     });
   }
+}
+
+/**
+ * The OIDC subject GitHub Actions puts in tokens for workflows on the deploy branch, e.g.
+ * `repo:Owner@123/Repo@456:ref:refs/heads/main`. Names alone (`repo:Owner/Repo:...`) no longer
+ * match: GitHub includes the immutable owner and repository IDs.
+ */
+export function githubSubject(github: InfraConfig['github']): string {
+  return `repo:${github.owner}@${github.ownerId}/${github.repo}@${github.repoId}:ref:refs/heads/${github.branch}`;
 }

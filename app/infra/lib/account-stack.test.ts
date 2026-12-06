@@ -70,7 +70,7 @@ describe('AccountStack GitHub deploy access', () => {
               StringEquals: {
                 'token.actions.githubusercontent.com:aud': 'sts.amazonaws.com',
                 'token.actions.githubusercontent.com:sub':
-                  'repo:Austin-Tillotson/Trellis:ref:refs/heads/main',
+                  'repo:Austin-Tillotson@264837640/Trellis@1478346269:ref:refs/heads/main',
               },
             },
           },

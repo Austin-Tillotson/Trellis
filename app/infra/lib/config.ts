@@ -23,7 +23,11 @@ export type InfraConfig = {
   /** The GitHub repository allowed to deploy, through OIDC (no AWS keys stored in GitHub). */
   readonly github: {
     readonly owner: string;
+    /** GitHub's numeric ID for the owner. It never changes, even if the account is renamed. */
+    readonly ownerId: number;
     readonly repo: string;
+    /** GitHub's numeric ID for the repository. It never changes, even if the repo is renamed. */
+    readonly repoId: number;
     /** Only workflows running on this branch may assume the deploy role. */
     readonly branch: string;
   };
@@ -83,7 +87,13 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): InfraConfig {
     region: 'us-east-1',
     appVersion: env.APP_VERSION?.trim() || 'local',
     budget: { limitUsd: 5, alertEmail },
-    github: { owner: 'Austin-Tillotson', repo: 'Trellis', branch: 'main' },
+    github: {
+      owner: 'Austin-Tillotson',
+      ownerId: 264837640,
+      repo: 'Trellis',
+      repoId: 1478346269,
+      branch: 'main',
+    },
     seedFunctionName: `${project}-seed`,
     database: {
       pooledUrlParam: `/${project}/${stage}/database-url`,
