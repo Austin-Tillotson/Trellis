@@ -37,14 +37,19 @@ export async function signLocalSession(
 
 /**
  * Verifies an access token from {@link signLocalSession} and returns its username.
- * Used by the local server from 1.10, when the API starts requiring sign-in.
+ * Used by the local server in `AUTH_MODE=local`. Checks what API Gateway's JWT authorizer checks
+ * in AWS: signature, issuer, expiry, and that the token was issued for our client.
  *
  * @param token - The bearer token.
- * @throws If the signature, issuer or expiry is wrong, or it isn't an access token.
+ * @throws If the signature, issuer, expiry or client is wrong, or it isn't an access token.
  */
 export async function verifyLocalAccessToken(token: string): Promise<{ username: string }> {
   const { payload } = await jwtVerify(token, DEV_KEY, { issuer: ISSUER, algorithms: ['HS256'] });
-  if (payload.token_use !== 'access' || typeof payload.username !== 'string') {
+  if (
+    payload.token_use !== 'access' ||
+    payload.client_id !== CLIENT_ID ||
+    typeof payload.username !== 'string'
+  ) {
     throw new Error('Not a local access token');
   }
   return { username: payload.username };

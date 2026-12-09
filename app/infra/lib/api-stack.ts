@@ -1,5 +1,6 @@
 import { CfnOutput, Duration, Stack, type StackProps } from 'aws-cdk-lib';
 import { type CfnStage, HttpApi, HttpMethod, HttpStage } from 'aws-cdk-lib/aws-apigatewayv2';
+import { HttpUserPoolAuthorizer } from 'aws-cdk-lib/aws-apigatewayv2-authorizers';
 import { HttpLambdaIntegration } from 'aws-cdk-lib/aws-apigatewayv2-integrations';
 import type { IUserPool, IUserPoolClient } from 'aws-cdk-lib/aws-cognito';
 import type { Construct } from 'constructs';
@@ -22,9 +23,12 @@ const DEMO_SIGN_IN_ROUTE = 'POST /api/auth/demo';
  * - **Demo-auth function:** `POST /api/auth/demo`. It may only sign in to the user pool and read
  *   the demo password, and has no database access.
  *
- * Routes match the local Express server, so CloudFront can forward `/api/*` unchanged. There's no
- * authorizer yet (1.10 adds the JWT one). A stage-wide throttle stops a runaway client from using
- * up the free allowances, and the public sign-in route has a stricter one of its own.
+ * Routes match the local Express server, so CloudFront can forward `/api/*` unchanged.
+ * `POST /api/graphql` has a JWT authorizer: API Gateway checks the Cognito access token itself and
+ * answers `401` to a missing or invalid one, so those requests never run the Lambda or wake the
+ * database. The health check and demo sign-in stay public. A stage-wide throttle stops a runaway
+ * client from using up the free allowances, and the public sign-in route has a stricter one of its
+ * own.
  */
 export class ApiStack extends Stack {
   /** The API's own hostname, for CloudFront's `/api/*` origin. */
@@ -72,7 +76,16 @@ export class ApiStack extends Stack {
     });
     const integration = new HttpLambdaIntegration('GraphqlIntegration', graphql);
     api.addRoutes({ path: '/api/health', methods: [HttpMethod.GET], integration });
-    api.addRoutes({ path: '/api/graphql', methods: [HttpMethod.POST], integration });
+    api.addRoutes({
+      path: '/api/graphql',
+      methods: [HttpMethod.POST],
+      integration,
+      // A JWT authorizer for the user pool: the token must be signed by the pool, unexpired, and
+      // issued to our app client. Its claims reach the Lambda in requestContext.authorizer.jwt.
+      authorizer: new HttpUserPoolAuthorizer('CognitoAuthorizer', props.userPool, {
+        userPoolClients: [props.userPoolClient],
+      }),
+    });
     const demoSignInRoutes = api.addRoutes({
       path: '/api/auth/demo',
       methods: [HttpMethod.POST],

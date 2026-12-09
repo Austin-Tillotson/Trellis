@@ -3,9 +3,12 @@
 //   node scripts/smoke-test.mjs <site-url> [expected-version]
 //
 // Checks that the site serves the app, deep links fall back to it, /api/health reports the
-// database as reachable (and the expected version, if given), GraphQL answers, and the demo
-// sign-in route is wired up. Retries for a while first: right after a deploy, Lambda cold starts
-// and Neon waking up add a few seconds.
+// database as reachable (and the expected version, if given), GraphQL refuses requests without a
+// token, and a demo sign-in gets a token that GraphQL accepts. Retries for a while first: right
+// after a deploy, Lambda cold starts and Neon waking up add a few seconds.
+//
+// The sign-in check needs the Cognito demo users, which the seed creates. In a brand-new
+// environment, run the "Reseed demo data" workflow once before this passes.
 
 const [siteUrl, expectedVersion] = process.argv.slice(2);
 if (!siteUrl) {
@@ -46,30 +49,40 @@ async function checkHealth() {
   return health;
 }
 
-/** Checks that a GraphQL query reaches the API through CloudFront and returns data. */
-async function checkGraphql() {
-  const res = await fetch(`${base}/api/graphql`, {
+/** Sends a GraphQL query through CloudFront, with an access token if one is given. */
+function postGraphql(query, accessToken) {
+  return fetch(`${base}/api/graphql`, {
+    method: 'POST',
+    headers: {
+      'content-type': 'application/json',
+      ...(accessToken && { authorization: `Bearer ${accessToken}` }),
+    },
+    body: JSON.stringify({ query }),
+  });
+}
+
+/** Checks that the API's authorizer refuses a GraphQL request without a token. */
+async function checkGraphqlNeedsToken() {
+  const res = await postGraphql('{ health { status } }');
+  assert(res.status === 401, `/api/graphql without a token: expected 401, got ${res.status}`);
+}
+
+/** Signs in as the demo employee, then checks GraphQL knows who that is and reaches the database. */
+async function checkSignedInGraphql() {
+  const signIn = await fetch(`${base}/api/auth/demo`, {
     method: 'POST',
     headers: { 'content-type': 'application/json' },
-    body: JSON.stringify({ query: '{ health { status db } }' }),
+    body: JSON.stringify({ role: 'EMPLOYEE' }),
   });
+  assert(signIn.status === 200, `/api/auth/demo: expected 200, got ${signIn.status}`);
+  const { accessToken } = await signIn.json();
+
+  const res = await postGraphql('{ me { role } health { db } }', accessToken);
   assert(res.status === 200, `/api/graphql: expected 200, got ${res.status}`);
   const { data, errors } = await res.json();
   assert(!errors, `/api/graphql: ${JSON.stringify(errors)}`);
+  assert(data?.me?.role === 'EMPLOYEE', `/api/graphql: me.role is ${data?.me?.role}`);
   assert(data?.health?.db === 'ok', `/api/graphql: database is ${data?.health?.db}`);
-}
-
-/**
- * Checks that demo sign-in reaches its Lambda. Sends an invalid role, which the Lambda rejects with
- * 400 before touching Cognito, so this works even before the seed has created the demo users.
- */
-async function checkDemoSignInRoute() {
-  const res = await fetch(`${base}/api/auth/demo`, {
-    method: 'POST',
-    headers: { 'content-type': 'application/json' },
-    body: JSON.stringify({ role: 'SMOKE_TEST' }),
-  });
-  assert(res.status === 400, `/api/auth/demo: expected 400 for a bad role, got ${res.status}`);
 }
 
 for (let attempt = 1; ; attempt++) {
@@ -77,8 +90,8 @@ for (let attempt = 1; ; attempt++) {
     await checkPage('/');
     await checkPage('/smoke-test/deep-link');
     const health = await checkHealth();
-    await checkGraphql();
-    await checkDemoSignInRoute();
+    await checkGraphqlNeedsToken();
+    await checkSignedInGraphql();
     console.log(`Smoke test passed: ${base} is serving version ${health.version}.`);
     break;
   } catch (err) {

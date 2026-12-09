@@ -1,6 +1,6 @@
 import { asc, eq } from 'drizzle-orm';
 import { GraphQLError } from 'graphql';
-import { departments, employees, type EmployeeRow } from '../../db/schema';
+import { employees, type EmployeeRow } from '../../db/schema';
 import type { Resolvers } from '../../generated/resolvers-types';
 
 const MAX_PAGE_SIZE = 100;
@@ -46,16 +46,7 @@ export const employeeResolvers = {
   Employee: {
     displayName: (employee) => getDisplayName(employee),
     initials: (employee) => getInitials(employee),
-    // One query per employee for now. 1.10 batches these with a DataLoader.
-    department: async (employee, _args, ctx) => {
-      const [department] = await ctx.db
-        .select()
-        .from(departments)
-        .where(eq(departments.id, employee.departmentId));
-      if (!department) {
-        throw new Error(`Department ${employee.departmentId} not found`);
-      }
-      return department;
-    },
+    // Batched: one query for all the departments a request needs.
+    department: (employee, _args, ctx) => ctx.loaders.departmentById.load(employee.departmentId),
   },
 } satisfies Resolvers;

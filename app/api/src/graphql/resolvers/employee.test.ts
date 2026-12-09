@@ -1,5 +1,6 @@
 import assert from 'node:assert';
 import { describe, expect, it } from 'vitest';
+import type { GraphQLContext } from '../context';
 import { createApolloServer } from '../server';
 import { getDisplayName, getInitials } from './employee';
 
@@ -33,7 +34,7 @@ describe('employees query', () => {
 
     const response = await server.executeOperation(
       { query: 'query ($first: Int) { employees(first: $first) { id } }', variables: { first } },
-      { contextValue: noDb },
+      { contextValue: noDb as unknown as GraphQLContext },
     );
 
     assert(response.body.kind === 'single');

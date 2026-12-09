@@ -3,11 +3,13 @@
 import type { Resolvers } from '../../generated/resolvers-types';
 import { employeeResolvers } from './employee';
 import { healthResolvers } from './health';
+import { meResolvers } from './me';
 
 export const resolvers: Resolvers = {
   Query: {
     ...healthResolvers.Query,
     ...employeeResolvers.Query,
+    ...meResolvers.Query,
   },
   Employee: employeeResolvers.Employee,
 };
