@@ -137,6 +137,19 @@ describe('ApiStack', () => {
     });
   });
 
+  it('creates the demo sign-in route before the stage that throttles it', () => {
+    // API Gateway rejects route settings for a route that doesn't exist yet (the 1.9 deploy failed
+    // this way), so the stage must depend on the route.
+    const routes = template().findResources('AWS::ApiGatewayV2::Route', {
+      Properties: { RouteKey: 'POST /api/auth/demo' },
+    });
+    const [stage] = Object.values(template().findResources('AWS::ApiGatewayV2::Stage')) as {
+      DependsOn?: string[];
+    }[];
+    expect(stage?.DependsOn).toEqual(expect.arrayContaining(Object.keys(routes)));
+    expect(Object.keys(routes)).toHaveLength(1);
+  });
+
   it('gives the demo-auth function Cognito sign-in and the demo password, but no database', () => {
     const fn = appFunctions('trellis-api').find(
       (f) => f.Properties?.Description === 'Signs visitors in as one of the three demo users',
