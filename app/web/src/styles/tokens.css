@@ -1,0 +1,96 @@
+/* Trellis design tokens ("Graphite", from design/mockups/graphite.css).
+
+   The only place colours are written as values. Everything else refers to these variables, and
+   makes translucent versions with color-mix(), for example
+   `color-mix(in srgb, var(--accent) 45%, transparent)`.
+
+   Every text colour meets WCAG AA (4.5:1) on every surface colour. --text-3 is lighter than in
+   the mockup (#85858f, not #6b6b76), because the mockup's value only reached 3.2–3.8:1.
+
+   Naming: --text, --text-2 and --text-3 are text colours; --text-xs … --text-2xl are font sizes. */
+:root {
+  color-scheme: dark;
+
+  /* ---------- Colour: surfaces (darkest first) ---------- */
+  --bg: #0a0a0c;
+  --surface: #111114;
+  --surface-2: #17171b;
+  --surface-3: #1d1d22;
+  --border: #232329;
+  --border-strong: #2e2e36;
+  /** Borders of hovered controls. */
+  --border-hover: #3a3a44;
+
+  /* ---------- Colour: text ---------- */
+  --text: #ededf0;
+  --text-2: #a1a1aa;
+  /** Muted text: hints, metadata, placeholders. */
+  --text-3: #85858f;
+
+  /* ---------- Colour: accent ---------- */
+  /* --accent, --accent-light and --accent-text are also read by the login background
+     (features/auth/trellisNetwork.ts), which accepts #rrggbb, #rgb or rgb(r, g, b) only. */
+  --accent: #7c83ff;
+  --accent-soft: color-mix(in srgb, var(--accent) 12%, transparent);
+  /** Text on an --accent background. */
+  --accent-ink: #0b0b18;
+  /** Accent-coloured text on --accent-soft (lighter than --accent, for contrast). Read by the
+      login background: keep it hex or rgb(). */
+  --accent-text: #a5aaff;
+  /** The palest accent, for small bright details such as the login background's points. Read
+      by the login background: keep it hex or rgb(). */
+  --accent-light: #bec2ff;
+  /** The deeper indigo of the login page's background glow. */
+  --accent-glow: #5850ec;
+
+  /* ---------- Colour: status ---------- */
+  --success: #4ade80;
+  --success-soft: color-mix(in srgb, var(--success) 12%, transparent);
+  --warning: #fbbf24;
+  --warning-soft: color-mix(in srgb, var(--warning) 12%, transparent);
+  --danger: #f87171;
+  --danger-soft: color-mix(in srgb, var(--danger) 12%, transparent);
+  /** Body text of an error message, on --danger-soft. */
+  --danger-text: #fca5a5;
+
+  /* ---------- Type ---------- */
+  --font-sans: 'Inter Variable', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+  --text-xs: 11px;
+  --text-sm: 12px;
+  --text-md: 13px;
+  --text-base: 14px;
+  --text-lg: 16px;
+  --text-xl: 20px;
+  --text-2xl: 24px;
+  --weight-regular: 400;
+  --weight-medium: 500;
+  --weight-semibold: 600;
+  --weight-bold: 650;
+  --leading: 1.5;
+
+  /* ---------- Space ---------- */
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-5: 20px;
+  --space-6: 24px;
+  --space-7: 32px;
+  --space-8: 48px;
+
+  /* ---------- Radius ---------- */
+  --radius-sm: 6px;
+  --radius: 10px;
+  --radius-lg: 14px;
+  --radius-full: 999px;
+
+  /* ---------- Shadow ---------- */
+  /** Menus and popovers. */
+  --shadow-pop: 0 8px 24px rgba(0, 0, 0, 0.45);
+  --shadow-modal: 0 24px 80px rgba(0, 0, 0, 0.6);
+
+  /* ---------- Motion ---------- */
+  --ease: cubic-bezier(0.2, 0, 0, 1);
+  --duration-fast: 120ms;
+  --duration: 200ms;
+}

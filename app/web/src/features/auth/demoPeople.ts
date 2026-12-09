@@ -1,5 +1,8 @@
 // What the login page shows for each demo account. The people, titles and avatar colours match the
-// seed data (app/api/src/db/seed/data/employees.ts).
+// seed data (app/api/src/db/seed/data/employees.ts). The colours are each person's data (the
+// database stores them too, as `employees.avatar_color`), not theme colours, so they're written
+// here rather than in tokens.css.
+import type { PillTone } from '../../components/ui/Pill';
 import type { DemoRole } from '../../lib/auth/useDemoSignIn';
 
 export type DemoPerson = {
@@ -12,7 +15,7 @@ export type DemoPerson = {
   /** Avatar background, the employee's `avatarColor` in the seed. */
   avatarColor: string;
   roleLabel: string;
-  pillTone: 'neutral' | 'accent' | 'success';
+  pillTone: PillTone;
   /** Highlighted with a "Most to explore" badge. */
   featured?: boolean;
 };

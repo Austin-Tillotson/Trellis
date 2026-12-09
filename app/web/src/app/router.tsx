@@ -5,10 +5,24 @@ import { RedirectIfSignedIn, RequireAuth } from '../lib/auth/RequireAuth';
 import { NotFoundPage } from '../pages/NotFoundPage';
 import { RootLayout } from './RootLayout';
 
+/**
+ * Pages that exist only in development (`npm run dev`). `import.meta.env.DEV` is `false` in a
+ * production build, so the build leaves these out entirely, imports included.
+ */
+const devRoutes: RouteObject[] = import.meta.env.DEV
+  ? [
+      {
+        path: 'dev/ui',
+        lazy: async () => ({ Component: (await import('../features/dev/UiSandbox')).UiSandbox }),
+      },
+    ]
+  : [];
+
 /** The route table. Exported separately so tests can mount it in a memory router. */
 export const routes: RouteObject[] = [
   // The login page has its own full-screen layout.
   { element: <RedirectIfSignedIn />, children: [{ path: 'login', element: <LoginPage /> }] },
+  ...devRoutes,
   {
     element: <RootLayout />,
     children: [

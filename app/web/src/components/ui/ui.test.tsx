@@ -1,0 +1,148 @@
+import { fireEvent, render, screen } from '@testing-library/react';
+import { Calendar } from 'lucide-react';
+import { describe, expect, it, vi } from 'vitest';
+import { Avatar } from './Avatar';
+import { Button } from './Button';
+import { Card } from './Card';
+import { EmptyState } from './EmptyState';
+import { Icon } from './Icon';
+import { Pill } from './Pill';
+import { Spinner } from './Spinner';
+
+describe('Button', () => {
+  it('is a plain button by default, and clicks', () => {
+    const onClick = vi.fn();
+    render(<Button onClick={onClick}>Save</Button>);
+    const button = screen.getByRole('button', { name: 'Save' });
+
+    fireEvent.click(button);
+    expect(onClick).toHaveBeenCalledOnce();
+    expect(button).toHaveAttribute('type', 'button');
+    expect(button.className).toMatch(/button--secondary/);
+  });
+
+  it('applies the variant and size', () => {
+    render(
+      <Button variant="primary" size="sm">
+        Go
+      </Button>,
+    );
+    const { className } = screen.getByRole('button', { name: 'Go' });
+    expect(className).toMatch(/button--primary/);
+    expect(className).toMatch(/button--sm/);
+  });
+
+  it('is busy and blocks clicks while loading', () => {
+    const onClick = vi.fn();
+    render(
+      <Button loading onClick={onClick}>
+        Saving
+      </Button>,
+    );
+    const button = screen.getByRole('button', { name: 'Saving' });
+
+    fireEvent.click(button);
+    expect(onClick).not.toHaveBeenCalled();
+    expect(button).toBeDisabled();
+    expect(button).toHaveAttribute('aria-busy', 'true');
+  });
+
+  it('stays disabled while loading even when disabled is false', () => {
+    const onClick = vi.fn();
+    render(
+      <Button loading disabled={false} onClick={onClick}>
+        Saving
+      </Button>,
+    );
+    const button = screen.getByRole('button', { name: 'Saving' });
+
+    fireEvent.click(button);
+    expect(onClick).not.toHaveBeenCalled();
+    expect(button).toBeDisabled();
+  });
+});
+
+describe('Avatar', () => {
+  it('shows the initials on the given colour, hidden from screen readers', () => {
+    const { container } = render(<Avatar initials="SC" color="rgb(96, 165, 250)" size="lg" />);
+    const avatar = container.firstElementChild as HTMLElement;
+
+    expect(avatar).toHaveTextContent('SC');
+    expect(avatar).toHaveStyle({ backgroundColor: 'rgb(96, 165, 250)' });
+    expect(avatar).toHaveAttribute('aria-hidden', 'true');
+    expect(avatar.className).toMatch(/avatar--lg/);
+  });
+});
+
+describe('Card', () => {
+  it('is a section labelled by its title, with actions', () => {
+    render(
+      <Card title="Team" actions={<a href="/people">View all</a>}>
+        Body
+      </Card>,
+    );
+    expect(screen.getByRole('region', { name: 'Team' })).toBeInTheDocument();
+    expect(screen.getByRole('heading', { level: 2, name: 'Team' })).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'View all' })).toBeInTheDocument();
+    expect(screen.getByText('Body')).toBeInTheDocument();
+  });
+
+  it('has no header without a title or actions', () => {
+    const { container } = render(<Card>Only a body</Card>);
+    expect(screen.queryByRole('heading')).not.toBeInTheDocument();
+    expect(container.querySelector('section')).not.toHaveAttribute('aria-labelledby');
+  });
+});
+
+describe('Pill', () => {
+  it('shows its label in the chosen tone', () => {
+    render(<Pill tone="warning">Pending</Pill>);
+    expect(screen.getByText('Pending').className).toMatch(/pill--warning/);
+  });
+});
+
+describe('Spinner', () => {
+  it('is decorative without a label', () => {
+    const { container } = render(<Spinner />);
+    expect(screen.queryByRole('status')).not.toBeInTheDocument();
+    expect(container.firstElementChild).toHaveAttribute('aria-hidden', 'true');
+  });
+
+  it('announces its label', () => {
+    render(<Spinner label="Loading people" />);
+    expect(screen.getByRole('status')).toHaveTextContent('Loading people');
+  });
+});
+
+describe('EmptyState', () => {
+  it('shows the title, explanation and action', () => {
+    render(
+      <EmptyState title="No requests" action={<button type="button">Request time off</button>}>
+        Nothing to approve.
+      </EmptyState>,
+    );
+    expect(screen.getByText('No requests')).toBeInTheDocument();
+    expect(screen.getByText('Nothing to approve.')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Request time off' })).toBeInTheDocument();
+  });
+});
+
+describe('Icon', () => {
+  it('draws a decorative SVG in the current colour', () => {
+    const { container } = render(<Icon icon={Calendar} size={20} />);
+    const svg = container.querySelector('svg');
+
+    expect(svg).toHaveAttribute('aria-hidden', 'true');
+    expect(svg).toHaveAttribute('stroke', 'currentColor');
+    expect(svg).toHaveAttribute('width', '20');
+    expect(svg?.childElementCount).toBeGreaterThan(0);
+  });
+
+  it('uses the Trellis default size and stroke', () => {
+    const { container } = render(<Icon icon={Calendar} />);
+    const svg = container.querySelector('svg');
+
+    expect(svg).toHaveAttribute('width', '16');
+    expect(svg).toHaveAttribute('stroke-width', '1.75');
+  });
+});

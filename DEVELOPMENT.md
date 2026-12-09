@@ -239,6 +239,13 @@ npm run preview -w app/web
 
 The preview opens at http://localhost:4173.
 
+### Styles and shared components
+
+- **Colours, type, spacing and the rest** are CSS variables in `app/web/src/styles/tokens.css`, the only file that writes colour values. Use `var(--accent)` and so on everywhere else; for a see-through version of a token use `color-mix(in srgb, var(--accent) 45%, transparent)`. Every text colour meets WCAG AA contrast on every surface; keep it that way when adding one.
+- **`styles/base.css`** sets the page font (Inter, self-hosted by the `@fontsource-variable/inter` package), the keyboard focus ring on everything focusable, scrollbars and reduced-motion handling. Don't remove the focus ring on a component: round it with `border-radius` instead.
+- **Shared components** are in `app/web/src/components/ui/`: `Button`, `Avatar`, `Card`, `Pill`, `Spinner`, `EmptyState` and `Icon`. Icons come from [Lucide](https://lucide.dev/icons) (`lucide-react`): import one by name and pass it to `Icon`, e.g. `<Icon icon={Calendar} />`, which applies the app's size and stroke. Only the icons imported end up in the build. When you use an icon for the first time, add it to `ICONS_IN_USE` in `features/dev/UiSandbox.tsx`, so the sandbox shows it at the default size.
+- **UI sandbox:** with `npm run dev` running, http://localhost:5173/dev/ui shows every component in each of its variants and sizes. It exists only in development; production builds leave it out.
+
 ## 4. The local database
 
 Postgres 17 runs in Docker (`docker-compose.yml`) on port 5432, with its data kept in a Docker volume between restarts.
@@ -519,4 +526,4 @@ The web build must be fresh: the deploy uploads whatever is in `app/web/dist`. A
 
 This guide is updated as each Phase 1 step lands. Still to come:
 
-- **1.11 – 1.13:** design tokens, the app shell (with a sign-out button) and the empty dashboard.
+- **1.12 – 1.13:** the app shell (with a sign-out button) and the empty dashboard.
