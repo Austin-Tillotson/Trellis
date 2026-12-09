@@ -448,6 +448,18 @@ The smoke test is `scripts/smoke-test.mjs`. You can run it yourself against any 
 
 - **`ci` fails on a pull request:** open the failed run in the Actions tab, fix it on the branch, push again. Nothing was deployed.
 - **Deploy fails:** CloudFormation rolls the failing stack back, so the site keeps running the previous version. Read the error in the Actions log (CloudFormation's reason is near the end), fix it in a new pull request, or rerun the workflow if it was a temporary problem.
+- **A stack is stuck in `UPDATE_ROLLBACK_FAILED`:** the rollback itself failed, and the stack can't be deployed again until it's unstuck. The failed stack events name the resource that wouldn't roll back:
+
+  ```powershell
+  aws cloudformation describe-stack-events --stack-name trellis-api --profile trellis --query "StackEvents[?contains(ResourceStatus,'FAILED')].[LogicalResourceId,ResourceStatusReason]"
+  ```
+
+  Check that the real resource still matches the previous version (for example with `aws apigatewayv2 get-stage`), then finish the rollback, skipping that resource. Then fix the cause and deploy again:
+
+  ```powershell
+  aws cloudformation continue-update-rollback --stack-name trellis-api --resources-to-skip <LogicalResourceId> --profile trellis
+  ```
+
 - **Smoke test fails:** the deploy finished but the site isn't healthy. Check `/api/health` and the GraphQL Lambda's logs in CloudWatch.
 
 ### How GitHub is allowed to deploy (no AWS keys)

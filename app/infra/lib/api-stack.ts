@@ -70,19 +70,23 @@ export class ApiStack extends Stack {
       autoDeploy: true,
       throttle: { rateLimit: 20, burstLimit: 40 },
     });
-    // The CDK construct has no per-route throttling, so set it on the underlying resource.
-    (stage.node.defaultChild as CfnStage).routeSettings = {
-      [DEMO_SIGN_IN_ROUTE]: { ThrottlingRateLimit: 5, ThrottlingBurstLimit: 10 },
-    };
-
     const integration = new HttpLambdaIntegration('GraphqlIntegration', graphql);
     api.addRoutes({ path: '/api/health', methods: [HttpMethod.GET], integration });
     api.addRoutes({ path: '/api/graphql', methods: [HttpMethod.POST], integration });
-    api.addRoutes({
+    const demoSignInRoutes = api.addRoutes({
       path: '/api/auth/demo',
       methods: [HttpMethod.POST],
       integration: new HttpLambdaIntegration('DemoAuthIntegration', demoAuth),
     });
+
+    // The CDK construct has no per-route throttling, so set it on the underlying resource. API
+    // Gateway rejects settings for a route that doesn't exist yet, and nothing else tells
+    // CloudFormation to create the route first, so the stage has to depend on it explicitly.
+    const cfnStage = stage.node.defaultChild as CfnStage;
+    cfnStage.routeSettings = {
+      [DEMO_SIGN_IN_ROUTE]: { ThrottlingRateLimit: 5, ThrottlingBurstLimit: 10 },
+    };
+    stage.node.addDependency(...demoSignInRoutes);
 
     this.apiDomain = `${api.apiId}.execute-api.${this.region}.${this.urlSuffix}`;
 
