@@ -43,6 +43,11 @@ export type InfraConfig = {
     /** Neon's direct endpoint, used only for migrations. */
     readonly directUrlParam: string;
   };
+  /** Demo sign-in (Cognito). */
+  readonly auth: {
+    /** Name of the SSM `SecureString` holding the shared demo password, created by hand. */
+    readonly demoPasswordParam: string;
+  };
   /** Absolute paths to the code being deployed. */
   readonly paths: {
     /** `app/api/src`: Lambda entry points live in `lambda/` under it. */
@@ -99,6 +104,7 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): InfraConfig {
       pooledUrlParam: `/${project}/${stage}/database-url`,
       directUrlParam: `/${project}/${stage}/database-url-direct`,
     },
+    auth: { demoPasswordParam: `/${project}/${stage}/demo-password` },
     paths: {
       apiSrc: fromHere('../../api/src'),
       repoRoot: fromHere('../../..'),

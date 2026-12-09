@@ -1,0 +1,156 @@
+/* One demo person on the login page (role-card block).
+
+   Uses the Graphite colour variables (--surface, --border, --accent and others) but doesn't define
+   them: until step 1.11 they live on the .login block in LoginPage.module.css, so the card only has
+   colours inside the login page. 1.11 moves them to styles/tokens.css, after which the card works
+   anywhere. */
+.role-card {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  width: 100%;
+  padding: 14px 16px;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  background: var(--surface);
+  color: var(--text);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  transition:
+    border-color 0.15s,
+    background-color 0.15s,
+    opacity 0.15s;
+}
+
+.role-card:hover {
+  border-color: #3a3a44;
+  background: var(--surface-2);
+}
+
+.role-card:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+.role-card:disabled {
+  opacity: 0.45;
+  pointer-events: none;
+}
+
+.role-card--featured,
+.role-card--featured:hover {
+  border-color: rgba(124, 131, 255, 0.45);
+  background: linear-gradient(180deg, rgba(124, 131, 255, 0.07), transparent 60%), var(--surface);
+}
+
+.role-card--loading {
+  border-color: var(--accent);
+  pointer-events: none;
+}
+
+.role-card__badge {
+  position: absolute;
+  top: -9px;
+  right: 12px;
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: var(--accent);
+  color: var(--accent-ink);
+  font-size: 10.5px;
+  font-weight: 700;
+}
+
+.role-card__avatar {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  color: var(--bg);
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.role-card__body {
+  flex: 1;
+  min-width: 0;
+}
+
+.role-card__name {
+  display: block;
+  font-size: 14.5px;
+  font-weight: 600;
+}
+
+.role-card__detail,
+.role-card__summary {
+  display: block;
+  color: var(--text-3);
+  font-size: 12.5px;
+}
+
+.role-card__summary {
+  margin-top: 4px;
+  color: var(--text-2);
+}
+
+.role-card__side {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.role-card__pill {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px 8px;
+  border-radius: 999px;
+  font-size: 11px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.role-card__pill--neutral {
+  background: var(--surface-3);
+  color: var(--text-2);
+}
+
+.role-card__pill--accent {
+  background: var(--accent-soft);
+  color: #a5aaff;
+}
+
+.role-card__pill--success {
+  background: rgba(74, 222, 128, 0.12);
+  color: var(--green);
+}
+
+.role-card__arrow {
+  color: var(--text-3);
+  transition:
+    transform 0.15s,
+    color 0.15s;
+}
+
+.role-card:hover .role-card__arrow {
+  color: var(--text);
+  transform: translateX(2px);
+}
+
+.role-card__spinner {
+  width: 14px;
+  height: 14px;
+  border: 2px solid rgba(255, 255, 255, 0.2);
+  border-top-color: var(--text);
+  border-radius: 50%;
+  animation: spin 0.7s linear infinite;
+}
+
+@keyframes spin {
+  to {
+    transform: rotate(360deg);
+  }
+}

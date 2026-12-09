@@ -13,6 +13,6 @@ await apollo.start();
 
 createApp(apollo).listen(config.API_PORT, () => {
   console.log(
-    `API ready at http://localhost:${config.API_PORT}/api/graphql (version ${config.APP_VERSION})`,
+    `API ready at http://localhost:${config.API_PORT}/api/graphql (version ${config.APP_VERSION}, AUTH_MODE=${config.AUTH_MODE})`,
   );
 });

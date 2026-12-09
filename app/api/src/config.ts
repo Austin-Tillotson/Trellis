@@ -6,21 +6,33 @@ const ssmParameterName = z
   .string()
   .regex(/^\/[\w./-]+$/, 'must be an SSM parameter name like /a/b');
 
-const envSchema = z.object({
-  NODE_ENV: z.enum(['development', 'test', 'production']).default('development'),
-  // Not plain PORT: tools often set that for the web dev server, and the two would collide.
-  API_PORT: z.coerce.number().int().min(1).max(65535).default(4000),
-  // Git SHA in AWS (set by CI); the package version when run through npm locally.
-  APP_VERSION: z
-    .string()
-    .min(1)
-    .default(process.env.npm_package_version ?? 'dev'),
-  // Locally from .env. In AWS it's unset: the URL is read from SSM Parameter Store instead.
-  DATABASE_URL: z.url({ protocol: /^postgres(ql)?$/ }).optional(),
-  // In AWS: the *names* of the SSM parameters holding the Neon URLs, never the values.
-  DATABASE_URL_PARAM: ssmParameterName.optional(),
-  DATABASE_URL_DIRECT_PARAM: ssmParameterName.optional(),
-});
+const envSchema = z
+  .object({
+    NODE_ENV: z.enum(['development', 'test', 'production']).default('development'),
+    // Not plain PORT: tools often set that for the web dev server, and the two would collide.
+    API_PORT: z.coerce.number().int().min(1).max(65535).default(4000),
+    // Git SHA in AWS (set by CI); the package version when run through npm locally.
+    APP_VERSION: z
+      .string()
+      .min(1)
+      .default(process.env.npm_package_version ?? 'dev'),
+    // Locally from .env. In AWS it's unset: the URL is read from SSM Parameter Store instead.
+    DATABASE_URL: z.url({ protocol: /^postgres(ql)?$/ }).optional(),
+    // In AWS: the *names* of the SSM parameters holding the Neon URLs, never the values.
+    DATABASE_URL_PARAM: ssmParameterName.optional(),
+    DATABASE_URL_DIRECT_PARAM: ssmParameterName.optional(),
+
+    // Demo sign-in. `local` signs JWTs with a dev key (offline, development only); `cognito` uses
+    // the real user pool. The pool and client IDs aren't secrets; the password is read from SSM.
+    AUTH_MODE: z.enum(['local', 'cognito']).default('local'),
+    COGNITO_USER_POOL_ID: z.string().min(1).optional(),
+    COGNITO_CLIENT_ID: z.string().min(1).optional(),
+    DEMO_PASSWORD_PARAM: ssmParameterName.optional(),
+  })
+  .refine((env) => env.NODE_ENV !== 'production' || env.AUTH_MODE === 'cognito', {
+    message: 'AUTH_MODE must be cognito in production (local mode is for development only)',
+    path: ['AUTH_MODE'],
+  });
 
 export type Config = z.infer<typeof envSchema>;
 
@@ -43,6 +55,24 @@ export function parseConfig(env: NodeJS.ProcessEnv = process.env): Config {
 }
 
 export const config: Config = parseConfig();
+
+/** The settings `AUTH_MODE=cognito` needs, which are optional otherwise. */
+type CognitoSetting = 'COGNITO_USER_POOL_ID' | 'COGNITO_CLIENT_ID' | 'DEMO_PASSWORD_PARAM';
+
+/**
+ * Returns a Cognito setting that Cognito sign-in or the demo-user sync can't work without.
+ *
+ * @param settings - The validated config.
+ * @param key - The variable to read.
+ * @throws If the variable isn't set, naming it and the current `AUTH_MODE`.
+ */
+export function requireCognitoSetting(settings: Config, key: CognitoSetting): string {
+  const value = settings[key];
+  if (!value) {
+    throw new Error(`${key} must be set when AUTH_MODE=${settings.AUTH_MODE}`);
+  }
+  return value;
+}
 
 /** Reads one decrypted SSM parameter value by name. */
 export type ParameterReader = (name: string) => Promise<string>;

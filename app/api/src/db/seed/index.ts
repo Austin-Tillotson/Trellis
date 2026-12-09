@@ -1,4 +1,5 @@
 import { sql } from 'drizzle-orm';
+import { type DemoUserSync, prepareDemoUsers } from '../../auth/ensure-demo-users';
 import type { Db } from '../client';
 import { departments, employees } from '../schema';
 import { buildDepartmentRows, buildEmployeeRows } from './build';
@@ -8,26 +9,44 @@ import { seedEmployees } from './data/employees';
 export type SeedSummary = {
   departments: number;
   employees: number;
+  /** Whether the Cognito demo users were created/reset, or skipped (`AUTH_MODE=local`). */
+  demoUsers: 'synced' | 'skipped';
 };
 
+/** The one-line log message for a finished seed, used by `npm run db:seed` and the seed Lambda. */
+export function formatSeedSummary(summary: SeedSummary): string {
+  return `Seeded ${summary.departments} departments and ${summary.employees} employees; demo users ${summary.demoUsers}.`;
+}
+
 /**
- * Wipes the demo data and loads it again from `data/`, all in one transaction.
+ * Wipes the demo data and loads it again from `data/`, all in one transaction, then updates the
+ * Cognito demo users.
  *
- * If anything fails, the transaction rolls back and the database keeps its previous data. Running
- * it again always gives the same result, including the same IDs. Used by `npm run db:seed`, and
- * from 1.7 by the seed Lambda (and Phase 3's nightly reset). From 1.9 it also makes sure the
- * Cognito demo users exist.
+ * If the database part fails, the transaction rolls back and the database keeps its previous data.
+ * Running it again always gives the same result, including the same IDs. Used by
+ * `npm run db:seed`, by the seed Lambda and (Phase 3) the nightly reset.
+ *
+ * The Cognito setup (pool ID, demo password) is checked before any SQL runs, so a configuration
+ * problem leaves the database untouched. The Cognito update itself runs after the transaction
+ * commits, so the two aren't atomic: if it fails, the seed fails, and running it again fixes both.
  *
  * Order matters: departments first, then employees top-down, so every `manager_id` points at a
  * row that already exists.
  *
  * @param db - The database to seed.
- * @returns How many rows of each kind were inserted.
+ * @param prepare - Checks the Cognito setup and returns the user update, or `null` to skip it.
+ *   Defaults to {@link prepareDemoUsers}, which skips it in `AUTH_MODE=local`; tests pass a
+ *   stand-in.
+ * @returns How many rows of each kind were inserted, and what happened to the demo users.
  */
-export async function seed(db: Db): Promise<SeedSummary> {
-  // Build (and validate) everything before touching the database.
+export async function seed(
+  db: Db,
+  prepare: () => Promise<DemoUserSync | null> = prepareDemoUsers,
+): Promise<SeedSummary> {
+  // Build (and validate) everything, and check the Cognito setup, before touching the database.
   const departmentRows = buildDepartmentRows(seedDepartments);
   const employeeRows = buildEmployeeRows(seedEmployees);
+  const syncDemoUsers = await prepare();
 
   await db.transaction(async (tx) => {
     // CASCADE also empties tables added by later phases that reference these.
@@ -36,5 +55,11 @@ export async function seed(db: Db): Promise<SeedSummary> {
     await tx.insert(employees).values(employeeRows);
   });
 
-  return { departments: departmentRows.length, employees: employeeRows.length };
+  await syncDemoUsers?.();
+
+  return {
+    departments: departmentRows.length,
+    employees: employeeRows.length,
+    demoUsers: syncDemoUsers ? 'synced' : 'skipped',
+  };
 }

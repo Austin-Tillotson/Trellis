@@ -54,4 +54,10 @@ export function templateOf(stackName: string): Template {
 }
 
 /** Every stack name in the app. */
-export const STACK_NAMES = ['trellis-account', 'trellis-data', 'trellis-api', 'trellis-web'];
+export const STACK_NAMES = [
+  'trellis-account',
+  'trellis-auth',
+  'trellis-data',
+  'trellis-api',
+  'trellis-web',
+];

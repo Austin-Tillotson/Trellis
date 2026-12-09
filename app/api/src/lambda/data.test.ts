@@ -10,7 +10,8 @@ describe.runIf(config.DATABASE_URL)('data Lambdas (against the local database)',
     expect(await migrate()).toEqual({ migrated: true });
   });
 
-  it('seed reloads the demo data', async () => {
-    expect(await seed()).toEqual({ departments: 7, employees: 50 });
+  // With AUTH_MODE=cognito the seed would reset the real Cognito demo users, so only run locally.
+  it.runIf(config.AUTH_MODE === 'local')('seed reloads the demo data', async () => {
+    expect(await seed()).toEqual({ departments: 7, employees: 50, demoUsers: 'skipped' });
   });
 });

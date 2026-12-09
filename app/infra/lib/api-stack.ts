@@ -1,19 +1,30 @@
 import { CfnOutput, Duration, Stack, type StackProps } from 'aws-cdk-lib';
-import { HttpApi, HttpMethod, HttpStage } from 'aws-cdk-lib/aws-apigatewayv2';
+import { type CfnStage, HttpApi, HttpMethod, HttpStage } from 'aws-cdk-lib/aws-apigatewayv2';
 import { HttpLambdaIntegration } from 'aws-cdk-lib/aws-apigatewayv2-integrations';
-import { StringParameter } from 'aws-cdk-lib/aws-ssm';
+import type { IUserPool, IUserPoolClient } from 'aws-cdk-lib/aws-cognito';
 import type { Construct } from 'constructs';
 import type { InfraConfig } from './config';
 import { ApiFunction } from './constructs/api-function';
 
-export type ApiStackProps = StackProps & { readonly config: InfraConfig };
+export type ApiStackProps = StackProps & {
+  readonly config: InfraConfig;
+  readonly userPool: IUserPool;
+  readonly userPoolClient: IUserPoolClient;
+};
+
+/** Demo sign-in is public, so it gets a much lower limit than the rest of the API. */
+const DEMO_SIGN_IN_ROUTE = 'POST /api/auth/demo';
 
 /**
- * The public API: an API Gateway HTTP API in front of the GraphQL Lambda.
+ * The public API: an API Gateway HTTP API in front of two Lambdas.
  *
- * Routes are `GET /api/health` and `POST /api/graphql`, matching the local Express server, so
- * CloudFront can forward `/api/*` unchanged. There's no authorizer yet (1.10 adds the JWT one).
- * A stage-wide throttle stops a runaway client from using up the free allowances.
+ * - **GraphQL function:** `GET /api/health` and `POST /api/graphql`.
+ * - **Demo-auth function:** `POST /api/auth/demo`. It may only sign in to the user pool and read
+ *   the demo password, and has no database access.
+ *
+ * Routes match the local Express server, so CloudFront can forward `/api/*` unchanged. There's no
+ * authorizer yet (1.10 adds the JWT one). A stage-wide throttle stops a runaway client from using
+ * up the free allowances, and the public sign-in route has a stricter one of its own.
  */
 export class ApiStack extends Stack {
   /** The API's own hostname, for CloudFront's `/api/*` origin. */
@@ -31,25 +42,47 @@ export class ApiStack extends Stack {
       environment: { DATABASE_URL_PARAM: config.database.pooledUrlParam },
       bundledFiles: [{ from: 'graphql/schema.graphql', to: 'schema.graphql' }],
     });
-    StringParameter.fromSecureStringParameterAttributes(this, 'DatabaseUrl', {
-      parameterName: config.database.pooledUrlParam,
-    }).grantRead(graphql);
+    graphql.grantReadParameter(config.database.pooledUrlParam);
+
+    const demoAuth = new ApiFunction(this, 'DemoAuthFunction', {
+      config,
+      entry: 'lambda/demo-auth.ts',
+      description: 'Signs visitors in as one of the three demo users',
+      memorySize: 256,
+      timeout: Duration.seconds(10),
+      environment: {
+        COGNITO_USER_POOL_ID: props.userPool.userPoolId,
+        COGNITO_CLIENT_ID: props.userPoolClient.userPoolClientId,
+        DEMO_PASSWORD_PARAM: config.auth.demoPasswordParam,
+      },
+    });
+    props.userPool.grant(demoAuth, 'cognito-idp:AdminInitiateAuth');
+    demoAuth.grantReadParameter(config.auth.demoPasswordParam);
 
     const api = new HttpApi(this, 'HttpApi', {
       apiName: `${config.project}-api`,
       description: 'Trellis API (reached through CloudFront at /api/*)',
       createDefaultStage: false,
     });
-    new HttpStage(this, 'DefaultStage', {
+    const stage = new HttpStage(this, 'DefaultStage', {
       httpApi: api,
       stageName: '$default',
       autoDeploy: true,
       throttle: { rateLimit: 20, burstLimit: 40 },
     });
+    // The CDK construct has no per-route throttling, so set it on the underlying resource.
+    (stage.node.defaultChild as CfnStage).routeSettings = {
+      [DEMO_SIGN_IN_ROUTE]: { ThrottlingRateLimit: 5, ThrottlingBurstLimit: 10 },
+    };
 
     const integration = new HttpLambdaIntegration('GraphqlIntegration', graphql);
     api.addRoutes({ path: '/api/health', methods: [HttpMethod.GET], integration });
     api.addRoutes({ path: '/api/graphql', methods: [HttpMethod.POST], integration });
+    api.addRoutes({
+      path: '/api/auth/demo',
+      methods: [HttpMethod.POST],
+      integration: new HttpLambdaIntegration('DemoAuthIntegration', demoAuth),
+    });
 
     this.apiDomain = `${api.apiId}.execute-api.${this.region}.${this.urlSuffix}`;
 

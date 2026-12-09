@@ -15,6 +15,19 @@ function appFunctions(stackName: string): Resource[] {
   );
 }
 
+/** The IAM policies attached to a function's own role. */
+function rolePolicies(stackName: string, fn: Resource): Resource[] {
+  const role = fn.Properties?.Role as { 'Fn::GetAtt': [string, string] };
+  const roleId = role['Fn::GetAtt'][0];
+  const policies = templateOf(stackName).findResources('AWS::IAM::Policy') as Record<
+    string,
+    Resource
+  >;
+  return Object.values(policies).filter((p) =>
+    (p.Properties?.Roles as { Ref: string }[]).some((r) => r.Ref === roleId),
+  );
+}
+
 describe('every stack', () => {
   it.each(STACK_NAMES)('%s keeps secrets out of the template and Lambda environment', (name) => {
     const json = JSON.stringify(synthStack(name).template);
@@ -24,6 +37,14 @@ describe('every stack', () => {
       const vars = (fn.Properties?.Environment as { Variables?: Record<string, string> })
         ?.Variables;
       expect(Object.keys(vars ?? {})).not.toContain('DATABASE_URL');
+    }
+  });
+
+  it.each(STACK_NAMES)('%s runs its functions with Cognito sign-in', (name) => {
+    for (const fn of appFunctions(name)) {
+      expect(fn.Properties?.Environment).toMatchObject({
+        Variables: { NODE_ENV: 'production', AUTH_MODE: 'cognito' },
+      });
     }
   });
 
@@ -66,33 +87,74 @@ describe('DataStack', () => {
     });
   });
 
-  it('lets each function read only its own parameter', () => {
+  it('lets the functions read only the parameters they need', () => {
     const policies = Object.values(template().findResources('AWS::IAM::Policy'));
     const ssmResources = JSON.stringify(policies).match(/parameter\/trellis\/prod\/[\w-]+/g) ?? [];
     expect(new Set(ssmResources)).toEqual(
       new Set([
         'parameter/trellis/prod/database-url-direct',
         'parameter/trellis/prod/database-url',
+        'parameter/trellis/prod/demo-password',
       ]),
     );
+  });
+
+  it('lets the seed create the demo users and set their password', () => {
+    template().hasResourceProperties('AWS::Lambda::Function', {
+      FunctionName: 'trellis-seed',
+      Environment: {
+        Variables: Match.objectLike({
+          COGNITO_USER_POOL_ID: Match.anyValue(),
+          DEMO_PASSWORD_PARAM: '/trellis/prod/demo-password',
+        }),
+      },
+    });
+    const policies = JSON.stringify(template().findResources('AWS::IAM::Policy'));
+    expect(policies).toContain('cognito-idp:AdminCreateUser');
+    expect(policies).toContain('cognito-idp:AdminSetUserPassword');
+    expect(policies).not.toContain('cognito-idp:AdminInitiateAuth');
   });
 });
 
 describe('ApiStack', () => {
   const template = () => templateOf('trellis-api');
 
-  it('routes GET /api/health and POST /api/graphql to the GraphQL function', () => {
-    template().hasResourceProperties('AWS::ApiGatewayV2::Route', { RouteKey: 'GET /api/health' });
-    template().hasResourceProperties('AWS::ApiGatewayV2::Route', { RouteKey: 'POST /api/graphql' });
-    template().resourceCountIs('AWS::ApiGatewayV2::Route', 2);
+  it('has the health, GraphQL and demo sign-in routes', () => {
+    for (const RouteKey of ['GET /api/health', 'POST /api/graphql', 'POST /api/auth/demo']) {
+      template().hasResourceProperties('AWS::ApiGatewayV2::Route', { RouteKey });
+    }
+    template().resourceCountIs('AWS::ApiGatewayV2::Route', 3);
   });
 
-  it('throttles the default stage', () => {
+  it('throttles the default stage, and demo sign-in more strictly', () => {
     template().hasResourceProperties('AWS::ApiGatewayV2::Stage', {
       StageName: '$default',
       AutoDeploy: true,
       DefaultRouteSettings: { ThrottlingRateLimit: 20, ThrottlingBurstLimit: 40 },
+      RouteSettings: {
+        'POST /api/auth/demo': { ThrottlingRateLimit: 5, ThrottlingBurstLimit: 10 },
+      },
     });
+  });
+
+  it('gives the demo-auth function Cognito sign-in and the demo password, but no database', () => {
+    const fn = appFunctions('trellis-api').find(
+      (f) => f.Properties?.Description === 'Signs visitors in as one of the three demo users',
+    );
+    const vars = (fn?.Properties?.Environment as { Variables: Record<string, unknown> }).Variables;
+    expect(Object.keys(vars).sort()).toEqual([
+      'APP_VERSION',
+      'AUTH_MODE',
+      'COGNITO_CLIENT_ID',
+      'COGNITO_USER_POOL_ID',
+      'DEMO_PASSWORD_PARAM',
+      'NODE_ENV',
+    ]);
+    const policy = JSON.stringify(rolePolicies('trellis-api', fn!));
+    expect(policy).toContain('cognito-idp:AdminInitiateAuth');
+    expect(policy).toContain('parameter/trellis/prod/demo-password');
+    expect(policy).not.toContain('cognito-idp:AdminCreateUser');
+    expect(policy).not.toContain('database-url');
   });
 
   it('runs the GraphQL function with 512 MB and the pooled URL parameter name', () => {

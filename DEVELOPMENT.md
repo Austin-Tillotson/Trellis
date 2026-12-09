@@ -139,7 +139,7 @@ This starts the web app and the API together, with prefixed `[web]` and `[api]` 
 
 `npm run dev` starts the database first (`npm run db:up`), so Docker Desktop must be running.
 
-The web app calls the API at `/api/...`. Vite proxies that path to `http://localhost:4000`, so the browser only ever talks to port 5173, the same way it will talk to CloudFront in production. Until the redesigned dashboard arrives, `/` lists the first five employees from the database. That proves the whole web → API → database loop works.
+The web app calls the API at `/api/...`. Vite proxies that path to `http://localhost:4000`, so the browser only ever talks to port 5173, the same way it will talk to CloudFront in production. Opening http://localhost:5173 takes you to the login page. Pick any of the three demo people to sign in (see [Signing in locally](#signing-in-locally)). Until the redesigned dashboard arrives, `/` then lists the first five employees from the database, which proves the whole web → API → database loop works.
 
 If the page shows "Received status code 502" right after startup, the web app loaded before the API was listening. Wait for `[api] API ready` and refresh.
 
@@ -163,6 +163,7 @@ npm run dev -w app/api
 | --------------------------------- | ---------------------------------------------------------------------------------------------- |
 | http://localhost:4000/api/health  | `{ "status": "ok", "version": ..., "db": "ok" }`. `db` is `"error"` if Postgres is unreachable |
 | http://localhost:4000/api/graphql | Open in a browser for **Apollo Sandbox**, to explore the schema and run queries                |
+| `POST /api/auth/demo`             | Demo sign-in: send `{ "role": "EMPLOYEE" }` (or `MANAGER`, `ADMIN`), get tokens back           |
 
 Try `{ health { status version db } }` or `{ employees(first: 5) { displayName department { name } } }` in Sandbox. From PowerShell:
 
@@ -180,6 +181,35 @@ The API reads `.env` at the repo root, validates its settings at startup, and st
 | `APP_VERSION`  | the package version | Shown by `/api/health`. CI sets it to the git SHA                         |
 | `NODE_ENV`     | `development`       | `development`, `test` or `production`                                     |
 | `DATABASE_URL` | none (required)     | Local Postgres URL, from `.env.example`. In AWS it comes from SSM instead |
+| `AUTH_MODE`    | `local`             | How demo sign-in works: `local` or `cognito` (next section)               |
+
+The Cognito settings (`COGNITO_USER_POOL_ID`, `COGNITO_CLIENT_ID`, `DEMO_PASSWORD_PARAM`) are only needed with `AUTH_MODE=cognito`.
+
+### Signing in locally
+
+There are no passwords to type: each button on the login page signs in as one of the three demo people. `AUTH_MODE` in `.env` decides who issues the tokens.
+
+- **`local` (the default):** the local API signs its own tokens with a development key. No AWS needed, so it works offline. The API refuses this mode in production.
+- **`cognito`:** signs in through the real Cognito user pool, to test the real integration. Your AWS profile needs a current session (`aws sso login --profile trellis`). Add these to `.env` (the IDs aren't secrets; they're the `trellis-auth` stack's outputs):
+
+  ```ini
+  AUTH_MODE=cognito
+  AWS_PROFILE=trellis
+  AWS_REGION=us-east-1
+  COGNITO_USER_POOL_ID=us-east-1_xxxxxxxxx
+  COGNITO_CLIENT_ID=xxxxxxxxxxxxxxxxxxxxxxxxxx
+  DEMO_PASSWORD_PARAM=/trellis/prod/demo-password
+  ```
+
+  Get the two IDs with:
+
+  ```powershell
+  aws cloudformation describe-stacks --stack-name trellis-auth --profile trellis --query "Stacks[0].Outputs" --output table
+  ```
+
+  In this mode, `npm run db:seed` also resets the Cognito demo users, as the seed Lambda does. Tests never touch Cognito.
+
+The session is kept in the browser's `localStorage` (`trellis.session`), so it survives refreshes. To sign out before the app shell adds a button (step 1.12), clear it in the browser's dev tools.
 
 ### Preview the production build
 
@@ -258,13 +288,15 @@ Generating a migration is always manual, so a person reviews the SQL. Applying m
 
 ### Demo data
 
-The seed loads a fictional company: 50 employees across 7 departments, up to 4 levels deep under the CEO, Helen Ward. Three of them are the demo users that the sign-in buttons log in as (from step 1.9):
+The seed loads a fictional company: 50 employees across 7 departments, up to 4 levels deep under the CEO, Helen Ward. Three of them are the demo users that the sign-in buttons log in as:
 
 | Role     | Employee                          | `auth_username` |
 | -------- | --------------------------------- | --------------- |
 | Employee | Sam Chen, Software Engineer       | `demo-employee` |
 | Manager  | Jordan Reyes, Engineering Manager | `demo-manager`  |
 | Admin    | Priya Shah, Head of People        | `demo-admin`    |
+
+Each demo user's `auth_username` is also their Cognito username, and that's the only link between the two. The seed updates both halves, but not atomically. It first checks the Cognito settings and reads the demo password, so a configuration problem fails the seed before the database is touched. Then it reloads the database in one transaction, and after that commits it creates any missing Cognito demo user and sets the shared demo password (all skipped in `AUTH_MODE=local`). If that last part fails, the seed reports the failure; run it again, since every part is safe to repeat.
 
 The data is hand-written in `app/api/src/db/seed/data/`. To change it, edit those files and run `npm run db:seed`. Each person keeps the same ID across re-seeds.
 
@@ -299,35 +331,54 @@ The AWS setup is a CDK app in `app/infra`. `bin/trellis.ts` creates every stack,
 | Stack          | Stack name in AWS | Contains                                                                     |
 | -------------- | ----------------- | ---------------------------------------------------------------------------- |
 | `AccountStack` | `trellis-account` | $5/month cost budget, and the GitHub Actions deploy role (OIDC)              |
+| `AuthStack`    | `trellis-auth`    | Cognito user pool (Lite plan, no sign-up) and its app client                 |
 | `DataStack`    | `trellis-data`    | Migrate Lambda (runs automatically during deploys) and seed Lambda (by hand) |
-| `ApiStack`     | `trellis-api`     | API Gateway HTTP API and the GraphQL Lambda                                  |
+| `ApiStack`     | `trellis-api`     | API Gateway HTTP API, the GraphQL Lambda and the demo sign-in Lambda         |
 | `WebStack`     | `trellis-web`     | Private S3 bucket and CloudFront, which also routes `/api/*` to the API      |
 
 The Lambdas are bundled from `app/api` by esbuild during synth (`lib/constructs/api-function.ts`). The database is Neon, outside AWS, so no stack can delete it.
+
+### Replacing the user pool
+
+The user pool holds no data of its own (the seed refills it), but replacing it isn't a one-deploy change. `DataStack` and `ApiStack` read the pool's ID and ARN, and the app client's ID, through CloudFormation exports from `trellis-auth`. CloudFormation refuses to remove or change an export another stack still uses ("Export … cannot be deleted as it is in use"). CDK also creates an export only while another stack references the value, so switching the other stacks to a new pool would make CDK drop the old exports. `AuthStack` deploys first, while `trellis-data` and `trellis-api` still import them, so that deploy would fail. Any change that replaces the pool (renaming it, for example) therefore needs two deploys:
+
+1. In `AuthStack`, add the new pool and client next to the old ones under new construct IDs, and point `DataStack` and `ApiStack` at them. Keep the old values exported explicitly, since nothing references them any more: `this.exportValue(oldPool.userPoolId)`, `this.exportValue(oldPool.userPoolArn)` and `this.exportValue(oldClient.userPoolClientId)`. Deploy.
+2. Remove the old pool, its client and those three `exportValue` calls together, and deploy again. Nothing imports the old exports by then, so they can be deleted.
+
+Then reseed (see "Demo data in Neon" below), so the new pool has the demo users.
 
 ### What you need
 
 - **AWS CLI v2** with a named profile, `trellis`, that signs in through IAM Identity Center (SSO). Never use the root user.
 - **`TRELLIS_ALERT_EMAIL`** in the repo-root `.env`: the address that receives budget alerts. It's personal, so it's kept out of the repo. Synth stops with a clear message if it's missing.
 - **A web build** in `app/web/dist`. `npm run synth` at the root builds it first; when running `npx cdk` directly, run `npm run build -w app/web` before.
-- **The two Neon SSM parameters** (below), before the first deploy of `DataStack` or `ApiStack`.
+- **The SSM parameters** (below): the two Neon ones and the demo password, before the first deploy.
 
 No AWS credentials are needed for `npm run synth`, `npm test` or `npm run typecheck`.
 
-### Secrets: Neon connection strings in SSM
+### Secrets in SSM
 
-The Lambdas read the database URLs from SSM Parameter Store once per cold start. Their environment only holds the parameter **names**, so the values never appear in the repo, the templates, CDK output or the Lambda console.
+The Lambdas read their secrets from SSM Parameter Store once per cold start. Their environment only holds the parameter **names**, so the values never appear in the repo, the templates, CDK output or the Lambda console.
 
 | Parameter                           | Used by                  | Value                                                  |
 | ----------------------------------- | ------------------------ | ------------------------------------------------------ |
 | `/trellis/prod/database-url`        | GraphQL and seed Lambdas | Neon **pooled** connection string (host has `-pooler`) |
 | `/trellis/prod/database-url-direct` | Migrate Lambda           | Neon **direct** connection string                      |
+| `/trellis/prod/demo-password`       | Seed and demo-auth       | The shared password of the three Cognito demo users    |
 
-Create or update both with the helper, which asks for the values at hidden prompts:
+Create or update the Neon parameters with this helper, which asks for the values at hidden prompts:
 
 ```powershell
 powershell -ExecutionPolicy Bypass -File scripts/put-neon-params.ps1
 ```
+
+Nobody needs to know the demo password, so this helper generates a random one and stores it without showing it:
+
+```powershell
+powershell -ExecutionPolicy Bypass -File scripts/put-demo-password.ps1
+```
+
+After replacing the demo password, run the reseed (below) so the Cognito users get the new one.
 
 Run SSM commands from PowerShell, not Git Bash: Git Bash rewrites arguments that look like Unix paths, so `/trellis/prod/...` would become a Windows path.
 
@@ -350,7 +401,7 @@ Migrations run by themselves during a deploy: the migrate Lambda is a CDK Trigge
 
 ### Demo data in Neon
 
-Reload the demo data (wipes and reseeds, like `npm run db:seed` locally). The easiest way is GitHub: **Actions → Reseed demo data → Run workflow** (on `main`). From your machine:
+Reload the demo data (wipes and reseeds, like `npm run db:seed` locally), and create or reset the Cognito demo users. Run it once after the first deploy of `AuthStack`, or the sign-in buttons have no users to sign in as. The easiest way is GitHub: **Actions → Reseed demo data → Run workflow** (on `main`). From your machine:
 
 ```powershell
 aws lambda invoke --function-name trellis-seed --profile trellis "$env:TEMP/seed.json"; Get-Content "$env:TEMP/seed.json"
@@ -442,4 +493,4 @@ The web build must be fresh: the deploy uploads whatever is in `app/web/dist`. A
 
 This guide is updated as each Phase 1 step lands. Still to come:
 
-- **1.9:** `AUTH_MODE=local` (default, works offline) or `AUTH_MODE=cognito` for sign-in.
+- **1.10:** the API requires sign-in (a JWT authorizer on `/api/graphql`).

@@ -3,8 +3,9 @@
 //   node scripts/smoke-test.mjs <site-url> [expected-version]
 //
 // Checks that the site serves the app, deep links fall back to it, /api/health reports the
-// database as reachable (and the expected version, if given), and GraphQL answers. Retries for a
-// while first: right after a deploy, Lambda cold starts and Neon waking up add a few seconds.
+// database as reachable (and the expected version, if given), GraphQL answers, and the demo
+// sign-in route is wired up. Retries for a while first: right after a deploy, Lambda cold starts
+// and Neon waking up add a few seconds.
 
 const [siteUrl, expectedVersion] = process.argv.slice(2);
 if (!siteUrl) {
@@ -58,12 +59,26 @@ async function checkGraphql() {
   assert(data?.health?.db === 'ok', `/api/graphql: database is ${data?.health?.db}`);
 }
 
+/**
+ * Checks that demo sign-in reaches its Lambda. Sends an invalid role, which the Lambda rejects with
+ * 400 before touching Cognito, so this works even before the seed has created the demo users.
+ */
+async function checkDemoSignInRoute() {
+  const res = await fetch(`${base}/api/auth/demo`, {
+    method: 'POST',
+    headers: { 'content-type': 'application/json' },
+    body: JSON.stringify({ role: 'SMOKE_TEST' }),
+  });
+  assert(res.status === 400, `/api/auth/demo: expected 400 for a bad role, got ${res.status}`);
+}
+
 for (let attempt = 1; ; attempt++) {
   try {
     await checkPage('/');
     await checkPage('/smoke-test/deep-link');
     const health = await checkHealth();
     await checkGraphql();
+    await checkDemoSignInRoute();
     console.log(`Smoke test passed: ${base} is serving version ${health.version}.`);
     break;
   } catch (err) {
