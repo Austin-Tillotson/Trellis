@@ -162,14 +162,28 @@ npm run dev -w app/api
 | URL                               | What you get                                                                                   |
 | --------------------------------- | ---------------------------------------------------------------------------------------------- |
 | http://localhost:4000/api/health  | `{ "status": "ok", "version": ..., "db": "ok" }`. `db` is `"error"` if Postgres is unreachable |
-| http://localhost:4000/api/graphql | Open in a browser for **Apollo Sandbox**, to explore the schema and run queries                |
+| http://localhost:4000/api/graphql | GraphQL, signed-in only. Open in a browser for **Apollo Sandbox** to explore the schema        |
 | `POST /api/auth/demo`             | Demo sign-in: send `{ "role": "EMPLOYEE" }` (or `MANAGER`, `ADMIN`), get tokens back           |
 
-Try `{ health { status version db } }` or `{ employees(first: 5) { displayName department { name } } }` in Sandbox. From PowerShell:
+`/api/health` is public. From PowerShell:
 
 ```powershell
 Invoke-RestMethod http://localhost:4000/api/health
 ```
+
+GraphQL needs a signed-in user, as in AWS: a request without a valid token gets `401 {"message":"Unauthorized"}`. To query it from PowerShell, sign in as a demo user first and send the token:
+
+```powershell
+$token = (Invoke-RestMethod -Method Post http://localhost:4000/api/auth/demo -ContentType 'application/json' -Body '{"role":"MANAGER"}').accessToken
+```
+
+```powershell
+Invoke-RestMethod -Method Post http://localhost:4000/api/graphql -ContentType 'application/json' -Headers @{ Authorization = "Bearer $token" } -Body '{"query":"{ me { displayName role } }"}' | ConvertTo-Json -Depth 5
+```
+
+In Apollo Sandbox, add the same `Authorization: Bearer <token>` header under **Connection settings → Headers** (print it with `$token`). Then try `{ me { displayName role } }` or `{ employees(first: 5) { displayName department { name } } }`.
+
+**How sign-in is checked.** In AWS, API Gateway's JWT authorizer verifies the token before the GraphQL Lambda runs, so a bad request never wakes the database. Locally, the Express server verifies it itself (`auth/verify-token.ts`): with the development key in `AUTH_MODE=local`, or against the Cognito user pool in `AUTH_MODE=cognito`. Either way, the API then looks up the employee whose `auth_username` matches the token's `username`, and that employee's database `role` is what the role guards (`auth/guards.ts`) check. A valid token for someone who isn't an active employee also gets a `401`. The web app signs out on any `401`, so an expired session goes back to the login page.
 
 ### Environment variables
 
@@ -181,7 +195,7 @@ The API reads `.env` at the repo root, validates its settings at startup, and st
 | `APP_VERSION`  | the package version | Shown by `/api/health`. CI sets it to the git SHA                         |
 | `NODE_ENV`     | `development`       | `development`, `test` or `production`                                     |
 | `DATABASE_URL` | none (required)     | Local Postgres URL, from `.env.example`. In AWS it comes from SSM instead |
-| `AUTH_MODE`    | `local`             | How demo sign-in works: `local` or `cognito` (next section)               |
+| `AUTH_MODE`    | `local`             | How sign-in and token checks work: `local` or `cognito` (next section)    |
 
 The Cognito settings (`COGNITO_USER_POOL_ID`, `COGNITO_CLIENT_ID`, `DEMO_PASSWORD_PARAM`) are only needed with `AUTH_MODE=cognito`.
 
@@ -328,13 +342,13 @@ docker compose down -v; npm run db:up; npm run db:reset
 
 The AWS setup is a CDK app in `app/infra`. `bin/trellis.ts` creates every stack, `lib/config.ts` holds the shared settings, and each stack has its own file in `lib/`. Everything is deployed to `us-east-1` and tagged `project=trellis`.
 
-| Stack          | Stack name in AWS | Contains                                                                     |
-| -------------- | ----------------- | ---------------------------------------------------------------------------- |
-| `AccountStack` | `trellis-account` | $5/month cost budget, and the GitHub Actions deploy role (OIDC)              |
-| `AuthStack`    | `trellis-auth`    | Cognito user pool (Lite plan, no sign-up) and its app client                 |
-| `DataStack`    | `trellis-data`    | Migrate Lambda (runs automatically during deploys) and seed Lambda (by hand) |
-| `ApiStack`     | `trellis-api`     | API Gateway HTTP API, the GraphQL Lambda and the demo sign-in Lambda         |
-| `WebStack`     | `trellis-web`     | Private S3 bucket and CloudFront, which also routes `/api/*` to the API      |
+| Stack          | Stack name in AWS | Contains                                                                        |
+| -------------- | ----------------- | ------------------------------------------------------------------------------- |
+| `AccountStack` | `trellis-account` | $5/month cost budget, and the GitHub Actions deploy role (OIDC)                 |
+| `AuthStack`    | `trellis-auth`    | Cognito user pool (Lite plan, no sign-up) and its app client                    |
+| `DataStack`    | `trellis-data`    | Migrate Lambda (runs automatically during deploys) and seed Lambda (by hand)    |
+| `ApiStack`     | `trellis-api`     | API Gateway HTTP API with a Cognito JWT authorizer, GraphQL and sign-in Lambdas |
+| `WebStack`     | `trellis-web`     | Private S3 bucket and CloudFront, which also routes `/api/*` to the API         |
 
 The Lambdas are bundled from `app/api` by esbuild during synth (`lib/constructs/api-function.ts`). The database is Neon, outside AWS, so no stack can delete it.
 
@@ -442,7 +456,7 @@ Migrations in the change run automatically during step 3, before the new API cod
 | `.github/workflows/deploy.yml` | Every push to `main`; or by hand (**Run workflow**) | Checks, deploys every stack, smoke-tests the live site |
 | `.github/workflows/reseed.yml` | By hand only (**Run workflow**, on `main`)          | Invokes the seed Lambda to reset the demo data         |
 
-The smoke test is `scripts/smoke-test.mjs`. You can run it yourself against any deployment: `node scripts/smoke-test.mjs https://d39rniaoswjppa.cloudfront.net`.
+The smoke test is `scripts/smoke-test.mjs`. You can run it yourself against any deployment, including your local dev server: `node scripts/smoke-test.mjs https://d39rniaoswjppa.cloudfront.net`. It signs in as the demo employee, so a brand-new environment needs one run of **Reseed demo data** before it passes.
 
 ### If something fails
 
@@ -460,7 +474,7 @@ The smoke test is `scripts/smoke-test.mjs`. You can run it yourself against any 
   aws cloudformation continue-update-rollback --stack-name trellis-api --resources-to-skip <LogicalResourceId> --profile trellis
   ```
 
-- **Smoke test fails:** the deploy finished but the site isn't healthy. Check `/api/health` and the GraphQL Lambda's logs in CloudWatch.
+- **Smoke test fails:** the deploy finished but the site isn't healthy. Check `/api/health` and the GraphQL Lambda's logs in CloudWatch. If demo sign-in fails, check the demo-auth Lambda's logs; `NotAuthorizedException` usually means the demo users don't exist yet (run **Reseed demo data**).
 
 ### How GitHub is allowed to deploy (no AWS keys)
 
@@ -505,4 +519,4 @@ The web build must be fresh: the deploy uploads whatever is in `app/web/dist`. A
 
 This guide is updated as each Phase 1 step lands. Still to come:
 
-- **1.10:** the API requires sign-in (a JWT authorizer on `/api/graphql`).
+- **1.11 – 1.13:** design tokens, the app shell (with a sign-out button) and the empty dashboard.

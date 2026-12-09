@@ -4,6 +4,7 @@ import assert from 'node:assert';
 import { sql } from 'drizzle-orm';
 import { beforeAll, describe, expect, it } from 'vitest';
 import { config } from '../config';
+import { buildContext } from '../graphql/context';
 import { createApolloServer } from '../graphql/server';
 import { checkDatabase } from '../health';
 import { createDb, getDb, type Db } from './client';
@@ -79,7 +80,8 @@ describe.runIf(config.DATABASE_URL)('database (integration)', () => {
           {
             query: '{ employees(first: 100) { displayName initials role department { name } } }',
           },
-          { contextValue: { db: tx as unknown as Db } },
+          // The real context, inside the transaction: viewer lookup and DataLoaders included.
+          { contextValue: await buildContext({ username: 'demo-admin' }, tx as unknown as Db) },
         );
         assert(response.body.kind === 'single');
         expect(response.body.singleResult.errors).toBeUndefined();

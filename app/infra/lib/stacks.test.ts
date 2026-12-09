@@ -137,6 +137,30 @@ describe('ApiStack', () => {
     });
   });
 
+  it('puts a Cognito JWT authorizer on GraphQL only', () => {
+    template().hasResourceProperties('AWS::ApiGatewayV2::Authorizer', {
+      AuthorizerType: 'JWT',
+      IdentitySource: ['$request.header.Authorization'],
+      JwtConfiguration: {
+        Audience: [Match.anyValue()],
+        Issuer: Match.anyValue(),
+      },
+    });
+    template().resourceCountIs('AWS::ApiGatewayV2::Authorizer', 1);
+
+    const routes = Object.values(template().findResources('AWS::ApiGatewayV2::Route')) as {
+      Properties: { RouteKey: string; AuthorizationType?: string };
+    }[];
+    const authByRoute = Object.fromEntries(
+      routes.map((r) => [r.Properties.RouteKey, r.Properties.AuthorizationType ?? 'NONE']),
+    );
+    expect(authByRoute).toEqual({
+      'GET /api/health': 'NONE',
+      'POST /api/graphql': 'JWT',
+      'POST /api/auth/demo': 'NONE',
+    });
+  });
+
   it('creates the demo sign-in route before the stage that throttles it', () => {
     // API Gateway rejects route settings for a route that doesn't exist yet (the 1.9 deploy failed
     // this way), so the stage must depend on the route.

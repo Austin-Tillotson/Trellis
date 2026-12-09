@@ -6,16 +6,19 @@ import type {
   APIGatewayProxyStructuredResultV2,
   Context,
 } from 'aws-lambda';
+import { claimsFromEvent } from '../auth/claims';
 import { initDb } from '../db/client';
 import { buildContext } from '../graphql/context';
 import { createApolloServer } from '../graphql/server';
 import { getHealth } from '../health';
 
-// Created once per cold start and reused by every invocation of this Lambda instance.
+// Created once per cold start and reused by every invocation of this Lambda instance. API
+// Gateway's JWT authorizer has already rejected requests without a valid token, so the claims
+// are there; buildContext still refuses a request without them.
 const graphqlHandler = startServerAndCreateLambdaHandler(
   createApolloServer(),
   handlers.createAPIGatewayProxyEventV2RequestHandler(),
-  { context: () => buildContext() },
+  { context: ({ event }) => buildContext(claimsFromEvent(event)) },
 );
 
 /**

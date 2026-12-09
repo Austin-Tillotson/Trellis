@@ -1,5 +1,7 @@
 type Query {
   health: Health!
+  "The signed-in employee."
+  me: Employee!
   "Temporary (Stage A): proves the web → API → database loop. Phase 2 replaces it with the directory query."
   employees(first: Int = 10): [Employee!]!
 }
