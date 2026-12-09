@@ -3,6 +3,7 @@ import { RemovalPolicy, type Duration } from 'aws-cdk-lib';
 import { Architecture, Runtime } from 'aws-cdk-lib/aws-lambda';
 import { NodejsFunction, OutputFormat } from 'aws-cdk-lib/aws-lambda-nodejs';
 import { LogGroup, RetentionDays } from 'aws-cdk-lib/aws-logs';
+import { StringParameter } from 'aws-cdk-lib/aws-ssm';
 import type { Construct } from 'constructs';
 import type { InfraConfig } from '../config';
 
@@ -53,6 +54,8 @@ function copyCommand(from: string, to: string): string {
  * small and cold starts fast.
  */
 export class ApiFunction extends NodejsFunction {
+  private parameterCount = 0;
+
   constructor(scope: Construct, id: string, props: ApiFunctionProps) {
     const { config, bundledFiles = [] } = props;
 
@@ -75,6 +78,8 @@ export class ApiFunction extends NodejsFunction {
       environment: {
         NODE_ENV: 'production',
         APP_VERSION: config.appVersion,
+        // The API's config refuses the offline sign-in mode in production.
+        AUTH_MODE: 'cognito',
         ...props.environment,
       },
       bundling: {
@@ -94,5 +99,19 @@ export class ApiFunction extends NodejsFunction {
         },
       },
     });
+  }
+
+  /**
+   * Lets the function read (and decrypt) an SSM SecureString parameter, such as a database URL.
+   * Only the parameter's name goes into the function's environment; the code reads the value at
+   * run time.
+   *
+   * @param parameterName - The full parameter name, e.g. `/trellis/prod/database-url`.
+   */
+  grantReadParameter(parameterName: string): void {
+    this.parameterCount += 1;
+    StringParameter.fromSecureStringParameterAttributes(this, `Parameter${this.parameterCount}`, {
+      parameterName,
+    }).grantRead(this);
   }
 }

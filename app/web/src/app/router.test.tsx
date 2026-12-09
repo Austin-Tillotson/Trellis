@@ -3,15 +3,20 @@ import { render, screen } from '@testing-library/react';
 import { createMemoryRouter } from 'react-router';
 import { RouterProvider } from 'react-router/dom';
 import { describe, expect, it } from 'vitest';
+import { AuthProvider } from '../lib/auth/AuthProvider';
+import { signInForTest } from '../test/auth';
 import { routes } from './router';
 
 function renderAt(path: string) {
   const router = createMemoryRouter(routes, { initialEntries: [path] });
-  return render(
-    <MockedProvider mocks={[]}>
-      <RouterProvider router={router} />
-    </MockedProvider>,
+  render(
+    <AuthProvider>
+      <MockedProvider mocks={[]}>
+        <RouterProvider router={router} />
+      </MockedProvider>
+    </AuthProvider>,
   );
+  return router;
 }
 
 describe('routes', () => {
@@ -21,8 +26,22 @@ describe('routes', () => {
     expect(screen.getByRole('link', { name: 'Go to the home page' })).toHaveAttribute('href', '/');
   });
 
-  it('serves the login page at /login', async () => {
-    renderAt('/login');
-    expect(await screen.findByRole('heading', { name: 'Sign in' })).toBeInTheDocument();
+  it('redirects to /login from / when signed out', async () => {
+    const router = renderAt('/');
+    expect(await screen.findByRole('heading', { name: 'Pick a role to explore' })).toBeVisible();
+    expect(router.state.location.pathname).toBe('/login');
+  });
+
+  it('shows the home page when signed in', async () => {
+    signInForTest();
+    renderAt('/');
+    expect(await screen.findByRole('heading', { name: 'Trellis' })).toBeInTheDocument();
+  });
+
+  it('redirects from /login to / when already signed in', async () => {
+    signInForTest();
+    const router = renderAt('/login');
+    expect(await screen.findByRole('heading', { name: 'Trellis' })).toBeInTheDocument();
+    expect(router.state.location.pathname).toBe('/');
   });
 });
