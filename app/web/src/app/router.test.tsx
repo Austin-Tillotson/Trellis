@@ -36,13 +36,13 @@ describe('routes', () => {
   it('shows the home page when signed in', async () => {
     signInForTest();
     renderAt('/');
-    expect(await screen.findByRole('heading', { name: 'Trellis' })).toBeInTheDocument();
+    expect(await screen.findByRole('heading', { name: /^Good \w+, Sam$/ })).toBeInTheDocument();
   });
 
   it('redirects from /login to / when already signed in', async () => {
     signInForTest();
     const router = renderAt('/login');
-    expect(await screen.findByRole('heading', { name: 'Trellis' })).toBeInTheDocument();
+    expect(await screen.findByRole('heading', { name: /^Good \w+, Sam$/ })).toBeInTheDocument();
     expect(router.state.location.pathname).toBe('/');
   });
 });

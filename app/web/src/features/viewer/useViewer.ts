@@ -10,6 +10,11 @@ export type ViewerState = {
   loading: boolean;
   /** Set when the `me` query failed (a 401 also signs out, see `lib/apollo.ts`). */
   error: Error | undefined;
+  /**
+   * Runs the query again, e.g. from a "Try again" button after an error. `loading` is true while
+   * it's in flight (Apollo's default).
+   */
+  retry: () => void;
 };
 
 /**
@@ -17,6 +22,12 @@ export type ViewerState = {
  * cached result, so the request is made once per sign-in.
  */
 export function useViewer(): ViewerState {
-  const { data, loading, error } = useQuery(ViewerQuery);
-  return { viewer: data?.me, loading, error };
+  const { data, loading, error, refetch } = useQuery(ViewerQuery);
+  return {
+    viewer: data?.me,
+    loading,
+    error,
+    // A failed retry shows up in `error` on the next render, so its promise can be ignored.
+    retry: () => void refetch().catch(() => undefined),
+  };
 }

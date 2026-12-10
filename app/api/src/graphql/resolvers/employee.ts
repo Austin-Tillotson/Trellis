@@ -7,9 +7,14 @@ const MAX_PAGE_SIZE = 100;
 
 type NameParts = Pick<EmployeeRow, 'firstName' | 'lastName' | 'preferredName'>;
 
+/** The first name someone goes by: their preferred name if set, otherwise their first name. */
+export function getPreferredFirstName(e: NameParts): string {
+  return e.preferredName ?? e.firstName;
+}
+
 /** The name to show: preferred name if set, otherwise first name, then last name. */
 export function getDisplayName(e: NameParts): string {
-  return `${e.preferredName ?? e.firstName} ${e.lastName}`;
+  return `${getPreferredFirstName(e)} ${e.lastName}`;
 }
 
 /**
@@ -18,7 +23,7 @@ export function getDisplayName(e: NameParts): string {
  * still give a whole letter.
  */
 export function getInitials(e: NameParts): string {
-  const first = Array.from(e.preferredName ?? e.firstName)[0] ?? '';
+  const first = Array.from(getPreferredFirstName(e))[0] ?? '';
   const last = Array.from(e.lastName)[0] ?? '';
   return `${first}${last}`.toUpperCase();
 }
@@ -44,6 +49,7 @@ export const employeeResolvers = {
   },
 
   Employee: {
+    preferredFirstName: (employee) => getPreferredFirstName(employee),
     displayName: (employee) => getDisplayName(employee),
     initials: (employee) => getInitials(employee),
     // Batched: one query for all the departments a request needs.

@@ -10,3 +10,15 @@ export const ROLE_DISPLAY: Record<Role, { label: string; tone: PillTone }> = {
   MANAGER: { label: 'Manager', tone: 'accent' },
   ADMIN: { label: 'Admin', tone: 'success' },
 };
+
+/**
+ * Whether something limited to `roles` is shown to a person with `role`. The one rule for every
+ * role-gated thing (nav items, dashboard widgets...):
+ * - no `roles` means everyone sees it;
+ * - otherwise only those roles do, so it stays hidden while the role isn't known yet (the `me`
+ *   query is still loading).
+ */
+export function isVisibleTo(roles: readonly Role[] | undefined, role: Role | undefined): boolean {
+  if (!roles) return true;
+  return role !== undefined && roles.includes(role);
+}
