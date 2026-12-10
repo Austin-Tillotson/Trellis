@@ -33,6 +33,8 @@ type Employee {
   id: ID!
   firstName: String!
   lastName: String!
+  "The name they go by: their preferred name if set, otherwise their first name."
+  preferredFirstName: String!
   "Preferred name (or first name) plus last name."
   displayName: String!
   "Two letters for the avatar, from the display name."

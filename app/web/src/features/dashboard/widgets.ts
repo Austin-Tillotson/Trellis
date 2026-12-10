@@ -1,0 +1,40 @@
+// The dashboard's widget registry. Each feature adds its widgets here (Phase 2: leave balance,
+// announcements, approvals...); DashboardPage lays out whatever this holds, so it never changes
+// when a widget is added. Empty in Phase 1, so the dashboard shows its "getting started" state.
+import type { ComponentType } from 'react';
+import type { Role } from '../../gql/graphql';
+import { isVisibleTo } from '../viewer/roles';
+
+export type DashboardWidget = {
+  /** Unique and stable, e.g. 'leave-balance'. Used as the React key. */
+  id: string;
+  /** Where it goes: the stats row on top, or the main or side column below it. */
+  area: 'stats' | 'main' | 'side';
+  /** Position within its area, lowest first. */
+  order: number;
+  /** Only these roles see it, e.g. approvals: ['MANAGER', 'ADMIN']. Leave out for everyone. */
+  roles?: readonly Role[];
+  /** Renders the widget, loading its own data. */
+  component: ComponentType;
+};
+
+/** Every dashboard widget. Phase 1 has none. */
+export const DASHBOARD_WIDGETS: readonly DashboardWidget[] = [];
+
+export type WidgetLayout = Record<DashboardWidget['area'], DashboardWidget[]>;
+
+/**
+ * The widgets `role` can see, sorted into their areas in `order`. Role-restricted widgets are
+ * left out while the role isn't known.
+ */
+export function arrangeWidgets(
+  widgets: readonly DashboardWidget[],
+  role: Role | undefined,
+): WidgetLayout {
+  const layout: WidgetLayout = { stats: [], main: [], side: [] };
+  const visible = widgets
+    .filter((widget) => isVisibleTo(widget.roles, role))
+    .toSorted((a, b) => a.order - b.order);
+  for (const widget of visible) layout[widget.area].push(widget);
+  return layout;
+}

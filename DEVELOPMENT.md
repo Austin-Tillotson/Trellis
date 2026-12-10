@@ -139,7 +139,7 @@ This starts the web app and the API together, with prefixed `[web]` and `[api]` 
 
 `npm run dev` starts the database first (`npm run db:up`), so Docker Desktop must be running.
 
-The web app calls the API at `/api/...`. Vite proxies that path to `http://localhost:4000`, so the browser only ever talks to port 5173, the same way it will talk to CloudFront in production. Opening http://localhost:5173 takes you to the login page. Pick any of the three demo people to sign in (see [Signing in locally](#signing-in-locally)). Until the redesigned dashboard arrives, `/` then lists the first five employees from the database, which proves the whole web → API → database loop works.
+The web app calls the API at `/api/...`. Vite proxies that path to `http://localhost:4000`, so the browser only ever talks to port 5173, the same way it will talk to CloudFront in production. Opening http://localhost:5173 takes you to the login page. Pick any of the three demo people to sign in (see [Signing in locally](#signing-in-locally)). `/` is then the dashboard, which greets you using your record from the database, proving the whole web → API → database loop works.
 
 If the page shows "Received status code 502" right after startup, the web app loaded before the API was listening. Wait for `[api] API ready` and refresh.
 
@@ -245,6 +245,7 @@ The preview opens at http://localhost:4173.
 - **`styles/base.css`** sets the page font (Inter, self-hosted by the `@fontsource-variable/inter` package), the keyboard focus ring on everything focusable, scrollbars and reduced-motion handling. Don't remove the focus ring on a component: round it with `border-radius` instead.
 - **Shared components** are in `app/web/src/components/ui/`: `Button`, `Avatar`, `Card`, `Pill`, `Spinner`, `EmptyState` and `Icon`. Icons come from [Lucide](https://lucide.dev/icons) (`lucide-react`): import one by name and pass it to `Icon`, e.g. `<Icon icon={Calendar} />`, which applies the app's size and stroke. Only the icons imported end up in the build. When you use an icon for the first time, add it to `ICONS_IN_USE` in `features/dev/UiSandbox.tsx`, so the sandbox shows it at the default size.
 - **App shell** (`app/web/src/components/shell/`): the sidebar, top bar and account menu around every signed-in page. To add a page to the sidebar, add one entry to `NAV_SECTIONS` in `nav.ts`; give it `roles` to show it only to those roles. Sections with nothing in them for the signed-in role are hidden. The shell gets the signed-in person from the `me` query (`features/viewer/useViewer.ts`), which any component can call without another request. Below 760px wide, the sidebar moves into a drawer opened from the top bar.
+- **Dashboard widgets** (`app/web/src/features/dashboard/widgets.ts`): the home page shows whatever is in `DASHBOARD_WIDGETS`. To add a widget, add one entry with its `area` (`stats` row, or the `main` or `side` column), its `order` within that area, optional `roles`, and the component to render; `DashboardPage` itself doesn't change. With nothing to show, the page shows its "getting started" empty state.
 - **UI sandbox:** with `npm run dev` running, http://localhost:5173/dev/ui shows every component in each of its variants and sizes. It exists only in development; production builds leave it out.
 
 ## 4. The local database
@@ -525,6 +526,4 @@ The web build must be fresh: the deploy uploads whatever is in `app/web/dist`. A
 
 ## Coming in later steps
 
-This guide is updated as each Phase 1 step lands. Still to come:
-
-- **1.13:** the empty dashboard.
+All Phase 1 steps have landed. Phase 2 adds features (and their dashboard widgets) on top.

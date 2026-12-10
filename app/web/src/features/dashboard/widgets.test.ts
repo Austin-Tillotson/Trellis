@@ -1,0 +1,40 @@
+import { describe, expect, it } from 'vitest';
+import { arrangeWidgets, type DashboardWidget } from './widgets';
+
+const Empty = () => null;
+const widget = (
+  id: string,
+  area: DashboardWidget['area'],
+  order: number,
+  roles?: DashboardWidget['roles'],
+) => ({ id, area, order, roles, component: Empty }) satisfies DashboardWidget;
+
+const WIDGETS = [
+  widget('team', 'side', 1),
+  widget('approvals', 'main', 2, ['MANAGER', 'ADMIN']),
+  widget('news', 'main', 1),
+  widget('balance', 'stats', 1),
+];
+
+const ids = (widgets: DashboardWidget[]) => widgets.map((w) => w.id);
+
+describe('arrangeWidgets', () => {
+  it('sorts each area by order', () => {
+    const layout = arrangeWidgets(WIDGETS, 'MANAGER');
+    expect(ids(layout.stats)).toEqual(['balance']);
+    expect(ids(layout.main)).toEqual(['news', 'approvals']);
+    expect(ids(layout.side)).toEqual(['team']);
+  });
+
+  it('leaves out widgets for other roles', () => {
+    expect(ids(arrangeWidgets(WIDGETS, 'EMPLOYEE').main)).toEqual(['news']);
+  });
+
+  it('leaves out role-restricted widgets while the role is unknown', () => {
+    expect(ids(arrangeWidgets(WIDGETS, undefined).main)).toEqual(['news']);
+  });
+
+  it('gives empty areas when there are no widgets', () => {
+    expect(arrangeWidgets([], 'ADMIN')).toEqual({ stats: [], main: [], side: [] });
+  });
+});

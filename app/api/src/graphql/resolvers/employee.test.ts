@@ -2,17 +2,19 @@ import assert from 'node:assert';
 import { describe, expect, it } from 'vitest';
 import type { GraphQLContext } from '../context';
 import { createApolloServer } from '../server';
-import { getDisplayName, getInitials } from './employee';
+import { getDisplayName, getInitials, getPreferredFirstName } from './employee';
 
 describe('employee name helpers', () => {
   it('uses the first name when there is no preferred name', () => {
     const e = { firstName: 'Jordan', lastName: 'Reyes', preferredName: null };
+    expect(getPreferredFirstName(e)).toBe('Jordan');
     expect(getDisplayName(e)).toBe('Jordan Reyes');
     expect(getInitials(e)).toBe('JR');
   });
 
   it('prefers the preferred name', () => {
     const e = { firstName: 'Samuel', lastName: 'Chen', preferredName: 'Sam' };
+    expect(getPreferredFirstName(e)).toBe('Sam');
     expect(getDisplayName(e)).toBe('Sam Chen');
     expect(getInitials(e)).toBe('SC');
   });
