@@ -1,0 +1,63 @@
+/* Shell block: the 232px sidebar beside a column holding the top bar and the page. */
+.shell {
+  display: grid;
+  grid-template-columns: 232px minmax(0, 1fr);
+  min-height: 100vh;
+}
+
+/* Off screen until it gets keyboard focus, as the first thing Tab reaches. */
+.shell__skip-link {
+  position: fixed;
+  top: var(--space-3);
+  left: var(--space-3);
+  z-index: var(--z-skip-link);
+  padding: var(--space-2) var(--space-3);
+  border-radius: var(--radius-sm);
+  background: var(--accent);
+  color: var(--accent-ink);
+  font-weight: var(--weight-semibold);
+  text-decoration: none;
+  transform: translateY(-200%);
+}
+
+.shell__skip-link:focus {
+  transform: none;
+}
+
+.shell__sidebar {
+  position: sticky;
+  top: 0;
+  height: 100vh;
+  border-right: 1px solid var(--border);
+  overflow-y: auto;
+}
+
+.shell__column {
+  min-width: 0;
+}
+
+.shell__content {
+  max-width: 1240px;
+  padding: 28px 28px var(--space-8);
+}
+
+/* <main> only takes focus from the skip link; it isn't a control, so it shows no ring. */
+.shell__content:focus {
+  outline: none;
+}
+
+/* 760px is also in Topbar.module.css (menu button shown) and MobileNavDrawer.tsx (SMALL_SCREEN).
+   Change all three together. */
+@media (max-width: 760px) {
+  .shell {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .shell__sidebar {
+    display: none;
+  }
+
+  .shell__content {
+    padding: 20px var(--space-4) 40px;
+  }
+}

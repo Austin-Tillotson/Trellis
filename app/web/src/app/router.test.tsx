@@ -5,13 +5,14 @@ import { RouterProvider } from 'react-router/dom';
 import { describe, expect, it } from 'vitest';
 import { AuthProvider } from '../lib/auth/AuthProvider';
 import { signInForTest } from '../test/auth';
+import { viewerMock } from '../test/viewer';
 import { routes } from './router';
 
 function renderAt(path: string) {
   const router = createMemoryRouter(routes, { initialEntries: [path] });
   render(
     <AuthProvider>
-      <MockedProvider mocks={[]}>
+      <MockedProvider mocks={[viewerMock()]}>
         <RouterProvider router={router} />
       </MockedProvider>
     </AuthProvider>,

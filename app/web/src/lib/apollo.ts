@@ -1,4 +1,11 @@
-import { ApolloClient, ApolloLink, HttpLink, InMemoryCache, ServerError } from '@apollo/client';
+import {
+  ApolloClient,
+  ApolloLink,
+  CombinedGraphQLErrors,
+  HttpLink,
+  InMemoryCache,
+  ServerError,
+} from '@apollo/client';
 import { SetContextLink } from '@apollo/client/link/context';
 import { ErrorLink } from '@apollo/client/link/error';
 import { clearSession, readSession, subscribeToSession } from './auth/session';
@@ -11,9 +18,18 @@ const authLink = new SetContextLink((context) => {
   return { headers: { ...headers, authorization: `Bearer ${session.accessToken}` } };
 });
 
-/** Signs out when the API rejects the token (expired or invalid); the route guard then redirects. */
+/**
+ * Signs out when the API rejects the sign-in; the route guard then redirects. That shows up two
+ * ways: a plain 401 (API Gateway, or the local server, rejecting the token) arrives as a
+ * `ServerError`, while a valid token for someone who isn't an active employee gets a GraphQL error
+ * with the code `UNAUTHENTICATED` (the API's `buildContext`).
+ */
 const signOutOnUnauthorized = new ErrorLink(({ error }) => {
-  if (ServerError.is(error) && error.statusCode === 401) clearSession();
+  const rejected =
+    (ServerError.is(error) && error.statusCode === 401) ||
+    (CombinedGraphQLErrors.is(error) &&
+      error.errors.some((e) => e.extensions?.code === 'UNAUTHENTICATED'));
+  if (rejected) clearSession();
 });
 
 /**

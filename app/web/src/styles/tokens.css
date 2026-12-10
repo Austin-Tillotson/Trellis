@@ -89,6 +89,15 @@
   --shadow-pop: 0 8px 24px rgba(0, 0, 0, 0.45);
   --shadow-modal: 0 24px 80px rgba(0, 0, 0, 0.6);
 
+  /* ---------- Layering (z-index), lowest first ---------- */
+  /* The mobile nav drawer is a modal <dialog>, which the browser draws above all of these. */
+  /** The sticky top bar, above the page scrolling under it. */
+  --z-topbar: 10;
+  /** Menus and panels opened over the page, such as the account menu. */
+  --z-popover: 20;
+  /** The skip link, above everything while it has focus. */
+  --z-skip-link: 30;
+
   /* ---------- Motion ---------- */
   --ease: cubic-bezier(0.2, 0, 0, 1);
   --duration-fast: 120ms;
