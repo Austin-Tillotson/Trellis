@@ -23,6 +23,7 @@ export const routes: RouteObject[] = [
   // The login page has its own full-screen layout.
   { element: <RedirectIfSignedIn />, children: [{ path: 'login', element: <LoginPage /> }] },
   ...devRoutes,
+  // Signed-in pages go inside RequireAuth; RootLayout adds the app shell around them.
   {
     element: <RootLayout />,
     children: [

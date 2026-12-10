@@ -65,6 +65,35 @@ describe('Apollo Client', () => {
     expect(readSession()).toBeNull();
   });
 
+  it('signs out when the API says the signed-in user is unknown (UNAUTHENTICATED)', async () => {
+    vi.stubGlobal('fetch', fetchMock);
+    fetchMock.mockResolvedValue(
+      Response.json(
+        {
+          errors: [{ message: 'You must be signed in.', extensions: { code: 'UNAUTHENTICATED' } }],
+        },
+        { status: 401, headers: { 'content-type': 'application/graphql-response+json' } },
+      ),
+    );
+    signInForTest();
+
+    await expect(createApolloClient().query({ query: HEALTH })).rejects.toThrow();
+
+    expect(readSession()).toBeNull();
+  });
+
+  it('stays signed in after other GraphQL errors', async () => {
+    vi.stubGlobal('fetch', fetchMock);
+    fetchMock.mockResolvedValue(
+      Response.json({ errors: [{ message: 'No.', extensions: { code: 'FORBIDDEN' } }] }),
+    );
+    signInForTest();
+
+    await expect(createApolloClient().query({ query: HEALTH })).rejects.toThrow();
+
+    expect(readSession()).not.toBeNull();
+  });
+
   it('clears the cache on sign-out', async () => {
     signInForTest();
     const client = clientWithCachedResult();

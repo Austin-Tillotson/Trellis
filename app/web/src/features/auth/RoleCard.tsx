@@ -4,6 +4,7 @@ import { Icon } from '../../components/ui/Icon';
 import { Pill } from '../../components/ui/Pill';
 import { Spinner } from '../../components/ui/Spinner';
 import { classNames } from '../../lib/classNames';
+import { ROLE_DISPLAY } from '../viewer/roles';
 import type { DemoPerson } from './demoPeople';
 import styles from './RoleCard.module.css';
 
@@ -26,6 +27,7 @@ function initials(name: string): string {
 
 /** One demo person on the login page: a button that signs in as them. */
 export function RoleCard({ person, loading, disabled, onSelect }: RoleCardProps) {
+  const roleDisplay = ROLE_DISPLAY[person.role];
   return (
     <button
       type="button"
@@ -46,7 +48,7 @@ export function RoleCard({ person, loading, disabled, onSelect }: RoleCardProps)
         <span className={styles['role-card__summary']}>{person.summary}</span>
       </span>
       <span className={styles['role-card__side']}>
-        <Pill tone={person.pillTone}>{person.roleLabel}</Pill>
+        <Pill tone={roleDisplay.tone}>{roleDisplay.label}</Pill>
         {loading ? <Spinner /> : <Icon icon={ArrowRight} className={styles['role-card__arrow']} />}
       </span>
     </button>

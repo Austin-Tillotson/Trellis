@@ -1,0 +1,127 @@
+import type { MockLink } from '@apollo/client/testing';
+import { MockedProvider } from '@apollo/client/testing/react';
+import { fireEvent, render, screen, within } from '@testing-library/react';
+import { createMemoryRouter } from 'react-router';
+import { RouterProvider } from 'react-router/dom';
+import { describe, expect, it } from 'vitest';
+import { ViewerQuery } from '../../features/viewer/queries';
+import { AuthProvider } from '../../lib/auth/AuthProvider';
+import { readSession } from '../../lib/auth/session';
+import { routes } from '../../app/router';
+import { signInForTest } from '../../test/auth';
+import { VIEWERS, viewerMock } from '../../test/viewer';
+
+/** Signs in and renders the app at `/` with the given `me` answer. */
+function renderShell(mocks: MockLink.MockedResponse[] = [viewerMock('MANAGER')]) {
+  signInForTest();
+  const router = createMemoryRouter(routes, { initialEntries: ['/'] });
+  render(
+    <AuthProvider>
+      <MockedProvider mocks={mocks}>
+        <RouterProvider router={router} />
+      </MockedProvider>
+    </AuthProvider>,
+  );
+  return router;
+}
+
+const accountButton = () => screen.getByRole('button', { name: /^Account/ });
+
+describe('AppShell', () => {
+  it.each([
+    ['EMPLOYEE', 'Employee'],
+    ['MANAGER', 'Manager'],
+    ['ADMIN', 'Admin'],
+  ] as const)('shows the %s demo person and their role', async (role, label) => {
+    const viewer = VIEWERS[role];
+    renderShell([viewerMock(role)]);
+
+    // The sidebar's user card.
+    expect(await screen.findByText(viewer.displayName)).toBeInTheDocument();
+    expect(screen.getByText(viewer.jobTitle)).toBeInTheDocument();
+
+    // The account menu.
+    fireEvent.click(screen.getByRole('button', { name: `Account: ${viewer.displayName}` }));
+    expect(screen.getByText(`Signed in as ${label}`)).toBeVisible();
+  });
+
+  it('has the landmarks, and marks Home as the current page', async () => {
+    renderShell();
+    await screen.findByText('Jordan Reyes');
+
+    expect(screen.getByRole('banner')).toBeInTheDocument();
+    expect(screen.getByRole('main')).toBeInTheDocument();
+    const nav = screen.getByRole('navigation', { name: 'Main' });
+    expect(within(nav).getByRole('link', { name: 'Home' })).toHaveAttribute('aria-current', 'page');
+  });
+
+  it('starts with a skip link that moves focus to the page', async () => {
+    renderShell();
+    await screen.findByText('Jordan Reyes');
+
+    const skip = screen.getByRole('link', { name: 'Skip to content' });
+    fireEvent.click(skip);
+    expect(screen.getByRole('main')).toHaveFocus();
+  });
+
+  it('closes the account menu on Escape and returns focus to its button', async () => {
+    renderShell();
+    await screen.findByText('Jordan Reyes');
+
+    const button = accountButton();
+    fireEvent.click(button);
+    expect(button).toHaveAttribute('aria-expanded', 'true');
+    const signOut = screen.getByRole('button', { name: 'Sign out' });
+    signOut.focus();
+
+    fireEvent.keyDown(signOut, { key: 'Escape' });
+    expect(button).toHaveAttribute('aria-expanded', 'false');
+    expect(screen.queryByRole('button', { name: 'Sign out' })).not.toBeInTheDocument();
+    expect(button).toHaveFocus();
+  });
+
+  it('signs out to the login page', async () => {
+    const router = renderShell();
+    await screen.findByText('Jordan Reyes');
+
+    fireEvent.click(accountButton());
+    fireEvent.click(screen.getByRole('button', { name: 'Sign out' }));
+
+    expect(await screen.findByRole('heading', { name: 'Pick a role to explore' })).toBeVisible();
+    expect(router.state.location.pathname).toBe('/login');
+    expect(readSession()).toBeNull();
+  });
+
+  it('still offers Sign out when the profile fails to load', async () => {
+    renderShell([{ request: { query: ViewerQuery }, error: new Error('Network down') }]);
+
+    expect(await screen.findByText('Couldn’t load your profile.')).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'Account' }));
+    expect(screen.getByRole('button', { name: 'Sign out' })).toBeVisible();
+  });
+
+  it('opens the nav as a drawer, which closes when a link is followed', async () => {
+    renderShell();
+    await screen.findAllByText('Jordan Reyes');
+
+    const menuButton = screen.getByRole('button', { name: 'Open navigation' });
+    fireEvent.click(menuButton);
+    const drawer = screen.getByRole('dialog', { name: 'Navigation' });
+    expect(drawer).toHaveAttribute('open');
+    expect(menuButton).toHaveAttribute('aria-expanded', 'true');
+
+    fireEvent.click(within(drawer).getByRole('link', { name: 'Home' }));
+    expect(drawer).not.toHaveAttribute('open');
+    expect(menuButton).toHaveAttribute('aria-expanded', 'false');
+  });
+
+  it('closes the drawer with its close button', async () => {
+    renderShell();
+    await screen.findAllByText('Jordan Reyes');
+
+    fireEvent.click(screen.getByRole('button', { name: 'Open navigation' }));
+    const drawer = screen.getByRole('dialog', { name: 'Navigation' });
+    fireEvent.click(within(drawer).getByRole('button', { name: 'Close navigation' }));
+    expect(drawer).not.toHaveAttribute('open');
+  });
+});

@@ -5,14 +5,19 @@ import {
   Calendar,
   CircleExclamationPoint,
   Code,
+  House,
   Inbox,
   Leaf,
+  LogOut,
   type LucideIcon,
   Megaphone,
+  Menu,
   Network,
   Plus,
   RefreshCw,
+  User,
   Users,
+  X,
 } from 'lucide-react';
 import { Avatar } from '../../components/ui/Avatar';
 import { Button } from '../../components/ui/Button';
@@ -36,13 +41,18 @@ const ICONS_IN_USE: readonly LucideIcon[] = [
   Calendar,
   CircleExclamationPoint,
   Code,
+  House,
   Inbox,
   Leaf,
+  LogOut,
   Megaphone,
+  Menu,
   Network,
   Plus,
   RefreshCw,
+  User,
   Users,
+  X,
 ];
 
 export function UiSandbox() {

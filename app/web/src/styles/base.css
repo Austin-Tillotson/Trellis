@@ -67,7 +67,7 @@ html {
   }
 }
 
-/* The page area inside the app layout. Replaced by the app shell in 1.12. */
+/* The page area when signed out (only the 404 page). Signed-in pages use the app shell. */
 .app-main {
   max-width: 1240px;
   margin: 0 auto;

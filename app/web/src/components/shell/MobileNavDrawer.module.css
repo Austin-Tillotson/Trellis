@@ -1,0 +1,45 @@
+/* Nav-drawer block: the sidebar sliding in from the left on small screens. */
+.nav-drawer {
+  position: fixed;
+  inset: 0 auto 0 0;
+  width: min(280px, 85vw);
+  max-width: none;
+  height: 100%;
+  max-height: none;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  border-right: 1px solid var(--border);
+  background: var(--bg);
+  color: var(--text);
+}
+
+.nav-drawer[open] {
+  animation: nav-drawer-in var(--duration) var(--ease);
+}
+
+.nav-drawer::backdrop {
+  background: color-mix(in srgb, var(--bg) 70%, transparent);
+}
+
+.nav-drawer__close {
+  position: absolute;
+  top: var(--space-4);
+  right: var(--space-3);
+  display: grid;
+  place-items: center;
+  width: 30px;
+  height: 30px;
+  padding: 0;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--surface);
+  color: var(--text-2);
+  cursor: pointer;
+}
+
+@keyframes nav-drawer-in {
+  from {
+    transform: translateX(-100%);
+  }
+}

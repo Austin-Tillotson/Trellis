@@ -1,0 +1,49 @@
+/* Topbar block: sticky, slightly see-through, blurring the page that scrolls under it. */
+.topbar {
+  position: sticky;
+  top: 0;
+  z-index: var(--z-topbar);
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  height: 56px;
+  padding: 0 28px;
+  border-bottom: 1px solid var(--border);
+  background: color-mix(in srgb, var(--bg) 85%, transparent);
+  backdrop-filter: blur(8px);
+}
+
+.topbar__spacer {
+  flex: 1;
+}
+
+/* Only on small screens, where the sidebar becomes a drawer. */
+.topbar__menu-button {
+  display: none;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  padding: 0;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--surface);
+  color: var(--text-2);
+  cursor: pointer;
+}
+
+.topbar__menu-button:hover {
+  border-color: var(--border-hover);
+  color: var(--text);
+}
+
+/* 760px is also in AppShell.module.css (sidebar hidden) and MobileNavDrawer.tsx (SMALL_SCREEN).
+   Change all three together. */
+@media (max-width: 760px) {
+  .topbar {
+    padding: 0 var(--space-4);
+  }
+
+  .topbar__menu-button {
+    display: grid;
+  }
+}
