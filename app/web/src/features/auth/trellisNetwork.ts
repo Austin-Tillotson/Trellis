@@ -20,8 +20,6 @@ const PULSE_RADIUS = 10;
 const MAX_PIXEL_RATIO = 2;
 /** Longest frame step, so a slow frame doesn't make points jump. */
 const MAX_FRAME_MS = 50;
-/** The Graphite accent (`--accent`, #7c83ff) as RGB, for lines and pulse edges. */
-const ACCENT_RGB = '124, 131, 255';
 
 type Point = { x: number; y: number; vx: number; vy: number; radius: number; phase: number };
 type Pulse = { from: Point; to: Point; progress: number };
@@ -43,6 +41,48 @@ function createPoints(count: number, width: number, height: number): Point[] {
     radius: Math.random() < 0.15 ? 2.2 : 1.3,
     phase: random(0, Math.PI * 2),
   }));
+}
+
+/** The animation's colours, as "r, g, b" so each can be drawn at any opacity. */
+type Palette = { line: string; point: string; pulse: string };
+
+/**
+ * Used when a colour token can't be parsed, so the animation stays visible: the Graphite accent
+ * (`--accent`). The only colour written outside tokens.css, as a last resort.
+ */
+const FALLBACK_RGB = '124, 131, 255';
+
+/**
+ * Converts a CSS colour to "r, g, b". Accepts `#rrggbb`, `#rgb` and `rgb(r, g, b)` (commas or
+ * spaces); returns `null` for anything else, such as `oklch()` or `color-mix()`.
+ */
+export function parseRgb(value: string): string | null {
+  const color = value.trim().toLowerCase();
+  const hex = /^#([0-9a-f]{3}|[0-9a-f]{6})$/.exec(color)?.[1];
+  if (hex) {
+    const full = hex.length === 3 ? [...hex].map((digit) => digit + digit).join('') : hex;
+    return [0, 2, 4].map((i) => parseInt(full.slice(i, i + 2), 16)).join(', ');
+  }
+  const rgb = /^rgb\(\s*(\d{1,3})[\s,]+(\d{1,3})[\s,]+(\d{1,3})\s*\)$/.exec(color);
+  if (rgb && rgb.slice(1).every((channel) => Number(channel) <= 255)) {
+    return rgb.slice(1).join(', ');
+  }
+  return null;
+}
+
+/**
+ * Reads a colour token (e.g. `--accent`) from the element's styles, as "r, g, b". Canvas can't use
+ * CSS variables directly, so the colours are read once from tokens.css. Warns and falls back to
+ * the accent if the token is in a format `parseRgb` doesn't read.
+ */
+function readRgb(element: Element, token: string): string {
+  const value = getComputedStyle(element).getPropertyValue(token);
+  const rgb = parseRgb(value);
+  if (rgb) return rgb;
+  console.warn(
+    `trellisNetwork: can't read ${token} (${JSON.stringify(value.trim())}); use #rrggbb, #rgb or rgb(r, g, b).`,
+  );
+  return FALLBACK_RGB;
 }
 
 /** Moves `value` back into [-margin, size + margin] by wrapping it to the other side. */
@@ -67,6 +107,11 @@ export function startTrellisNetwork(canvas: HTMLCanvasElement): () => void {
   // A const copy keeps the non-null type inside the functions below; TypeScript doesn't carry the
   // check above into closures for `context` itself.
   const ctx = context;
+  const colors: Palette = {
+    line: readRgb(canvas, '--accent'),
+    point: readRgb(canvas, '--accent-light'),
+    pulse: readRgb(canvas, '--accent-text'),
+  };
 
   const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
   let width = 0;
@@ -109,7 +154,7 @@ export function startTrellisNetwork(canvas: HTMLCanvasElement): () => void {
         const b = points[j]!;
         const distance = Math.hypot(a.x - b.x, a.y - b.y);
         if (distance >= LINK_DISTANCE) continue;
-        ctx.strokeStyle = `rgba(${ACCENT_RGB}, ${0.26 * (1 - distance / LINK_DISTANCE)})`;
+        ctx.strokeStyle = `rgba(${colors.line}, ${0.26 * (1 - distance / LINK_DISTANCE)})`;
         ctx.beginPath();
         ctx.moveTo(a.x, a.y);
         ctx.lineTo(b.x, b.y);
@@ -118,7 +163,7 @@ export function startTrellisNetwork(canvas: HTMLCanvasElement): () => void {
     }
 
     for (const point of points) {
-      ctx.fillStyle = `rgba(190, 194, 255, ${0.35 + 0.25 * Math.sin(point.phase)})`;
+      ctx.fillStyle = `rgba(${colors.point}, ${0.35 + 0.25 * Math.sin(point.phase)})`;
       ctx.beginPath();
       ctx.arc(point.x, point.y, point.radius, 0, Math.PI * 2);
       ctx.fill();
@@ -128,8 +173,8 @@ export function startTrellisNetwork(canvas: HTMLCanvasElement): () => void {
       const x = from.x + (to.x - from.x) * progress;
       const y = from.y + (to.y - from.y) * progress;
       const glow = ctx.createRadialGradient(x, y, 0, x, y, PULSE_RADIUS);
-      glow.addColorStop(0, 'rgba(165, 170, 255, 0.9)');
-      glow.addColorStop(1, `rgba(${ACCENT_RGB}, 0)`);
+      glow.addColorStop(0, `rgba(${colors.pulse}, 0.9)`);
+      glow.addColorStop(1, `rgba(${colors.line}, 0)`);
       ctx.fillStyle = glow;
       ctx.beginPath();
       ctx.arc(x, y, PULSE_RADIUS, 0, Math.PI * 2);

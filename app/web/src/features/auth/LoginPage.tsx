@@ -1,16 +1,27 @@
+import {
+  Calendar,
+  CircleExclamationPoint,
+  Code,
+  Leaf,
+  type LucideIcon,
+  Megaphone,
+  Network,
+  RefreshCw,
+  Users,
+} from 'lucide-react';
 import { useRef } from 'react';
 import { useDemoSignIn } from '../../lib/auth/useDemoSignIn';
 import { DEMO_PEOPLE } from './demoPeople';
-import { Icon, type IconName } from './icons';
+import { Icon } from '../../components/ui/Icon';
 import { LoginBackground } from './LoginBackground';
 import styles from './LoginPage.module.css';
 import { RoleCard } from './RoleCard';
 
-const FEATURES: readonly { icon: IconName; name: string; text: string }[] = [
-  { icon: 'users', name: 'Directory', text: 'Find anyone by name, team or skill' },
-  { icon: 'org', name: 'Org chart', text: 'See who reports to whom' },
-  { icon: 'calendar', name: 'Time off', text: 'Request leave, approve your team’s' },
-  { icon: 'megaphone', name: 'Announcements', text: 'Company news, pinned and targeted' },
+const FEATURES: readonly { icon: LucideIcon; name: string; text: string }[] = [
+  { icon: Users, name: 'Directory', text: 'Find anyone by name, team or skill' },
+  { icon: Network, name: 'Org chart', text: 'See who reports to whom' },
+  { icon: Calendar, name: 'Time off', text: 'Request leave, approve your team’s' },
+  { icon: Megaphone, name: 'Announcements', text: 'Company news, pinned and targeted' },
 ];
 
 const TECH_STACK = ['React', 'GraphQL', 'Node.js', 'AWS', 'Postgres'];
@@ -34,7 +45,7 @@ export function LoginPage() {
         <section className={styles['login__pitch']}>
           <div className={styles['login__brand']}>
             <span className={styles['login__logo']}>
-              <Icon name="leaf" strokeWidth={2.25} />
+              <Icon icon={Leaf} strokeWidth={2.25} />
             </span>
             Trellis
           </div>
@@ -52,7 +63,7 @@ export function LoginPage() {
               {FEATURES.map((feature) => (
                 <li key={feature.name} className={styles['login__feature']}>
                   <span className={styles['login__feature-icon']}>
-                    <Icon name={feature.icon} />
+                    <Icon icon={feature.icon} />
                   </span>
                   <span>
                     <strong className={styles['login__feature-name']}>{feature.name}</strong>
@@ -72,7 +83,8 @@ export function LoginPage() {
               ))}
             </ul>
             <a className={styles['login__source-link']} href={REPO_URL}>
-              <Icon name="github" size={14} />
+              {/* Lucide has no brand logos (and GitHub's mark has its own usage rules), so a code icon. */}
+              <Icon icon={Code} size={14} />
               View source on GitHub
             </a>
           </div>
@@ -101,7 +113,7 @@ export function LoginPage() {
 
           {failedRole && (
             <div className={styles['login__error']} role="alert">
-              <Icon name="alert" className={styles['login__error-icon']} />
+              <Icon icon={CircleExclamationPoint} className={styles['login__error-icon']} />
               Couldn’t sign you in. The demo service may be waking up.
               <button
                 type="button"
@@ -114,7 +126,7 @@ export function LoginPage() {
           )}
 
           <p className={styles['login__note']}>
-            <Icon name="refresh" size={14} />
+            <Icon icon={RefreshCw} size={14} />
             Shared demo accounts. Data resets nightly.
           </p>
         </main>
