@@ -1,21 +1,28 @@
 import { sql } from 'drizzle-orm';
 import { type DemoUserSync, prepareDemoUsers } from '../../auth/ensure-demo-users';
 import type { Db } from '../client';
-import { departments, employees, skills } from '../schema';
-import { buildDepartmentRows, buildEmployeeRows } from './build';
+import { departments, employeeSkills, employees, skills } from '../schema';
+import {
+  buildDepartmentRows,
+  buildEmployeeRows,
+  buildEmployeeSkillRows,
+  buildSkillRows,
+} from './build';
 import { seedDepartments } from './data/departments';
 import { seedEmployees } from './data/employees';
+import { seedSkills } from './data/skills';
 
 export type SeedSummary = {
   departments: number;
   employees: number;
+  skills: number;
   /** Whether the Cognito demo users were created/reset, or skipped (`AUTH_MODE=local`). */
   demoUsers: 'synced' | 'skipped';
 };
 
 /** The one-line log message for a finished seed, used by `npm run db:seed` and the seed Lambda. */
 export function formatSeedSummary(summary: SeedSummary): string {
-  return `Seeded ${summary.departments} departments and ${summary.employees} employees; demo users ${summary.demoUsers}.`;
+  return `Seeded ${summary.departments} departments, ${summary.employees} employees and ${summary.skills} skills; demo users ${summary.demoUsers}.`;
 }
 
 /**
@@ -31,7 +38,7 @@ export function formatSeedSummary(summary: SeedSummary): string {
  * commits, so the two aren't atomic: if it fails, the seed fails, and running it again fixes both.
  *
  * Order matters: departments first, then employees top-down, so every `manager_id` points at a
- * row that already exists.
+ * row that already exists, then skills, then who has which skill.
  *
  * @param db - The database to seed.
  * @param prepare - Checks the Cognito setup and returns the user update, or `null` to skip it.
@@ -46,6 +53,8 @@ export async function seed(
   // Build (and validate) everything, and check the Cognito setup, before touching the database.
   const departmentRows = buildDepartmentRows(seedDepartments);
   const employeeRows = buildEmployeeRows(seedEmployees);
+  const skillRows = buildSkillRows(seedSkills);
+  const employeeSkillRows = buildEmployeeSkillRows(seedEmployees, seedSkills);
   const syncDemoUsers = await prepare();
 
   await db.transaction(async (tx) => {
@@ -53,6 +62,8 @@ export async function seed(
     await tx.execute(sql`truncate table ${employees}, ${departments}, ${skills} cascade`);
     await tx.insert(departments).values(departmentRows);
     await tx.insert(employees).values(employeeRows);
+    await tx.insert(skills).values(skillRows);
+    await tx.insert(employeeSkills).values(employeeSkillRows);
   });
 
   await syncDemoUsers?.();
@@ -60,6 +71,7 @@ export async function seed(
   return {
     departments: departmentRows.length,
     employees: employeeRows.length,
+    skills: skillRows.length,
     demoUsers: syncDemoUsers ? 'synced' : 'skipped',
   };
 }

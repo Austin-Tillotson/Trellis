@@ -1,7 +1,16 @@
 import { describe, expect, it } from 'vitest';
-import { buildEmployeeRows, emailFor, orderTopDown, seedId } from './build';
+import {
+  buildEmployeeRows,
+  buildEmployeeSkillRows,
+  buildSkillRows,
+  emailFor,
+  orderTopDown,
+  seedId,
+} from './build';
 import { seedDepartments } from './data/departments';
 import { seedEmployees, type SeedEmployee } from './data/employees';
+import { seedSkills } from './data/skills';
+import { MAX_SKILL_NAME_LENGTH, MAX_SKILLS_PER_EMPLOYEE } from '../../employees/skill-rules';
 
 const person = (key: string, manager: string | null): SeedEmployee => ({
   key,
@@ -14,6 +23,8 @@ const person = (key: string, manager: string | null): SeedEmployee => ({
   location: 'Denver',
   avatarColor: '#7c83ff',
   hireDate: '2026-01-01',
+  bio: 'Tests things.',
+  skills: ['Testing', 'CI'],
 });
 
 describe('seed data', () => {
@@ -70,6 +81,98 @@ describe('seed data', () => {
       expect(seen.has(row.managerId ?? null)).toBe(true);
       seen.add(row.id!);
     }
+  });
+
+  it('gives everyone a one-line bio and 2 to 6 skills', () => {
+    for (const employee of seedEmployees) {
+      expect(employee.bio.trim(), employee.key).not.toBe('');
+      expect(employee.bio, employee.key).not.toContain('\n');
+      expect(employee.skills.length, employee.key).toBeGreaterThanOrEqual(2);
+      expect(employee.skills.length, employee.key).toBeLessThanOrEqual(6);
+    }
+  });
+
+  it('has about 40 skills, each held by someone, with the demo favourites widely shared', () => {
+    expect(seedSkills.length).toBeGreaterThanOrEqual(35);
+    expect(seedSkills.length).toBeLessThanOrEqual(45);
+    const holders = (skill: string) =>
+      seedEmployees.filter((e) => e.skills.some((s) => s === skill));
+    for (const skill of seedSkills) expect(holders(skill).length, skill).toBeGreaterThan(0);
+    for (const skill of ['GraphQL', 'React', 'Leadership', 'Recruiting', 'Figma', 'Excel']) {
+      expect(holders(skill).length, skill).toBeGreaterThanOrEqual(3);
+    }
+  });
+
+  it('keeps the mockup and demo-user skills, in order', () => {
+    const skillsOf = (key: string) => byKey.get(key)?.skills;
+    expect(skillsOf('nina')).toEqual(['TypeScript', 'GraphQL', 'Postgres', 'AWS CDK']);
+    expect(skillsOf('sam')).toEqual(['React', 'CSS', 'Accessibility']);
+    expect(skillsOf('jordan')).toEqual(['Leadership', 'Node.js', 'System design']);
+    expect(skillsOf('priya')).toEqual(['Recruiting', 'People analytics', 'Employment law']);
+  });
+
+  it('builds skill rows that all pass validation', () => {
+    expect(buildSkillRows(seedSkills)).toHaveLength(seedSkills.length);
+    const links = buildEmployeeSkillRows(seedEmployees, seedSkills);
+    expect(links).toHaveLength(seedEmployees.reduce((n, e) => n + e.skills.length, 0));
+  });
+});
+
+describe('buildSkillRows', () => {
+  it('gives each skill a stable ID from its name', () => {
+    expect(buildSkillRows(['GraphQL', 'React'])).toEqual([
+      { id: seedId('skill', 'GraphQL'), name: 'GraphQL' },
+      { id: seedId('skill', 'React'), name: 'React' },
+    ]);
+  });
+
+  it('rejects names that differ only in case', () => {
+    expect(() => buildSkillRows(['GraphQL', 'graphql'])).toThrow('Duplicate skill "graphql"');
+  });
+
+  it.each(['', ' ', ' GraphQL', 'GraphQL '])('rejects the blank or padded name %j', (name) => {
+    expect(() => buildSkillRows([name])).toThrow('Invalid skill name');
+  });
+
+  it('rejects a name over the length limit', () => {
+    const name = 'x'.repeat(MAX_SKILL_NAME_LENGTH + 1);
+    expect(() => buildSkillRows([name])).toThrow('longer than 40 characters');
+  });
+});
+
+describe('buildEmployeeSkillRows', () => {
+  const catalogue = ['GraphQL', 'React', 'CSS'];
+
+  it('links each skill to the employee, with position from the list order', () => {
+    expect(
+      buildEmployeeSkillRows([{ key: 'nina', skills: ['React', 'GraphQL'] }], catalogue),
+    ).toEqual([
+      { employeeId: seedId('employee', 'nina'), skillId: seedId('skill', 'React'), position: 0 },
+      { employeeId: seedId('employee', 'nina'), skillId: seedId('skill', 'GraphQL'), position: 1 },
+    ]);
+  });
+
+  it('rejects a skill that is not in the catalogue', () => {
+    expect(() => buildEmployeeSkillRows([{ key: 'nina', skills: ['Cobol'] }], catalogue)).toThrow(
+      '"nina" has unknown skill "Cobol"',
+    );
+  });
+
+  it('rejects the same skill twice on one person', () => {
+    expect(() =>
+      buildEmployeeSkillRows([{ key: 'nina', skills: ['React', 'CSS', 'React'] }], catalogue),
+    ).toThrow('"nina" lists skill "React" twice');
+  });
+
+  it('allows the limit of skills but rejects one more', () => {
+    const names = Array.from({ length: MAX_SKILLS_PER_EMPLOYEE + 1 }, (_, i) => `Skill ${i}`);
+    const withCount = (n: number) => [{ key: 'nina', skills: names.slice(0, n) }];
+    expect(buildEmployeeSkillRows(withCount(MAX_SKILLS_PER_EMPLOYEE), names)).toHaveLength(
+      MAX_SKILLS_PER_EMPLOYEE,
+    );
+    expect(() => buildEmployeeSkillRows(withCount(MAX_SKILLS_PER_EMPLOYEE + 1), names)).toThrow(
+      `"nina" has ${MAX_SKILLS_PER_EMPLOYEE + 1} skills; the limit is ${MAX_SKILLS_PER_EMPLOYEE}`,
+    );
   });
 });
 
