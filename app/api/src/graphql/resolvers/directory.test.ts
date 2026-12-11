@@ -130,19 +130,26 @@ describe.runIf(config.DATABASE_URL)('employees connection (against the local dat
     type Option<K extends string> = Record<K, { name: string }> & { count: number };
     const { data } = await run<{
       employeeFilterOptions: {
-        departments: Option<'department'>[];
+        departments: { department: { name: string; slug: string }; count: number }[];
         locations: { name: string; count: number }[];
         skills: Option<'skill'>[];
       };
     }>(`{
       employeeFilterOptions {
-        departments { department { name } count }
+        departments { department { name slug } count }
         locations { name count }
         skills { skill { name } count }
       }
     }`);
     const options = data.employeeFilterOptions;
-    expect(options.departments).toContainEqual({ department: { name: 'Engineering' }, count: 16 });
+    expect(options.departments).toContainEqual({
+      department: { name: 'Engineering', slug: 'engineering' },
+      count: 16,
+    });
+    expect(options.departments).toContainEqual({
+      department: { name: 'People Ops', slug: 'people-ops' },
+      count: expect.any(Number) as number,
+    });
     expect(options.skills).toContainEqual({ skill: { name: 'GraphQL' }, count: 6 });
     expect(options.locations[0]?.name).toBe('Denver');
   });

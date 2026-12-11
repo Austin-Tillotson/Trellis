@@ -1,5 +1,5 @@
 import { Search, X } from 'lucide-react';
-import { useId, useRef } from 'react';
+import { useId, useImperativeHandle, useRef, type Ref } from 'react';
 import { classNames } from '../../lib/classNames';
 import { Icon } from './Icon';
 import styles from './SearchField.module.css';
@@ -12,15 +12,25 @@ type SearchFieldProps = {
   label: string;
   placeholder?: string;
   className?: string;
+  /** The input, e.g. to move focus back to it after the visitor clears the filters. */
+  ref?: Ref<HTMLInputElement>;
 };
 
 /**
  * A search box with a search icon and, once there's text, a clear button. The label is visually
  * hidden (the placeholder and icon say what it is), but screen readers still read it.
  */
-export function SearchField({ value, onChange, label, placeholder, className }: SearchFieldProps) {
+export function SearchField({
+  value,
+  onChange,
+  label,
+  placeholder,
+  className,
+  ref,
+}: SearchFieldProps) {
   const id = useId();
   const inputRef = useRef<HTMLInputElement>(null);
+  useImperativeHandle(ref, () => inputRef.current as HTMLInputElement, []);
 
   function clear() {
     onChange('');

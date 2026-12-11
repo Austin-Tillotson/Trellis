@@ -27,7 +27,20 @@ export const routes: RouteObject[] = [
   {
     element: <RootLayout />,
     children: [
-      { element: <RequireAuth />, children: [{ index: true, element: <DashboardPage /> }] },
+      {
+        element: <RequireAuth />,
+        children: [
+          { index: true, element: <DashboardPage /> },
+          // One route with an optional segment, so opening a profile doesn't remount the page.
+          // Loaded on first visit, so the dashboard's bundle doesn't carry it.
+          {
+            path: 'employees/:employeeId?',
+            lazy: async () => ({
+              Component: (await import('../features/employees/EmployeesPage')).EmployeesPage,
+            }),
+          },
+        ],
+      },
       { path: '*', element: <NotFoundPage /> },
     ],
   },

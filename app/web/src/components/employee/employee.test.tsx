@@ -40,6 +40,20 @@ describe('PersonSummary', () => {
     expect(screen.getByText('NA').className).toMatch(/avatar--sm/);
   });
 
+  it('marks the link as current when asked', () => {
+    render(
+      <MemoryRouter>
+        <PersonSummary person={nina} to="/employees/123" current />
+        <PersonSummary person={{ ...nina, displayName: 'Other' }} to="/employees/456" />
+      </MemoryRouter>,
+    );
+    expect(screen.getByRole('link', { name: 'Nina Alvarez' })).toHaveAttribute(
+      'aria-current',
+      'true',
+    );
+    expect(screen.getByRole('link', { name: 'Other' })).not.toHaveAttribute('aria-current');
+  });
+
   it('leaves out an empty job title', () => {
     const { container } = render(<PersonSummary person={{ ...nina, jobTitle: null }} />);
     expect(container).toHaveTextContent(/^NANina Alvarez$/);

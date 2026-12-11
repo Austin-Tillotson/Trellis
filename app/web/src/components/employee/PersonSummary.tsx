@@ -15,6 +15,8 @@ type PersonSummaryProps = {
   person: PersonSummaryData;
   /** Makes the name a link to this path, e.g. their profile. */
   to?: string;
+  /** Marks the link as the current one (`aria-current`), e.g. the open profile's row. */
+  current?: boolean;
   /** `sm` for lists and table rows (28px avatar), `md` (default, 32px) elsewhere. */
   size?: 'sm' | 'md';
   className?: string;
@@ -24,7 +26,13 @@ type PersonSummaryProps = {
  * Someone at a glance: their avatar, name and job title. With `to`, the name is a real link (so
  * middle-click, keyboard and screen readers all work); the avatar stays decorative.
  */
-export function PersonSummary({ person, to, size = 'md', className }: PersonSummaryProps) {
+export function PersonSummary({
+  person,
+  to,
+  current = false,
+  size = 'md',
+  className,
+}: PersonSummaryProps) {
   return (
     <span className={classNames(styles['person-summary'], className)}>
       <Avatar initials={person.initials} color={person.avatarColor} size={size} />
@@ -32,6 +40,7 @@ export function PersonSummary({ person, to, size = 'md', className }: PersonSumm
         {to ? (
           <Link
             to={to}
+            aria-current={current ? 'true' : undefined}
             className={classNames(
               styles['person-summary__name'],
               styles['person-summary__name--link'],

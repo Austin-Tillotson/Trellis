@@ -1,0 +1,60 @@
+/* Employee-table block: the directory's additions to the shared data-table styles. */
+
+/* The whole row opens the profile (see EmployeeRow), so it looks clickable. */
+.employee-table__row {
+  cursor: pointer;
+}
+
+/* The previous results, while the ones for a changed filter load. */
+.employee-table--refreshing tbody {
+  opacity: 0.55;
+  transition: opacity var(--duration) var(--ease);
+}
+
+.employee-table__skeleton-person {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.employee-table__skeleton-lines {
+  display: grid;
+  gap: 6px;
+}
+
+.employee-table__more {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--space-2);
+  margin-top: var(--space-4);
+}
+
+.employee-table__more-error {
+  margin: 0;
+  color: var(--danger-text);
+  font-size: var(--text-sm);
+}
+
+/* Small screens: the table reads as a list of people (Location and Manager are already hidden
+   below 1100px), so the column headings are kept for screen readers only. A fixed layout keeps
+   it inside the screen: long names and titles are cut with an ellipsis instead of widening it.
+   The headings are out of the layout, so the first row's cells set the column widths. */
+@media (max-width: 640px) {
+  .employee-table {
+    table-layout: fixed;
+  }
+
+  .employee-table__department {
+    width: 40%;
+  }
+
+  .employee-table__head {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+}

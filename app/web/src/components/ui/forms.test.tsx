@@ -1,5 +1,5 @@
 import { fireEvent, render, screen } from '@testing-library/react';
-import { useState } from 'react';
+import { createRef, useState } from 'react';
 import { describe, expect, it, vi } from 'vitest';
 import { SearchField } from './SearchField';
 import { Select } from './Select';
@@ -90,6 +90,15 @@ describe('SearchField', () => {
     expect(input).toHaveValue('');
     expect(input).toHaveFocus();
     expect(screen.queryByRole('button', { name: 'Clear search' })).not.toBeInTheDocument();
+  });
+});
+
+describe('SearchField ref', () => {
+  it('gives the parent the input, to move focus to it', () => {
+    const ref = createRef<HTMLInputElement>();
+    render(<SearchField ref={ref} label="Search employees" value="" onChange={() => undefined} />);
+    ref.current?.focus();
+    expect(screen.getByRole('searchbox', { name: 'Search employees' })).toHaveFocus();
   });
 });
 

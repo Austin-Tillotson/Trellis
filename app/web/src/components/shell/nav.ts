@@ -1,6 +1,6 @@
 // The sidebar's navigation, in one place. Adding a page to the nav means adding one entry here;
 // which roles see it is decided here too (see navForRole and isVisibleTo).
-import { House, type LucideIcon } from 'lucide-react';
+import { House, Users, type LucideIcon } from 'lucide-react';
 import type { Role } from '../../gql/graphql';
 import { isVisibleTo } from '../../features/viewer/roles';
 
@@ -23,11 +23,17 @@ export type NavSection = {
 };
 
 /**
- * Every nav item, by section. Phase 1 only has Home; Phase 2 adds People, Time off and
- * Announcements to the main section, and fills Manage and Admin. Empty sections aren't shown.
+ * Every nav item, by section. Phase 2 adds Employees now, then Time off and Announcements to the
+ * main section, and fills Manage and Admin. Empty sections aren't shown.
  */
 export const NAV_SECTIONS: readonly NavSection[] = [
-  { id: 'main', items: [{ label: 'Home', path: '/', icon: House }] },
+  {
+    id: 'main',
+    items: [
+      { label: 'Home', path: '/', icon: House },
+      { label: 'Employees', path: '/employees', icon: Users },
+    ],
+  },
   { id: 'manage', label: 'Manage', items: [] },
   { id: 'admin', label: 'Admin', items: [] },
 ];

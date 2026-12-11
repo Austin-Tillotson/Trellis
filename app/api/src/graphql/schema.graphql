@@ -106,6 +106,8 @@ enum Role {
 type Department {
   id: ID!
   name: String!
+  "Stable, URL-safe name, e.g. \"people-ops\". Used in links such as /employees?department=people-ops."
+  slug: String!
   "Token name or hex colour, used for department dots and bars."
   color: String!
 }
