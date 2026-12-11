@@ -1,10 +1,9 @@
-import { asc, eq } from 'drizzle-orm';
-import { GraphQLError } from 'graphql';
 import { z } from 'zod';
-import { employees, type EmployeeRow } from '../../db/schema';
+import type { EmployeeRow } from '../../db/schema';
+import { countEmployees, directoryArgsSchema, findEmployees } from '../../employees/directory';
+import { getFilterOptions } from '../../employees/filter-options';
 import type { Resolvers } from '../../generated/resolvers-types';
-
-const MAX_PAGE_SIZE = 100;
+import { parseInput } from '../errors';
 
 /** Any UUID-shaped ID. Checked before querying, so Postgres never sees (and rejects) a bad UUID. */
 const idSchema = z.guid();
@@ -38,24 +37,17 @@ export const employeeResolvers = {
     employee: (_parent, { id }, ctx) =>
       idSchema.safeParse(id).success ? ctx.loaders.employeeById.load(id) : null,
 
-    // Temporary Stage A query; Phase 2 replaces it with the paginated directory query.
-    // Read ctx.db only after validating, so bad input never opens a connection.
-    employees: async (_parent, { first }, ctx) => {
-      const limit = first ?? 10;
-      if (limit < 1 || limit > MAX_PAGE_SIZE) {
-        throw new GraphQLError(`"first" must be between 1 and ${MAX_PAGE_SIZE}.`, {
-          extensions: { code: 'BAD_USER_INPUT' },
-        });
-      }
-      // Awaited here: a Drizzle query is a lazy "thenable" that runs again each time something
-      // calls .then() on it, and returning it unawaited made this query run twice.
-      return await ctx.db
-        .select()
-        .from(employees)
-        .where(eq(employees.isActive, true))
-        .orderBy(asc(employees.lastName), asc(employees.firstName))
-        .limit(limit);
+    // Validated before ctx.db is read, so bad input never opens a connection.
+    employees: (_parent, args, ctx) => {
+      const { first, after, filter } = parseInput(directoryArgsSchema, args);
+      return findEmployees(ctx.db, filter, { first, after });
     },
+    employeeFilterOptions: (_parent, _args, ctx) => getFilterOptions(ctx.db),
+  },
+
+  EmployeeConnection: {
+    // Only when asked for: a client that just pages doesn't pay for the count query.
+    totalCount: (page, _args, ctx) => countEmployees(ctx.db, page.filter),
   },
 
   Employee: {

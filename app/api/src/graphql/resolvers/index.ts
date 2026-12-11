@@ -11,5 +11,6 @@ export const resolvers: Resolvers = {
     ...employeeResolvers.Query,
     ...meResolvers.Query,
   },
+  EmployeeConnection: employeeResolvers.EmployeeConnection,
   Employee: employeeResolvers.Employee,
 };

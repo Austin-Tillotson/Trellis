@@ -186,14 +186,21 @@ describe.runIf(config.DATABASE_URL)('database (integration)', () => {
 
         const response = await server.executeOperation(
           {
-            query: '{ employees(first: 100) { displayName initials role department { name } } }',
+            query: `{
+              employees(first: 100) {
+                edges { node { displayName initials role department { name } } }
+              }
+            }`,
           },
           // The real context, inside the transaction: viewer lookup and DataLoaders included.
           { contextValue: await buildContext({ username: 'demo-admin' }, tx as unknown as Db) },
         );
         assert(response.body.kind === 'single');
         expect(response.body.singleResult.errors).toBeUndefined();
-        expect(response.body.singleResult.data?.employees).toContainEqual({
+        const data = response.body.singleResult.data as {
+          employees: { edges: { node: unknown }[] };
+        };
+        expect(data.employees.edges.map((edge) => edge.node)).toContainEqual({
           displayName: 'Ada Aaronson',
           initials: 'AA',
           role: 'EMPLOYEE',

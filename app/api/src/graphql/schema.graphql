@@ -4,8 +4,64 @@ type Query {
   me: Employee!
   "One active employee, or null if there is no active employee with that ID."
   employee(id: ID!): Employee
-  "Temporary (Stage A): proves the web → API → database loop. Phase 2 replaces it with the directory query."
-  employees(first: Int = 10): [Employee!]!
+  "Active employees, sorted by last name, first name, then ID. Replaces the Stage A query of the same name."
+  employees(first: Int = 25, after: String, filter: EmployeeFilter): EmployeeConnection!
+  "Choices for the directory filters, with how many active employees match each."
+  employeeFilterOptions: EmployeeFilterOptions!
+}
+
+"""
+Narrows the directory. Filters combine with AND across kinds and OR within a kind: departmentIds
+[Engineering, Design] with locations [Denver] means (Engineering or Design) and Denver. A missing,
+null or empty list doesn't filter.
+"""
+input EmployeeFilter {
+  "Matches name, preferred name, job title or a skill name. Case-insensitive, 2 to 100 characters; shorter is ignored."
+  search: String
+  departmentIds: [ID!]
+  locations: [String!]
+  skillIds: [ID!]
+}
+
+"One page of employees (a Relay-style connection)."
+type EmployeeConnection {
+  edges: [EmployeeEdge!]!
+  pageInfo: PageInfo!
+  "Matches for the whole filter, not just this page. Costs an extra query, so ask only when needed."
+  totalCount: Int!
+}
+
+type EmployeeEdge {
+  "Opaque. Pass it as `after` to get the employees that follow this one."
+  cursor: String!
+  node: Employee!
+}
+
+type PageInfo {
+  hasNextPage: Boolean!
+  "The last edge's cursor, or null for an empty page."
+  endCursor: String
+}
+
+type EmployeeFilterOptions {
+  departments: [DepartmentOption!]!
+  locations: [LocationOption!]!
+  skills: [SkillOption!]!
+}
+
+type DepartmentOption {
+  department: Department!
+  count: Int!
+}
+
+type LocationOption {
+  name: String!
+  count: Int!
+}
+
+type SkillOption {
+  skill: Skill!
+  count: Int!
 }
 
 type Health {

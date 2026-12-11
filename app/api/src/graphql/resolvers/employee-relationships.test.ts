@@ -164,11 +164,15 @@ describe.runIf(config.DATABASE_URL)('Employee relationships (against the local d
         {
           query: `query ($first: Int) {
             employees(first: $first) {
-              department { name }
-              manager { displayName }
-              directReports { displayName }
-              directReportCount
-              skills { name }
+              edges {
+                node {
+                  department { name }
+                  manager { displayName }
+                  directReports { displayName }
+                  directReportCount
+                  skills { name }
+                }
+              }
             }
           }`,
           variables: { first },
@@ -177,7 +181,8 @@ describe.runIf(config.DATABASE_URL)('Employee relationships (against the local d
       );
       assert(response.body.kind === 'single');
       expect(response.body.singleResult.errors).toBeUndefined();
-      expect(response.body.singleResult.data?.employees).toHaveLength(first);
+      const data = response.body.singleResult.data as { employees: { edges: unknown[] } };
+      expect(data.employees.edges).toHaveLength(first);
       return count;
     }
 

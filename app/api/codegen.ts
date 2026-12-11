@@ -16,6 +16,7 @@ const config: CodegenConfig = {
           Department: '../db/schema#DepartmentRow',
           Employee: '../db/schema#EmployeeRow',
           Skill: '../db/schema#SkillRow',
+          EmployeeConnection: '../employees/directory#EmployeePage',
         },
       },
     },
