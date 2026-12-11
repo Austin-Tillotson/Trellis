@@ -1,7 +1,7 @@
 import { sql } from 'drizzle-orm';
 import { type DemoUserSync, prepareDemoUsers } from '../../auth/ensure-demo-users';
 import type { Db } from '../client';
-import { departments, employees } from '../schema';
+import { departments, employees, skills } from '../schema';
 import { buildDepartmentRows, buildEmployeeRows } from './build';
 import { seedDepartments } from './data/departments';
 import { seedEmployees } from './data/employees';
@@ -49,8 +49,8 @@ export async function seed(
   const syncDemoUsers = await prepare();
 
   await db.transaction(async (tx) => {
-    // CASCADE also empties tables added by later phases that reference these.
-    await tx.execute(sql`truncate table ${employees}, ${departments} cascade`);
+    // CASCADE also empties tables that reference these, such as employee_skills.
+    await tx.execute(sql`truncate table ${employees}, ${departments}, ${skills} cascade`);
     await tx.insert(departments).values(departmentRows);
     await tx.insert(employees).values(employeeRows);
   });

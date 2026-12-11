@@ -1,0 +1,2 @@
+ALTER TABLE "employee_skills" ADD CONSTRAINT "employee_skills_position_check" CHECK ("employee_skills"."position" >= 0);--> statement-breakpoint
+ALTER TABLE "skills" ADD CONSTRAINT "skills_name_trimmed_check" CHECK ("skills"."name" = btrim("skills"."name") AND "skills"."name" <> '');

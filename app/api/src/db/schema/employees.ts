@@ -31,6 +31,8 @@ export const employees = pgTable(
   (table) => [
     index('employees_manager_id_idx').on(table.managerId),
     index('employees_department_id_idx').on(table.departmentId),
+    // Directory sort order and keyset pagination: (last_name, first_name, id).
+    index('employees_directory_sort_idx').on(table.lastName, table.firstName, table.id),
   ],
 );
 

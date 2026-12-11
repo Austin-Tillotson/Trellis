@@ -1,7 +1,7 @@
 // Integration tests against a real Postgres. They run when DATABASE_URL is set (from .env locally,
 // or by CI) and are skipped otherwise. Locally, start the database first: npm run db:up
 import assert from 'node:assert';
-import { sql } from 'drizzle-orm';
+import { eq, sql } from 'drizzle-orm';
 import { beforeAll, describe, expect, it } from 'vitest';
 import { config } from '../config';
 import { buildContext } from '../graphql/context';
@@ -9,10 +9,41 @@ import { createApolloServer } from '../graphql/server';
 import { checkDatabase } from '../health';
 import { createDb, getDb, type Db } from './client';
 import { runMigrations } from './migrate';
-import { departments, employees } from './schema';
+import { departments, employeeSkills, employees, skills } from './schema';
 
 /** Thrown inside a transaction to undo everything the test wrote. */
 class Rollback extends Error {}
+
+type Tx = Parameters<Parameters<Db['transaction']>[0]>[0];
+
+/** Inserts a department, an employee in it and a skill, for tests that need a person and a skill. */
+async function insertPersonAndSkill(tx: Tx) {
+  const stamp = Date.now();
+  const [dept] = await tx
+    .insert(departments)
+    .values({ name: 'Test Dept', slug: `test-${stamp}`, color: 'accent' })
+    .returning();
+  assert(dept);
+  const [person] = await tx
+    .insert(employees)
+    .values({
+      email: `skills-${stamp}@trellis.test`,
+      firstName: 'Ada',
+      lastName: 'Aaronson',
+      jobTitle: 'Tester',
+      departmentId: dept.id,
+      location: 'Remote',
+      avatarColor: '#6366f1',
+      hireDate: '2026-01-01',
+    })
+    .returning();
+  const [skill] = await tx
+    .insert(skills)
+    .values({ name: `Testing-${stamp}` })
+    .returning();
+  assert(person && skill);
+  return { person, skill };
+}
 
 describe.runIf(config.DATABASE_URL)('database (integration)', () => {
   beforeAll(async () => {
@@ -20,14 +51,91 @@ describe.runIf(config.DATABASE_URL)('database (integration)', () => {
     await runMigrations(config.DATABASE_URL);
   });
 
-  it('creates both tables', async () => {
+  it('creates every table', async () => {
     const result = await getDb().execute<{ table_name: string }>(
       sql`select table_name from information_schema.tables
           where table_schema = 'public' order by table_name`,
     );
     expect(result.rows.map((r) => r.table_name)).toEqual(
-      expect.arrayContaining(['departments', 'employees']),
+      expect.arrayContaining(['departments', 'employee_skills', 'employees', 'skills']),
     );
+  });
+
+  it('creates the directory sort index', async () => {
+    const result = await getDb().execute<{ indexdef: string }>(
+      sql`select indexdef from pg_indexes where indexname = 'employees_directory_sort_idx'`,
+    );
+    expect(result.rows[0]?.indexdef).toContain('(last_name, first_name, id)');
+  });
+
+  it('treats skill names as unique regardless of case', async () => {
+    await expect(
+      getDb().transaction(async (tx) => {
+        const name = `GraphQL-${Date.now()}`;
+        await tx.insert(skills).values({ name });
+        // A savepoint, so the expected failure doesn't abort the outer transaction.
+        const duplicate = tx.transaction((sp) =>
+          sp.insert(skills).values({ name: name.toLowerCase() }),
+        );
+        await expect(duplicate).rejects.toMatchObject({
+          cause: { code: '23505', constraint: 'skills_name_lower_idx' },
+        });
+        throw new Rollback();
+      }),
+    ).rejects.toBeInstanceOf(Rollback);
+  });
+
+  it.each(['', '   ', ' GraphQL', 'GraphQL '])(
+    'rejects the blank or space-padded skill name %j',
+    async (name) => {
+      await expect(
+        getDb().transaction(async (tx) => {
+          await expect(tx.insert(skills).values({ name })).rejects.toMatchObject({
+            cause: { code: '23514', constraint: 'skills_name_trimmed_check' },
+          });
+          throw new Rollback();
+        }),
+      ).rejects.toBeInstanceOf(Rollback);
+    },
+  );
+
+  it('rejects a negative skill position', async () => {
+    await expect(
+      getDb().transaction(async (tx) => {
+        const { person, skill } = await insertPersonAndSkill(tx);
+        await expect(
+          tx
+            .insert(employeeSkills)
+            .values({ employeeId: person.id, skillId: skill.id, position: -1 }),
+        ).rejects.toMatchObject({
+          cause: { code: '23514', constraint: 'employee_skills_position_check' },
+        });
+        throw new Rollback();
+      }),
+    ).rejects.toBeInstanceOf(Rollback);
+  });
+
+  it('deleting an employee deletes their skills, but not the skill', async () => {
+    await expect(
+      getDb().transaction(async (tx) => {
+        const { person, skill } = await insertPersonAndSkill(tx);
+        await tx
+          .insert(employeeSkills)
+          .values({ employeeId: person.id, skillId: skill.id, position: 0 });
+
+        await tx.delete(employees).where(eq(employees.id, person.id));
+
+        const left = await tx
+          .select()
+          .from(employeeSkills)
+          .where(eq(employeeSkills.employeeId, person.id));
+        expect(left).toEqual([]);
+        const kept = await tx.select().from(skills).where(eq(skills.id, skill.id));
+        expect(kept).toHaveLength(1);
+
+        throw new Rollback();
+      }),
+    ).rejects.toBeInstanceOf(Rollback);
   });
 
   it('runs migrations again without error', async () => {
