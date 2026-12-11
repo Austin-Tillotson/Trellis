@@ -1,0 +1,26 @@
+/* Drawer block: the placement for a Dialog that slides in from the side at full height. The
+   look (border, background, header, body) comes from Dialog.module.css. */
+.drawer {
+  position: fixed;
+  width: min(var(--drawer-width), 100%);
+  max-width: none;
+  height: 100%;
+  max-height: none;
+  margin: 0;
+  border-radius: 0;
+}
+
+.drawer--right {
+  inset: 0 0 0 auto;
+  border-width: 0 0 0 1px;
+}
+
+.drawer--right[open] {
+  animation: drawer-in-right var(--duration) var(--ease);
+}
+
+@keyframes drawer-in-right {
+  from {
+    transform: translateX(100%);
+  }
+}

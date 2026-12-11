@@ -78,7 +78,20 @@
   --space-7: 32px;
   --space-8: 48px;
 
+  /* ---------- Controls (inputs, selects, buttons) ---------- */
+  --control-height: 34px;
+  --control-height-sm: 28px;
+  /** Form fields in dialogs, a little taller for comfort. */
+  --control-height-lg: 38px;
+  --radius-control: 8px;
+
+  /* ---------- Overlays ---------- */
+  --dialog-width: 520px;
+  --drawer-width: 400px;
+
   /* ---------- Radius ---------- */
+  /** Tiny marks, such as a department's colour square. */
+  --radius-xs: 2px;
   --radius-sm: 6px;
   --radius: 10px;
   --radius-lg: 14px;

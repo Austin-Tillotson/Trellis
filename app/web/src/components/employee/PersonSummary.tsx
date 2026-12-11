@@ -1,0 +1,51 @@
+import { Link } from 'react-router';
+import { classNames } from '../../lib/classNames';
+import { Avatar } from '../ui/Avatar';
+import styles from './PersonSummary.module.css';
+
+/** The fields a summary needs. Any query result with these fields fits. */
+export type PersonSummaryData = {
+  displayName: string;
+  initials: string;
+  avatarColor: string;
+  jobTitle?: string | null;
+};
+
+type PersonSummaryProps = {
+  person: PersonSummaryData;
+  /** Makes the name a link to this path, e.g. their profile. */
+  to?: string;
+  /** `sm` for lists and table rows (28px avatar), `md` (default, 32px) elsewhere. */
+  size?: 'sm' | 'md';
+  className?: string;
+};
+
+/**
+ * Someone at a glance: their avatar, name and job title. With `to`, the name is a real link (so
+ * middle-click, keyboard and screen readers all work); the avatar stays decorative.
+ */
+export function PersonSummary({ person, to, size = 'md', className }: PersonSummaryProps) {
+  return (
+    <span className={classNames(styles['person-summary'], className)}>
+      <Avatar initials={person.initials} color={person.avatarColor} size={size} />
+      <span className={styles['person-summary__text']}>
+        {to ? (
+          <Link
+            to={to}
+            className={classNames(
+              styles['person-summary__name'],
+              styles['person-summary__name--link'],
+            )}
+          >
+            {person.displayName}
+          </Link>
+        ) : (
+          <strong className={styles['person-summary__name']}>{person.displayName}</strong>
+        )}
+        {person.jobTitle && (
+          <span className={styles['person-summary__title']}>{person.jobTitle}</span>
+        )}
+      </span>
+    </span>
+  );
+}

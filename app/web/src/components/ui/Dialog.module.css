@@ -1,0 +1,101 @@
+/* Dialog block: a native modal <dialog>. The shared look is here; where it sits on screen is a
+   placement modifier (dialog--centred here, the drawer's in Drawer.module.css). */
+.dialog {
+  padding: 0;
+  border: 1px solid var(--border-strong);
+  background: var(--surface);
+  color: var(--text);
+  box-shadow: var(--shadow-modal);
+}
+
+.dialog::backdrop {
+  background: color-mix(in srgb, var(--bg) 70%, transparent);
+  backdrop-filter: blur(2px);
+}
+
+.dialog--centred {
+  width: calc(100% - 2 * var(--space-6));
+  max-width: var(--dialog-width);
+  max-height: calc(100% - 2 * var(--space-6));
+  border-radius: var(--radius-lg);
+}
+
+.dialog--centred[open] {
+  animation: dialog-in var(--duration) var(--ease);
+}
+
+/* Only while open: a plain `display` here would override the browser's hiding of a closed dialog. */
+.dialog[open] {
+  display: flex;
+  flex-direction: column;
+}
+
+/* Fills the dialog, so a click on the dialog element itself can only be on the backdrop. The
+   body scrolls when the content is taller than the screen. */
+.dialog__surface {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-height: 0;
+}
+
+.dialog__header {
+  display: flex;
+  flex: none;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  padding: var(--space-4) var(--space-5);
+  border-bottom: 1px solid var(--border);
+}
+
+.dialog__title {
+  margin: 0;
+  font-size: var(--text-lg);
+  font-weight: var(--weight-bold);
+}
+
+.dialog__close {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 30px;
+  height: 30px;
+  padding: 0;
+  border: 1px solid transparent;
+  border-radius: var(--radius-control);
+  background: transparent;
+  color: var(--text-2);
+  cursor: pointer;
+}
+
+.dialog__close:hover {
+  background: var(--surface-2);
+  color: var(--text);
+}
+
+.dialog__body {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: var(--space-4);
+  min-height: 0;
+  padding: var(--space-5);
+  overflow-y: auto;
+}
+
+.dialog__footer {
+  display: flex;
+  flex: none;
+  justify-content: flex-end;
+  gap: var(--space-2);
+  padding: 14px var(--space-5);
+  border-top: 1px solid var(--border);
+}
+
+@keyframes dialog-in {
+  from {
+    opacity: 0;
+    transform: translateY(8px) scale(0.98);
+  }
+}

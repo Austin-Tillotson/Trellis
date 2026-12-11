@@ -3,6 +3,7 @@
 import {
   ArrowRight,
   Calendar,
+  ChevronDown,
   CircleExclamationPoint,
   Code,
   House,
@@ -15,19 +16,62 @@ import {
   Network,
   Plus,
   RefreshCw,
+  Search,
   Sprout,
   User,
   Users,
   X,
 } from 'lucide-react';
+import { DepartmentLabel } from '../../components/employee/DepartmentLabel';
+import { PersonSummary } from '../../components/employee/PersonSummary';
 import { Avatar } from '../../components/ui/Avatar';
 import { Button } from '../../components/ui/Button';
 import { Card } from '../../components/ui/Card';
+import table from '../../components/ui/DataTable.module.css';
 import { EmptyState } from '../../components/ui/EmptyState';
+import { ErrorState } from '../../components/ui/ErrorState';
 import { Icon } from '../../components/ui/Icon';
+import { PageHeader } from '../../components/ui/PageHeader';
 import { Pill, type PillTone } from '../../components/ui/Pill';
+import { Skeleton } from '../../components/ui/Skeleton';
 import { Spinner } from '../../components/ui/Spinner';
+import { FormSamples } from './FormSamples';
+import { OverlaySamples } from './OverlaySamples';
+import { classNames } from '../../lib/classNames';
 import styles from './UiSandbox.module.css';
+
+const PEOPLE = [
+  {
+    id: 'nina',
+    displayName: 'Nina Alvarez',
+    initials: 'NA',
+    avatarColor: '#f0abfc',
+    jobTitle: 'Senior Software Engineer',
+    department: { name: 'Engineering', color: '#7c83ff' },
+    location: 'Denver',
+    manager: 'Jordan Reyes',
+  },
+  {
+    id: 'ruby',
+    displayName: 'Ruby Hughes',
+    initials: 'RH',
+    avatarColor: '#f87171',
+    jobTitle: 'Brand Designer',
+    department: { name: 'Design', color: '#f0abfc' },
+    location: 'Denver',
+    manager: 'Elena Rossi',
+  },
+  {
+    id: 'carlos',
+    displayName: 'Carlos Mendes',
+    initials: 'CM',
+    avatarColor: '#f87171',
+    jobTitle: 'VP of Sales',
+    department: { name: 'Sales', color: '#fb923c' },
+    location: 'Remote · New York',
+    manager: 'Helen Ward',
+  },
+];
 
 const VARIANTS = ['primary', 'secondary', 'ghost', 'danger'] as const;
 const PILL_TONES: PillTone[] = ['neutral', 'accent', 'success', 'warning', 'danger'];
@@ -40,6 +84,7 @@ const AVATAR_SIZES = ['xs', 'sm', 'md', 'lg', 'xl'] as const;
 const ICONS_IN_USE: readonly LucideIcon[] = [
   ArrowRight,
   Calendar,
+  ChevronDown,
   CircleExclamationPoint,
   Code,
   House,
@@ -51,6 +96,7 @@ const ICONS_IN_USE: readonly LucideIcon[] = [
   Network,
   Plus,
   RefreshCw,
+  Search,
   Sprout,
   User,
   Users,
@@ -104,6 +150,97 @@ export function UiSandbox() {
         >
           Requests you make or approve will show up here.
         </EmptyState>
+      </Card>
+
+      <Card title="PageHeader">
+        <PageHeader
+          title="Employees"
+          description="50 people across 7 departments"
+          actions={<Button icon={Plus}>Action</Button>}
+        />
+      </Card>
+
+      <Card title="TextField, SearchField, Select and Tag">
+        <FormSamples />
+      </Card>
+
+      <Card title="Dialog and Drawer">
+        <OverlaySamples />
+      </Card>
+
+      <Card title="DataTable styles, PersonSummary and DepartmentLabel" flush>
+        <table className={table['data-table']}>
+          <thead>
+            <tr>
+              <th className={table['data-table__head']}>Name</th>
+              <th className={table['data-table__head']}>Department</th>
+              <th
+                className={classNames(
+                  table['data-table__head'],
+                  table['data-table__cell--hide-md'],
+                )}
+              >
+                Location
+              </th>
+              <th
+                className={classNames(
+                  table['data-table__head'],
+                  table['data-table__cell--hide-md'],
+                )}
+              >
+                Manager
+              </th>
+            </tr>
+          </thead>
+          <tbody>
+            {PEOPLE.map((person, index) => (
+              <tr
+                key={person.id}
+                className={classNames(
+                  table['data-table__row'],
+                  index === 0 && table['data-table__row--selected'],
+                )}
+              >
+                <td className={table['data-table__cell']}>
+                  <PersonSummary person={person} to="#" size="sm" />
+                </td>
+                <td className={table['data-table__cell']}>
+                  <DepartmentLabel name={person.department.name} color={person.department.color} />
+                </td>
+                <td
+                  className={classNames(
+                    table['data-table__cell'],
+                    table['data-table__cell--muted'],
+                    table['data-table__cell--hide-md'],
+                  )}
+                >
+                  {person.location}
+                </td>
+                <td
+                  className={classNames(
+                    table['data-table__cell'],
+                    table['data-table__cell--muted'],
+                    table['data-table__cell--hide-md'],
+                  )}
+                >
+                  {person.manager}
+                </td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </Card>
+
+      <Card title="Skeleton and ErrorState">
+        <div className={styles['sandbox__row']}>
+          <Skeleton shape="circle" width={28} />
+          <span className={styles['sandbox__stack']}>
+            <Skeleton width={140} height={12} />
+            <Skeleton width={96} height={10} />
+          </span>
+          <Skeleton width={110} height={12} />
+        </div>
+        <ErrorState title="Couldn't load employees" onRetry={() => undefined} />
       </Card>
 
       <Card title="Icon (Lucide)">

@@ -1,0 +1,68 @@
+/* Text-field block: label, input (or textarea), then hint, error and counter. */
+.text-field {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.text-field__label {
+  color: var(--text-2);
+  font-size: var(--text-sm);
+  font-weight: var(--weight-semibold);
+}
+
+.text-field__control {
+  width: 100%;
+  height: var(--control-height-lg);
+  padding: 0 10px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-control);
+  background: var(--surface);
+  color: var(--text);
+  font-size: var(--text-md);
+  transition: border-color var(--duration-fast) var(--ease);
+}
+
+.text-field__control:hover {
+  border-color: var(--border-hover);
+}
+
+.text-field__control::placeholder {
+  color: var(--text-3);
+}
+
+.text-field__control[aria-invalid='true'] {
+  border-color: var(--danger);
+}
+
+.text-field__control--multiline {
+  height: auto;
+  min-height: 80px;
+  padding: 10px;
+  line-height: var(--leading);
+  resize: vertical;
+}
+
+.text-field__footer {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--space-3);
+  font-size: var(--text-sm);
+}
+
+.text-field__hint {
+  margin: 0;
+  color: var(--text-3);
+}
+
+.text-field__error {
+  margin: 0;
+  color: var(--danger-text);
+}
+
+.text-field__counter {
+  flex: none;
+  color: var(--text-3);
+  font-variant-numeric: tabular-nums;
+}

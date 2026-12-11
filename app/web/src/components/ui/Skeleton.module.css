@@ -1,0 +1,41 @@
+/* Skeleton block: a loading placeholder with a light band sweeping across it. */
+.skeleton {
+  display: block;
+  width: 100%;
+  height: 1em;
+  background: linear-gradient(
+      90deg,
+      transparent 0%,
+      color-mix(in srgb, var(--text) 6%, transparent) 50%,
+      transparent 100%
+    )
+    var(--surface-3);
+  background-size: 200% 100%;
+  animation: skeleton-shimmer 1.4s linear infinite;
+}
+
+.skeleton--line {
+  border-radius: var(--radius-sm);
+}
+
+.skeleton--circle {
+  flex: none;
+  border-radius: var(--radius-full);
+}
+
+/* base.css already shortens animations under reduced motion; stop this one completely. */
+@media (prefers-reduced-motion: reduce) {
+  .skeleton {
+    animation: none;
+  }
+}
+
+@keyframes skeleton-shimmer {
+  from {
+    background-position: 100% 0;
+  }
+
+  to {
+    background-position: -100% 0;
+  }
+}

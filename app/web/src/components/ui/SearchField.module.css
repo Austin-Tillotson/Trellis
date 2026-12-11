@@ -1,0 +1,59 @@
+/* Search-field block: icon, input and clear button inside one bordered box. */
+.search-field {
+  position: relative;
+  display: flex;
+  align-items: center;
+  min-width: 0;
+}
+
+.search-field__icon {
+  position: absolute;
+  left: 10px;
+  color: var(--text-3);
+  pointer-events: none;
+}
+
+.search-field__input {
+  width: 100%;
+  height: var(--control-height);
+  padding: 0 34px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-control);
+  background: var(--surface);
+  color: var(--text);
+  font-size: var(--text-md);
+  transition: border-color var(--duration-fast) var(--ease);
+}
+
+.search-field__input:hover {
+  border-color: var(--border-hover);
+}
+
+.search-field__input::placeholder {
+  color: var(--text-3);
+}
+
+/* The browser's own clear button would duplicate ours. */
+.search-field__input::-webkit-search-cancel-button {
+  appearance: none;
+}
+
+.search-field__clear {
+  position: absolute;
+  right: var(--space-1);
+  display: grid;
+  place-items: center;
+  width: 26px;
+  height: 26px;
+  padding: 0;
+  border: 0;
+  border-radius: var(--radius-sm);
+  background: transparent;
+  color: var(--text-3);
+  cursor: pointer;
+}
+
+.search-field__clear:hover {
+  background: var(--surface-3);
+  color: var(--text);
+}
