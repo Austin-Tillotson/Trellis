@@ -9,10 +9,11 @@ import { AuthProvider } from '../../lib/auth/AuthProvider';
 import { readSession } from '../../lib/auth/session';
 import { routes } from '../../app/router';
 import { signInForTest } from '../../test/auth';
+import { myTeamMock } from '../../test/team';
 import { VIEWERS, viewerMock } from '../../test/viewer';
 
 /** Signs in and renders the app at `/` with the given `me` answer. */
-function renderShell(mocks: MockLink.MockedResponse[] = [viewerMock('MANAGER')]) {
+function renderShell(mocks: MockLink.MockedResponse[] = [viewerMock('MANAGER'), myTeamMock()]) {
   signInForTest();
   const router = createMemoryRouter(routes, { initialEntries: ['/'] });
   render(

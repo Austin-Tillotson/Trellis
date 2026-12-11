@@ -43,7 +43,8 @@ export function ProfileDetails({
   const reports = profile.directReports;
   return (
     <div className={styles['profile-details']}>
-      <header className={styles['profile-details__top']}>
+      {/* A <div>, not <header>: in the drawer it would be read as a second page banner. */}
+      <div className={styles['profile-details__top']}>
         {onClose && (
           <Button
             variant="ghost"
@@ -77,7 +78,7 @@ export function ProfileDetails({
             </>
           )}
         </p>
-      </header>
+      </div>
 
       <div className={styles['profile-details__actions']}>
         <ButtonLink href={`mailto:${profile.email}`} icon={Mail}>

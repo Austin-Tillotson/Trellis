@@ -1,0 +1,55 @@
+/* My-team block: the dashboard card's "Reports to" and "Your team" sections. */
+.my-team {
+  display: grid;
+  gap: var(--space-4);
+}
+
+.my-team__heading {
+  margin: 0 0 10px;
+  color: var(--text-3);
+  font-size: var(--text-xs);
+  font-weight: var(--weight-semibold);
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+}
+
+.my-team__list {
+  display: grid;
+  gap: 10px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.my-team__empty {
+  margin: 0;
+  color: var(--text-3);
+}
+
+.my-team__view,
+.my-team__more {
+  font-size: var(--text-sm);
+  font-weight: var(--weight-medium);
+  text-decoration: none;
+}
+
+.my-team__view:hover,
+.my-team__more:hover {
+  text-decoration: underline;
+}
+
+.my-team__more {
+  display: inline-block;
+  margin-top: 10px;
+}
+
+.my-team__skeleton-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.my-team__skeleton-text {
+  display: grid;
+  gap: 6px;
+}

@@ -141,6 +141,8 @@ type Employee {
   "Active direct reports, sorted by name."
   directReports: [Employee!]!
   directReportCount: Int!
+  "Others with the same manager: active, sorted by name, without this employee. Empty for the CEO."
+  peers: [Employee!]!
   "In the order the employee chose."
   skills: [Skill!]!
   "True when this is the signed-in employee. The web app shows Edit only then."

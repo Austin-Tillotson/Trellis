@@ -92,6 +92,22 @@ describe.runIf(config.DATABASE_URL)('Employee relationships (against the local d
     expect(data.sam).toEqual({ directReports: [], directReportCount: 0 });
   });
 
+  it('lists peers: others with the same manager, sorted by name, without the employee', async () => {
+    const data = await run(
+      `query ($sam: ID!, $jordan: ID!, $ceo: ID!) {
+        sam: employee(id: $sam) { peers { displayName } }
+        jordan: employee(id: $jordan) { peers { displayName } }
+        ceo: employee(id: $ceo) { peers { displayName } }
+      }`,
+      { sam: samId, jordan: jordanId, ceo: seedId('employee', 'helen') },
+    );
+    const names = (key: string) =>
+      (data[key] as { peers: { displayName: string }[] }).peers.map((p) => p.displayName);
+    expect(names('sam')).toEqual(['Nina Alvarez', 'Leo Park']);
+    expect(names('jordan')).toEqual(['Ravi Kumar', 'Hannah Schultz', 'Wei Zhang']);
+    expect(names('ceo')).toEqual([]);
+  });
+
   it.each(['not-a-uuid', '', '00000000-0000-0000-0000-000000000000'])(
     'returns null for the ID %j',
     async (id) => {
@@ -185,6 +201,27 @@ describe.runIf(config.DATABASE_URL)('Employee relationships (against the local d
       expect(data.employees.edges).toHaveLength(first);
       return count;
     }
+
+    it("runs two statements for the viewer's team: their manager, then everyone's reports", async () => {
+      const contextValue = await buildContext({ username: 'demo-employee' }, countingDb);
+      count = 0; // Don't count the viewer lookup in buildContext.
+      const response = await createApolloServer().executeOperation(
+        {
+          query: `query {
+            me {
+              manager { displayName }
+              directReports { displayName }
+              peers { displayName }
+            }
+          }`,
+        },
+        { contextValue },
+      );
+      assert(response.body.kind === 'single');
+      expect(response.body.singleResult.errors).toBeUndefined();
+      // The viewer's own reports and their manager's (for peers) share one batched query.
+      expect(count).toBe(2);
+    });
 
     it('is the same for 5 employees as for 25: one per relationship, not one per employee', async () => {
       const forFive = await queriesFor(5);

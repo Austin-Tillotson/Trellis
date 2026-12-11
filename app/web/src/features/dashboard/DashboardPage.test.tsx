@@ -8,7 +8,8 @@ import { ViewerQuery } from '../viewer/queries';
 import { DashboardPage } from './DashboardPage';
 import type { DashboardWidget } from './widgets';
 
-function renderDashboard(mocks: MockLink.MockedResponse[], widgets?: DashboardWidget[]) {
+/** Renders the dashboard with these widgets: none by default, so the real ones load no data. */
+function renderDashboard(mocks: MockLink.MockedResponse[], widgets: DashboardWidget[] = []) {
   return render(
     <MockedProvider mocks={mocks}>
       <DashboardPage widgets={widgets} />
@@ -63,7 +64,7 @@ describe('DashboardPage', () => {
   });
 
   it('shows the empty state when there are no widgets', async () => {
-    renderDashboard([viewerMock()]);
+    renderDashboard([viewerMock()], []);
     expect(await screen.findByText(EMPTY_TITLE)).toBeInTheDocument();
   });
 

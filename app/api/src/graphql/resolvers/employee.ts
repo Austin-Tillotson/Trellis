@@ -64,6 +64,13 @@ export const employeeResolvers = {
     // Same batch and cache as directReports: asking for both costs one query.
     directReportCount: async (employee, _args, ctx) =>
       (await ctx.loaders.directReportsByManagerId.load(employee.id)).length,
+    // Their manager's reports, from the same loader: in one request, a manager's reports and
+    // one of them's peers share a single query.
+    peers: async (employee, _args, ctx) => {
+      if (!employee.managerId) return [];
+      const team = await ctx.loaders.directReportsByManagerId.load(employee.managerId);
+      return team.filter((member) => member.id !== employee.id);
+    },
     skills: (employee, _args, ctx) => ctx.loaders.skillsByEmployeeId.load(employee.id),
     isViewer: (employee, _args, ctx) => employee.id === ctx.viewer.id,
   },
