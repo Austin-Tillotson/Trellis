@@ -50,3 +50,12 @@ export const EmployeeFilterOptionsQuery = graphql(`
     }
   }
 `);
+
+/** One employee's profile, or `null` when there's no active employee with that ID. */
+export const EmployeeProfileQuery = graphql(`
+  query EmployeeProfile($id: ID!) {
+    employee(id: $id) {
+      ...ProfileFields
+    }
+  }
+`);

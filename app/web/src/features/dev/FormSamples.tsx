@@ -79,6 +79,9 @@ export function FormSamples() {
           Engineering
         </Tag>
         <Tag tone="accent">Denver</Tag>
+        <Tag to="/dev/ui?skill=graphql" linkLabel="Show employees with GraphQL">
+          GraphQL
+        </Tag>
       </div>
     </>
   );

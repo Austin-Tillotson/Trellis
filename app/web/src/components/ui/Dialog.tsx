@@ -26,6 +26,8 @@ export type DialogProps = {
   children: ReactNode;
   /** Buttons along the bottom, e.g. Cancel and Save. */
   footer?: ReactNode;
+  /** Leaves out the body's padding, for content with its own, such as an employee profile. */
+  flush?: boolean;
   /** Replaces the centred placement (used by `Drawer`). */
   placementClassName?: string;
 };
@@ -45,6 +47,7 @@ export function Dialog({
   title,
   children,
   footer,
+  flush = false,
   placementClassName,
 }: DialogProps) {
   const dialogRef = useRef<HTMLDialogElement>(null);
@@ -159,7 +162,11 @@ export function Dialog({
               <Icon icon={X} />
             </button>
           </header>
-          <div className={styles['dialog__body']}>{children}</div>
+          <div
+            className={classNames(styles['dialog__body'], flush && styles['dialog__body--flush'])}
+          >
+            {children}
+          </div>
           {footer && <footer className={styles['dialog__footer']}>{footer}</footer>}
         </div>
       )}

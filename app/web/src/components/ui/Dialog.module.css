@@ -84,6 +84,11 @@
   overflow-y: auto;
 }
 
+.dialog__body--flush {
+  gap: 0;
+  padding: 0;
+}
+
 .dialog__footer {
   display: flex;
   flex: none;

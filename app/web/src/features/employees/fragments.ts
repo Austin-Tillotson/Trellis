@@ -20,3 +20,42 @@ export const EmployeeRowFields = graphql(`
     }
   }
 `);
+
+/** Enough to show someone with `PersonSummary`: avatar, name and job title. */
+export const PersonSummaryFields = graphql(`
+  fragment PersonSummaryFields on Employee {
+    id
+    displayName
+    initials
+    avatarColor
+    jobTitle
+  }
+`);
+
+/** Everything the profile panel shows. */
+export const ProfileFields = graphql(`
+  fragment ProfileFields on Employee {
+    id
+    displayName
+    initials
+    avatarColor
+    jobTitle
+    pronouns
+    email
+    phone
+    location
+    hireDate
+    bio
+    isViewer
+    skills {
+      id
+      name
+    }
+    manager {
+      ...PersonSummaryFields
+    }
+    directReports {
+      ...PersonSummaryFields
+    }
+  }
+`);

@@ -6,7 +6,7 @@
   display: flex;
   align-items: center;
   gap: var(--space-3);
-  height: 56px;
+  height: var(--topbar-height);
   padding: 0 28px;
   border-bottom: 1px solid var(--border);
   background: color-mix(in srgb, var(--bg) 85%, transparent);

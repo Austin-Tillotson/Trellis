@@ -44,3 +44,15 @@
   background: color-mix(in srgb, currentColor 15%, transparent);
   opacity: 1;
 }
+
+.tag--link {
+  text-decoration: none;
+  transition:
+    background-color var(--duration-fast) var(--ease),
+    color var(--duration-fast) var(--ease);
+}
+
+.tag--link:hover {
+  background: var(--accent-soft);
+  color: var(--accent-text);
+}

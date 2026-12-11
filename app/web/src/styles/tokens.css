@@ -60,6 +60,8 @@
   --text-md: 13px;
   --text-base: 14px;
   --text-lg: 16px;
+  /** A person's name at the top of their profile. */
+  --text-name: 18px;
   --text-xl: 20px;
   --text-2xl: 24px;
   --weight-regular: 400;
@@ -84,6 +86,12 @@
   /** Form fields in dialogs, a little taller for comfort. */
   --control-height-lg: 38px;
   --radius-control: 8px;
+
+  /* ---------- Layout ---------- */
+  /** The app shell's top bar. Sticky things below it start this far down. */
+  --topbar-height: 56px;
+  /** The employee profile beside the directory on wide screens. */
+  --profile-panel-width: 360px;
 
   /* ---------- Overlays ---------- */
   --dialog-width: 520px;

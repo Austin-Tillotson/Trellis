@@ -5,15 +5,19 @@ import {
   Calendar,
   ChevronDown,
   CircleExclamationPoint,
+  Clock,
   Code,
   House,
   Inbox,
   Leaf,
   LogOut,
-  type LucideIcon,
+  Mail,
+  MapPin,
   Megaphone,
   Menu,
   Network,
+  Pencil,
+  Phone,
   Plus,
   RefreshCw,
   Search,
@@ -21,11 +25,14 @@ import {
   Sprout,
   User,
   Users,
+  UserX,
   X,
+  type LucideIcon,
 } from 'lucide-react';
 import { DepartmentLabel } from '../../components/employee/DepartmentLabel';
 import { PersonSummary } from '../../components/employee/PersonSummary';
 import { Avatar } from '../../components/ui/Avatar';
+import { ButtonLink } from '../../components/ui/ButtonLink';
 import { Button } from '../../components/ui/Button';
 import { Card } from '../../components/ui/Card';
 import table from '../../components/ui/DataTable.module.css';
@@ -87,14 +94,19 @@ const ICONS_IN_USE: readonly LucideIcon[] = [
   Calendar,
   ChevronDown,
   CircleExclamationPoint,
+  Clock,
   Code,
   House,
   Inbox,
   Leaf,
   LogOut,
+  Mail,
+  MapPin,
   Megaphone,
   Menu,
   Network,
+  Pencil,
+  Phone,
   Plus,
   RefreshCw,
   Search,
@@ -102,6 +114,7 @@ const ICONS_IN_USE: readonly LucideIcon[] = [
   Sprout,
   User,
   Users,
+  UserX,
   X,
 ];
 
@@ -124,6 +137,9 @@ export function UiSandbox() {
             <Button size={size} disabled>
               Disabled
             </Button>
+            <ButtonLink href="mailto:nina.alvarez@trellis.dev" size={size} icon={Mail}>
+              ButtonLink
+            </ButtonLink>
           </div>
         ))}
       </Card>

@@ -1,0 +1,133 @@
+import { fireEvent, render, screen, within } from '@testing-library/react';
+import { MemoryRouter } from 'react-router';
+import { describe, expect, it, vi } from 'vitest';
+import type { ProfileFieldsFragment } from '../../gql/graphql';
+import { GRAPHQL_SKILL, JORDAN_ID, personSummary, profile } from '../../test/employees';
+import { ProfileDetails } from './ProfileDetails';
+
+type Options = {
+  onClose?: () => void;
+  onEdit?: () => void;
+  skillHref?: (skillId: string) => string;
+};
+
+function renderDetails(data: ProfileFieldsFragment, options: Options = {}) {
+  return render(
+    <MemoryRouter>
+      <ProfileDetails profile={data} personHref={(id) => `/employees/${id}?q=x`} {...options} />
+    </MemoryRouter>,
+  );
+}
+
+/** The titled section, by its heading. */
+function section(title: string | RegExp) {
+  return screen.getByRole('region', { name: title });
+}
+
+describe('ProfileDetails', () => {
+  it('shows the name as a heading, the title with pronouns, and the contact facts', () => {
+    renderDetails(profile());
+    expect(screen.getByRole('heading', { level: 2, name: 'Nina Alvarez' })).toBeInTheDocument();
+    expect(screen.getByText(/Senior Software Engineer/)).toHaveTextContent(
+      'Senior Software Engineer · she/her',
+    );
+    expect(screen.getByRole('link', { name: 'Email' })).toHaveAttribute(
+      'href',
+      'mailto:nina.alvarez@trellis.dev',
+    );
+
+    const facts = screen.getByText('nina.alvarez@trellis.dev').closest('dl') as HTMLElement;
+    expect(within(facts).getByText('Email')).toHaveClass('visually-hidden');
+    expect(within(facts).getByText('nina.alvarez@trellis.dev')).toBeInTheDocument();
+    expect(within(facts).getByRole('link', { name: '(555) 014-2231' })).toHaveAttribute(
+      'href',
+      'tel:5550142231',
+    );
+    expect(within(facts).getByText('Denver')).toBeInTheDocument();
+    expect(within(facts).getByText('Joined Mar 2021')).toBeInTheDocument();
+  });
+
+  it('leaves out pronouns and phone when not set, and says when there is no bio or skills', () => {
+    renderDetails(profile({ pronouns: null, phone: null, bio: null, skills: [] }));
+    expect(screen.getByText('Senior Software Engineer')).toHaveTextContent(
+      /^Senior Software Engineer$/,
+    );
+    expect(screen.queryByText('Phone')).not.toBeInTheDocument();
+    expect(within(section('About')).getByText('No bio yet.')).toBeInTheDocument();
+    expect(within(section('Skills')).getByText('No skills yet.')).toBeInTheDocument();
+  });
+
+  it('shows the bio and skills, as links when skillHref is given', () => {
+    const { unmount } = renderDetails(profile());
+    expect(
+      within(section('About')).getByText('Platform team. Ask me about caching.'),
+    ).toBeVisible();
+    expect(within(section('Skills')).queryByRole('link')).not.toBeInTheDocument();
+    expect(within(section('Skills')).getByText('GraphQL')).toBeInTheDocument();
+    unmount();
+
+    renderDetails(profile(), { skillHref: (id) => `/employees?skill=${id}` });
+    expect(
+      within(section('Skills')).getByRole('link', { name: 'Show employees with GraphQL' }),
+    ).toHaveAttribute('href', `/employees?skill=${GRAPHQL_SKILL.id}`);
+  });
+
+  it('links the manager, and leaves Reports to out for the CEO', () => {
+    const { unmount } = renderDetails(profile());
+    expect(
+      within(section('Reports to')).getByRole('link', { name: 'Jordan Reyes' }),
+    ).toHaveAttribute('href', `/employees/${JORDAN_ID}?q=x`);
+    unmount();
+
+    renderDetails(profile({ manager: null }));
+    expect(screen.queryByRole('region', { name: 'Reports to' })).not.toBeInTheDocument();
+  });
+
+  it('lists direct reports with a count, and leaves the section out when there are none', () => {
+    const reports = [
+      personSummary('r-1', 'Sam Chen', 'Software Engineer'),
+      personSummary('r-2', 'Leo Park', 'Software Engineer'),
+    ];
+    const { unmount } = renderDetails(profile({ directReports: reports }));
+    const list = section('Direct reports · 2');
+    expect(
+      within(list)
+        .getAllByRole('link')
+        .map((link) => link.textContent),
+    ).toEqual(['Sam Chen', 'Leo Park']);
+    expect(within(list).getByRole('link', { name: 'Leo Park' })).toHaveAttribute(
+      'href',
+      '/employees/r-2?q=x',
+    );
+    unmount();
+
+    renderDetails(profile());
+    expect(screen.queryByRole('region', { name: /Direct reports/ })).not.toBeInTheDocument();
+  });
+
+  it('shows Edit profile only on the viewer’s own profile, when it can be edited', () => {
+    const onEdit = vi.fn();
+    const { unmount } = renderDetails(profile({ isViewer: false }), { onEdit });
+    expect(screen.queryByRole('button', { name: 'Edit profile' })).not.toBeInTheDocument();
+    unmount();
+
+    const { unmount: unmountViewer } = renderDetails(profile({ isViewer: true }));
+    expect(screen.queryByRole('button', { name: 'Edit profile' })).not.toBeInTheDocument();
+    unmountViewer();
+
+    renderDetails(profile({ isViewer: true }), { onEdit });
+    fireEvent.click(screen.getByRole('button', { name: 'Edit profile' }));
+    expect(onEdit).toHaveBeenCalledOnce();
+  });
+
+  it('has a close button only when onClose is given', () => {
+    const onClose = vi.fn();
+    const { unmount } = renderDetails(profile());
+    expect(screen.queryByRole('button', { name: 'Close profile' })).not.toBeInTheDocument();
+    unmount();
+
+    renderDetails(profile(), { onClose });
+    fireEvent.click(screen.getByRole('button', { name: 'Close profile' }));
+    expect(onClose).toHaveBeenCalledOnce();
+  });
+});

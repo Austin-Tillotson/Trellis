@@ -1,8 +1,18 @@
-// Directory data for web tests: rows, filter options and query mocks shaped like the API's.
+// Directory data for web tests: rows, filter options, profiles and query mocks shaped like the
+// API's.
 import type { MockLink } from '@apollo/client/testing';
-import { EmployeeFilterOptionsQuery, EmployeesQuery } from '../features/employees/queries';
+import {
+  EmployeeFilterOptionsQuery,
+  EmployeeProfileQuery,
+  EmployeesQuery,
+} from '../features/employees/queries';
 import { PAGE_SIZE } from '../features/employees/useEmployeeDirectory';
-import type { EmployeeFilter, EmployeeRowFieldsFragment } from '../gql/graphql';
+import type {
+  EmployeeFilter,
+  EmployeeRowFieldsFragment,
+  PersonSummaryFieldsFragment,
+  ProfileFieldsFragment,
+} from '../gql/graphql';
 
 export const ENGINEERING = {
   __typename: 'Department',
@@ -112,5 +122,60 @@ export function employeesMock({
         },
       },
     },
+  };
+}
+
+export const NINA_ID = '16d4543a-df00-5119-9ae7-e87490f1b044';
+export const JORDAN_ID = '40da39aa-1d68-5ed9-87b0-2b50983c650a';
+
+/** Someone as a profile lists them: their manager or a report. */
+export function personSummary(
+  id: string,
+  displayName: string,
+  jobTitle: string,
+): PersonSummaryFieldsFragment {
+  const person = {
+    __typename: 'Employee',
+    id,
+    displayName,
+    initials: 'XX',
+    avatarColor: '#7c83ff',
+    jobTitle,
+  };
+  return person;
+}
+
+/** Nina Alvarez's profile, as the API returns it. Override any field. */
+export function profile(overrides: Partial<ProfileFieldsFragment> = {}): ProfileFieldsFragment {
+  // Built first and spread, since the generated type has no `__typename` (see FILTER_OPTIONS).
+  const base = {
+    __typename: 'Employee',
+    id: NINA_ID,
+    displayName: 'Nina Alvarez',
+    initials: 'NA',
+    avatarColor: '#f0abfc',
+    jobTitle: 'Senior Software Engineer',
+    pronouns: 'she/her',
+    email: 'nina.alvarez@trellis.dev',
+    phone: '(555) 014-2231',
+    location: 'Denver',
+    hireDate: '2021-03-15',
+    bio: 'Platform team. Ask me about caching.',
+    isViewer: false,
+    skills: [{ __typename: 'Skill', id: GRAPHQL_SKILL.id, name: 'GraphQL' }],
+    manager: personSummary(JORDAN_ID, 'Jordan Reyes', 'Engineering Manager'),
+    directReports: [],
+  };
+  return { ...base, ...overrides };
+}
+
+/** A mock answering the profile query for `id` with `employee` (`null`: not found). */
+export function profileMock(
+  id: string,
+  employee: ProfileFieldsFragment | null,
+): MockLink.MockedResponse {
+  return {
+    request: { query: EmployeeProfileQuery, variables: { id } },
+    result: { data: { employee } },
   };
 }
