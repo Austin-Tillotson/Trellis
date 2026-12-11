@@ -10,6 +10,29 @@ type Query {
   employeeFilterOptions: EmployeeFilterOptions!
 }
 
+type Mutation {
+  """
+  Updates the signed-in employee's own profile. There is no ID: it can only ever change your own.
+  Fields left out are unchanged; null (or blank text) clears them. Invalid input gives a
+  BAD_USER_INPUT error with extensions.fieldErrors: { [field]: message }.
+  """
+  updateMyProfile(input: UpdateMyProfileInput!): Employee!
+}
+
+"The \"about me\" fields an employee may edit. Name, title, department and manager are HR's."
+input UpdateMyProfileInput {
+  "Shown instead of the first name. Up to 40 characters."
+  preferredName: String
+  "Up to 30 characters."
+  pronouns: String
+  "Up to 30 characters: digits, spaces and + ( ) - . with at least 7 digits."
+  phone: String
+  "Up to 500 characters."
+  bio: String
+  "Replaces the whole list, in order. Up to 10, each up to 40 characters. Unknown names are added to the catalogue; repeats (ignoring case) are dropped."
+  skills: [String!]
+}
+
 """
 Narrows the directory. Filters combine with AND across kinds and OR within a kind: departmentIds
 [Engineering, Design] with locations [Denver] means (Engineering or Design) and Denver. A missing,
