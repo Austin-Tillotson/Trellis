@@ -15,6 +15,7 @@ const config: CodegenConfig = {
         mappers: {
           Department: '../db/schema#DepartmentRow',
           Employee: '../db/schema#EmployeeRow',
+          Skill: '../db/schema#SkillRow',
         },
       },
     },

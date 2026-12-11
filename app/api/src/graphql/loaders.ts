@@ -1,9 +1,29 @@
 // DataLoaders batch the lookups resolvers make during one request. Without them, listing 50
 // employees with their departments runs 50 department queries; with them it runs one.
 import DataLoader from 'dataloader';
-import { inArray } from 'drizzle-orm';
+import { and, asc, eq, inArray } from 'drizzle-orm';
 import type { Db } from '../db/client';
-import { departments, type DepartmentRow } from '../db/schema';
+import {
+  departments,
+  employeeSkills,
+  employees,
+  skills,
+  type DepartmentRow,
+  type EmployeeRow,
+  type SkillRow,
+} from '../db/schema';
+
+/** Groups rows into one list per key, in the order of `keys`; a key with no rows gets `[]`. */
+function groupBy<T>(keys: readonly string[], rows: readonly T[], keyOf: (row: T) => string): T[][] {
+  const groups = new Map<string, T[]>();
+  for (const row of rows) {
+    const key = keyOf(row);
+    const group = groups.get(key);
+    if (group) group.push(row);
+    else groups.set(key, [row]);
+  }
+  return keys.map((key) => groups.get(key) ?? []);
+}
 
 /**
  * Creates a fresh set of loaders. Make one set per request, so cached rows never leak between
@@ -21,6 +41,43 @@ export function createLoaders(db: Db) {
         .where(inArray(departments.id, [...ids]));
       const byId = new Map(rows.map((row) => [row.id, row]));
       return ids.map((id) => byId.get(id) ?? new Error(`Department ${id} not found`));
+    }),
+
+    /**
+     * Active employees by ID. A missing or deactivated ID gives `null`, not an error, so
+     * `employee(id)` and `manager` can return `null` cleanly. IDs must be valid UUIDs: callers
+     * taking user input check that first, or Postgres rejects the whole batch.
+     */
+    employeeById: new DataLoader<string, EmployeeRow | null>(async (ids) => {
+      const rows = await db
+        .select()
+        .from(employees)
+        .where(and(inArray(employees.id, [...ids]), eq(employees.isActive, true)));
+      const byId = new Map(rows.map((row) => [row.id, row]));
+      return ids.map((id) => byId.get(id) ?? null);
+    }),
+
+    /** Each manager's active direct reports, sorted by last name, first name, then ID. */
+    directReportsByManagerId: new DataLoader<string, EmployeeRow[]>(async (managerIds) => {
+      const rows = await db
+        .select()
+        .from(employees)
+        .where(and(inArray(employees.managerId, [...managerIds]), eq(employees.isActive, true)))
+        .orderBy(asc(employees.lastName), asc(employees.firstName), asc(employees.id));
+      return groupBy(managerIds, rows, (row) => row.managerId!);
+    }),
+
+    /** Each employee's skills, in the order the employee chose. */
+    skillsByEmployeeId: new DataLoader<string, SkillRow[]>(async (employeeIds) => {
+      const rows = await db
+        .select({ employeeId: employeeSkills.employeeId, skill: skills })
+        .from(employeeSkills)
+        .innerJoin(skills, eq(skills.id, employeeSkills.skillId))
+        .where(inArray(employeeSkills.employeeId, [...employeeIds]))
+        .orderBy(asc(employeeSkills.position));
+      return groupBy(employeeIds, rows, (row) => row.employeeId).map((group) =>
+        group.map((row) => row.skill),
+      );
     }),
   };
 }

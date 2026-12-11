@@ -2,6 +2,8 @@ type Query {
   health: Health!
   "The signed-in employee."
   me: Employee!
+  "One active employee, or null if there is no active employee with that ID."
+  employee(id: ID!): Employee
   "Temporary (Stage A): proves the web → API → database loop. Phase 2 replaces it with the directory query."
   employees(first: Int = 10): [Employee!]!
 }
@@ -46,4 +48,26 @@ type Employee {
   location: String!
   "Background colour for the initials avatar."
   avatarColor: String!
+  "The name they'd like to be called, if different from their first name."
+  preferredName: String
+  pronouns: String
+  phone: String
+  bio: String
+  "ISO date (YYYY-MM-DD) they joined."
+  hireDate: String!
+  "Null only for the CEO."
+  manager: Employee
+  "Active direct reports, sorted by name."
+  directReports: [Employee!]!
+  directReportCount: Int!
+  "In the order the employee chose."
+  skills: [Skill!]!
+  "True when this is the signed-in employee. The web app shows Edit only then."
+  isViewer: Boolean!
+}
+
+"A skill from the shared catalogue. Names are unique ignoring case."
+type Skill {
+  id: ID!
+  name: String!
 }

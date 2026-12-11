@@ -1,9 +1,13 @@
 import { asc, eq } from 'drizzle-orm';
 import { GraphQLError } from 'graphql';
+import { z } from 'zod';
 import { employees, type EmployeeRow } from '../../db/schema';
 import type { Resolvers } from '../../generated/resolvers-types';
 
 const MAX_PAGE_SIZE = 100;
+
+/** Any UUID-shaped ID. Checked before querying, so Postgres never sees (and rejects) a bad UUID. */
+const idSchema = z.guid();
 
 type NameParts = Pick<EmployeeRow, 'firstName' | 'lastName' | 'preferredName'>;
 
@@ -30,16 +34,22 @@ export function getInitials(e: NameParts): string {
 
 export const employeeResolvers = {
   Query: {
+    // An ID that isn't a UUID can't belong to anyone: null, like any unknown ID.
+    employee: (_parent, { id }, ctx) =>
+      idSchema.safeParse(id).success ? ctx.loaders.employeeById.load(id) : null,
+
     // Temporary Stage A query; Phase 2 replaces it with the paginated directory query.
     // Read ctx.db only after validating, so bad input never opens a connection.
-    employees: (_parent, { first }, ctx) => {
+    employees: async (_parent, { first }, ctx) => {
       const limit = first ?? 10;
       if (limit < 1 || limit > MAX_PAGE_SIZE) {
         throw new GraphQLError(`"first" must be between 1 and ${MAX_PAGE_SIZE}.`, {
           extensions: { code: 'BAD_USER_INPUT' },
         });
       }
-      return ctx.db
+      // Awaited here: a Drizzle query is a lazy "thenable" that runs again each time something
+      // calls .then() on it, and returning it unawaited made this query run twice.
+      return await ctx.db
         .select()
         .from(employees)
         .where(eq(employees.isActive, true))
@@ -54,5 +64,15 @@ export const employeeResolvers = {
     initials: (employee) => getInitials(employee),
     // Batched: one query for all the departments a request needs.
     department: (employee, _args, ctx) => ctx.loaders.departmentById.load(employee.departmentId),
+    // The relationships below are batched the same way, so a list of employees costs one query
+    // per relationship, not one per employee.
+    manager: (employee, _args, ctx) =>
+      employee.managerId ? ctx.loaders.employeeById.load(employee.managerId) : null,
+    directReports: (employee, _args, ctx) => ctx.loaders.directReportsByManagerId.load(employee.id),
+    // Same batch and cache as directReports: asking for both costs one query.
+    directReportCount: async (employee, _args, ctx) =>
+      (await ctx.loaders.directReportsByManagerId.load(employee.id)).length,
+    skills: (employee, _args, ctx) => ctx.loaders.skillsByEmployeeId.load(employee.id),
+    isViewer: (employee, _args, ctx) => employee.id === ctx.viewer.id,
   },
 } satisfies Resolvers;

@@ -26,7 +26,7 @@ export function unauthenticated(): GraphQLError {
 /**
  * Builds the context for one GraphQL request: finds the signed-in employee from the token's
  * `username` (matching `auth_username`, active employees only) and creates the request's
- * DataLoaders.
+ * DataLoaders, with the viewer already in `employeeById`.
  *
  * @param claims - The verified token claims, or `null` if the request had no valid token.
  * @param db - The database. The shared one by default (opened only once there are claims to look
@@ -43,5 +43,9 @@ export async function buildContext(claims: Claims | null, db?: Db): Promise<Grap
     .from(employees)
     .where(and(eq(employees.authUsername, claims.username), eq(employees.isActive, true)));
   if (!viewer) throw unauthenticated();
-  return { db, viewer, loaders: createLoaders(db) };
+  const loaders = createLoaders(db);
+  // Already loaded, so a request that reaches the viewer through a relationship (a report's
+  // manager, say) doesn't fetch the row again.
+  loaders.employeeById.prime(viewer.id, viewer);
+  return { db, viewer, loaders };
 }
