@@ -93,6 +93,7 @@ export function Dialog({
    * Escape asks once.
    */
   function handleCancel(event: SyntheticEvent<HTMLDialogElement>) {
+    if (isFromNestedDialog(event)) return;
     if (event.cancelable) event.preventDefault();
     else askedForUncancelableRef.current = true;
     onClose();
@@ -116,8 +117,8 @@ export function Dialog({
    * If `handleCancel` already asked about the Escape behind this close, the parent isn't asked
    * again; the dialog is still shown again if the parent kept it open.
    */
-  function handleClose() {
-    if (!openRef.current) return;
+  function handleClose(event: SyntheticEvent<HTMLDialogElement>) {
+    if (isFromNestedDialog(event) || !openRef.current) return;
     if (askedForUncancelableRef.current) askedForUncancelableRef.current = false;
     else onClose();
     setTimeout(() => {
@@ -172,4 +173,14 @@ export function Dialog({
       )}
     </dialog>
   );
+}
+
+/**
+ * Whether a `cancel` or `close` event came from another dialog opened inside this one (say, Edit
+ * profile over the profile drawer). The browser doesn't bubble these events, but React passes
+ * them up through the components, so without this check closing the inner dialog would close
+ * this one too.
+ */
+function isFromNestedDialog(event: SyntheticEvent<HTMLDialogElement>): boolean {
+  return event.target !== event.currentTarget;
 }

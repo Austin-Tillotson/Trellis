@@ -155,6 +155,7 @@ export function profile(overrides: Partial<ProfileFieldsFragment> = {}): Profile
     initials: 'NA',
     avatarColor: '#f0abfc',
     jobTitle: 'Senior Software Engineer',
+    preferredName: null,
     pronouns: 'she/her',
     email: 'nina.alvarez@trellis.dev',
     phone: '(555) 014-2231',

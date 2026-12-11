@@ -171,6 +171,24 @@ describe('Dialog', () => {
     expect(dialog.open).toBe(true);
     expect(screen.getByRole('textbox', { name: 'Bio' })).toHaveValue('Half-typed bio');
   });
+  it('ignores Escape and closes from a dialog opened inside it', () => {
+    const onCloseOuter = vi.fn();
+    const onCloseInner = vi.fn();
+    render(
+      <Dialog open onClose={onCloseOuter} title="Employee profile">
+        <Dialog open onClose={onCloseInner} title="Edit profile">
+          Body
+        </Dialog>
+      </Dialog>,
+    );
+    const inner = screen.getByRole<HTMLDialogElement>('dialog', { name: 'Edit profile' });
+
+    inner.dispatchEvent(new Event('cancel', { cancelable: true }));
+    act(() => inner.close());
+
+    expect(onCloseInner).toHaveBeenCalledTimes(2);
+    expect(onCloseOuter).not.toHaveBeenCalled();
+  });
 });
 
 describe('Drawer', () => {

@@ -40,6 +40,7 @@ export const ProfileFields = graphql(`
     initials
     avatarColor
     jobTitle
+    preferredName
     pronouns
     email
     phone

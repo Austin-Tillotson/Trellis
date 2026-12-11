@@ -50,6 +50,8 @@
   --warning-soft: color-mix(in srgb, var(--warning) 12%, transparent);
   --danger: #f87171;
   --danger-soft: color-mix(in srgb, var(--danger) 12%, transparent);
+  /** The edge of an error banner, on --danger-soft. */
+  --danger-border: color-mix(in srgb, var(--danger) 40%, transparent);
   /** Body text of an error message, on --danger-soft. */
   --danger-text: #fca5a5;
 

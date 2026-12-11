@@ -59,3 +59,16 @@ export const EmployeeProfileQuery = graphql(`
     }
   }
 `);
+
+/**
+ * Saves the viewer's own profile. Returns everything the app shows about them, so Apollo updates
+ * the panel, their table row, the sidebar and the greeting from its cache (`Employee:<id>`).
+ */
+export const UpdateMyProfileMutation = graphql(`
+  mutation UpdateMyProfile($input: UpdateMyProfileInput!) {
+    updateMyProfile(input: $input) {
+      ...ProfileFields
+      preferredFirstName
+    }
+  }
+`);

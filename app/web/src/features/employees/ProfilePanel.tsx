@@ -1,11 +1,12 @@
 import { skipToken, useQuery } from '@apollo/client/react';
 import { UserX } from 'lucide-react';
-import { useEffect, useEffectEvent, useId, useRef, type ReactNode } from 'react';
+import { useEffect, useEffectEvent, useId, useRef, useState, type ReactNode } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router';
 import { Drawer } from '../../components/ui/Drawer';
 import { EmptyState } from '../../components/ui/EmptyState';
 import { ErrorState } from '../../components/ui/ErrorState';
 import { useMediaQuery } from '../../lib/useMediaQuery';
+import { EditProfileDialog } from './EditProfileDialog';
 import { ProfileDetails } from './ProfileDetails';
 import styles from './ProfilePanel.module.css';
 import { ProfileSkeleton } from './ProfileSkeleton';
@@ -41,6 +42,9 @@ export function ProfilePanel({ employeeId }: ProfilePanelProps) {
     employeeId ? { variables: { id: employeeId } } : skipToken,
   );
   const profile = data?.employee;
+  const [editing, setEditing] = useState(false);
+  /** Read out once after a save ("Profile saved"); cleared when the person shown changes. */
+  const [status, setStatus] = useState('');
 
   // What had focus when the panel opened (usually the row's link), to return to on close. Kept
   // while the panel switches between people. (On narrow screens the drawer does this itself.)
@@ -60,6 +64,11 @@ export function ProfilePanel({ employeeId }: ProfilePanelProps) {
   useEffect(() => {
     if (shownId) focusHeading();
   }, [shownId]);
+  const [statusFor, setStatusFor] = useState(shownId);
+  if (statusFor !== shownId) {
+    setStatusFor(shownId);
+    setStatus('');
+  }
 
   const close = () => {
     const opener = openerRef.current;
@@ -102,12 +111,33 @@ export function ProfilePanel({ employeeId }: ProfilePanelProps) {
           personHref={directoryLink}
           skillHref={skillLink}
           onClose={narrow ? undefined : close}
+          onEdit={() => {
+            setStatus('');
+            setEditing(true);
+          }}
           headingId={headingId}
           headingRef={headingRef}
         />
       );
     }
   }
+
+  content = (
+    <>
+      {content}
+      <p role="status" className="visually-hidden">
+        {status}
+      </p>
+      {profile?.isViewer && (
+        <EditProfileDialog
+          open={editing}
+          profile={profile}
+          onClose={() => setEditing(false)}
+          onSaved={() => setStatus('Profile saved')}
+        />
+      )}
+    </>
+  );
 
   if (narrow) {
     // Always rendered on narrow screens, so closing runs the dialog's close (focus goes back).

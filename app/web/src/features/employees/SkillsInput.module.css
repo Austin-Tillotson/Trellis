@@ -1,0 +1,89 @@
+/* Skills-input block: label, then a box that looks like a text field holding the skill tags and
+   the text box, then hint, error and counter (as TextField lays them out). */
+.skills-input {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.skills-input__label {
+  color: var(--text-2);
+  font-size: var(--text-sm);
+  font-weight: var(--weight-semibold);
+}
+
+.skills-input__box {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  min-height: var(--control-height-lg);
+  padding: 5px 10px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-control);
+  background: var(--surface);
+  cursor: text;
+  transition: border-color var(--duration-fast) var(--ease);
+}
+
+.skills-input__box:hover {
+  border-color: var(--border-hover);
+}
+
+/* The ring goes round the whole box, as if it were the field. */
+.skills-input__box:has(.skills-input__control:focus-visible) {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+.skills-input__box[data-invalid] {
+  border-color: var(--danger);
+}
+
+.skills-input__tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.skills-input__control {
+  flex: 1;
+  min-width: 120px;
+  height: var(--control-height-sm);
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--text);
+  font-size: var(--text-md);
+}
+
+.skills-input__control:focus-visible {
+  outline: none;
+}
+
+.skills-input__footer {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--space-3);
+  font-size: var(--text-sm);
+}
+
+.skills-input__hint {
+  margin: 0;
+  color: var(--text-3);
+}
+
+.skills-input__error {
+  margin: 0;
+  color: var(--danger-text);
+}
+
+.skills-input__counter {
+  flex: none;
+  color: var(--text-3);
+  font-variant-numeric: tabular-nums;
+}
