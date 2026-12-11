@@ -2,8 +2,89 @@ type Query {
   health: Health!
   "The signed-in employee."
   me: Employee!
-  "Temporary (Stage A): proves the web → API → database loop. Phase 2 replaces it with the directory query."
-  employees(first: Int = 10): [Employee!]!
+  "One active employee, or null if there is no active employee with that ID."
+  employee(id: ID!): Employee
+  "Active employees, sorted by last name, first name, then ID. Replaces the Stage A query of the same name."
+  employees(first: Int = 25, after: String, filter: EmployeeFilter): EmployeeConnection!
+  "Choices for the directory filters, with how many active employees match each."
+  employeeFilterOptions: EmployeeFilterOptions!
+}
+
+type Mutation {
+  """
+  Updates the signed-in employee's own profile. There is no ID: it can only ever change your own.
+  Fields left out are unchanged; null (or blank text) clears them. Invalid input gives a
+  BAD_USER_INPUT error with extensions.fieldErrors: { [field]: message }.
+  """
+  updateMyProfile(input: UpdateMyProfileInput!): Employee!
+}
+
+"The \"about me\" fields an employee may edit. Name, title, department and manager are HR's."
+input UpdateMyProfileInput {
+  "Shown instead of the first name. Up to 40 characters."
+  preferredName: String
+  "Up to 30 characters."
+  pronouns: String
+  "Up to 30 characters: digits, spaces and + ( ) - . with at least 7 digits."
+  phone: String
+  "Up to 500 characters."
+  bio: String
+  "Replaces the whole list, in order. Up to 10, each up to 40 characters. Unknown names are added to the catalogue; repeats (ignoring case) are dropped."
+  skills: [String!]
+}
+
+"""
+Narrows the directory. Filters combine with AND across kinds and OR within a kind: departmentIds
+[Engineering, Design] with locations [Denver] means (Engineering or Design) and Denver. A missing,
+null or empty list doesn't filter.
+"""
+input EmployeeFilter {
+  "Matches name, preferred name, job title or a skill name. Case-insensitive, 2 to 100 characters; shorter is ignored."
+  search: String
+  departmentIds: [ID!]
+  locations: [String!]
+  skillIds: [ID!]
+}
+
+"One page of employees (a Relay-style connection)."
+type EmployeeConnection {
+  edges: [EmployeeEdge!]!
+  pageInfo: PageInfo!
+  "Matches for the whole filter, not just this page. Costs an extra query, so ask only when needed."
+  totalCount: Int!
+}
+
+type EmployeeEdge {
+  "Opaque. Pass it as `after` to get the employees that follow this one."
+  cursor: String!
+  node: Employee!
+}
+
+type PageInfo {
+  hasNextPage: Boolean!
+  "The last edge's cursor, or null for an empty page."
+  endCursor: String
+}
+
+type EmployeeFilterOptions {
+  departments: [DepartmentOption!]!
+  locations: [LocationOption!]!
+  skills: [SkillOption!]!
+}
+
+type DepartmentOption {
+  department: Department!
+  count: Int!
+}
+
+type LocationOption {
+  name: String!
+  count: Int!
+}
+
+type SkillOption {
+  skill: Skill!
+  count: Int!
 }
 
 type Health {
@@ -25,6 +106,8 @@ enum Role {
 type Department {
   id: ID!
   name: String!
+  "Stable, URL-safe name, e.g. \"people-ops\". Used in links such as /employees?department=people-ops."
+  slug: String!
   "Token name or hex colour, used for department dots and bars."
   color: String!
 }
@@ -46,4 +129,28 @@ type Employee {
   location: String!
   "Background colour for the initials avatar."
   avatarColor: String!
+  "The name they'd like to be called, if different from their first name."
+  preferredName: String
+  pronouns: String
+  phone: String
+  bio: String
+  "ISO date (YYYY-MM-DD) they joined."
+  hireDate: String!
+  "Null only for the CEO."
+  manager: Employee
+  "Active direct reports, sorted by name."
+  directReports: [Employee!]!
+  directReportCount: Int!
+  "Others with the same manager: active, sorted by name, without this employee. Empty for the CEO."
+  peers: [Employee!]!
+  "In the order the employee chose."
+  skills: [Skill!]!
+  "True when this is the signed-in employee. The web app shows Edit only then."
+  isViewer: Boolean!
+}
+
+"A skill from the shared catalogue. Names are unique ignoring case."
+type Skill {
+  id: ID!
+  name: String!
 }

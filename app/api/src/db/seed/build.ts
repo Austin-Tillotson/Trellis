@@ -1,12 +1,15 @@
 // Turns the hand-written seed data into database rows. Pure functions, no database access,
 // so the data can be checked by fast unit tests.
 import { createHash } from 'node:crypto';
-import type { departments, employees } from '../schema';
+import { MAX_SKILLS_PER_EMPLOYEE, skillNameError } from '../../employees/skill-rules';
+import type { departments, employeeSkills, employees, skills } from '../schema';
 import type { SeedDepartment } from './data/departments';
 import type { SeedEmployee } from './data/employees';
 
 type DepartmentInsert = typeof departments.$inferInsert;
 type EmployeeInsert = typeof employees.$inferInsert;
+type SkillInsert = typeof skills.$inferInsert;
+type EmployeeSkillInsert = typeof employeeSkills.$inferInsert;
 
 /**
  * Derives a stable UUID from a name, in the UUID v5 format (SHA-1 based).
@@ -114,8 +117,62 @@ export function buildEmployeeRows(list: readonly SeedEmployee[]): EmployeeInsert
     managerId: employee.manager === null ? null : seedId('employee', employee.manager),
     location: employee.location,
     phone: employee.phone ?? `(555) 014-${String(1000 + index * 37).padStart(4, '0')}`,
-    bio: employee.bio ?? null,
+    bio: employee.bio,
     avatarColor: employee.avatarColor,
     hireDate: employee.hireDate,
   }));
+}
+
+/**
+ * Skill rows with stable IDs, keyed by name.
+ *
+ * @throws Error on a name that breaks the skill rules ({@link skillNameError}: blank, padded or too
+ *   long), or two names that differ only in case. The database rejects most of these too; this
+ *   says which name, before any SQL runs.
+ */
+export function buildSkillRows(names: readonly string[]): SkillInsert[] {
+  const seen = new Set<string>();
+  return names.map((name) => {
+    const error = skillNameError(name);
+    if (error) throw new Error(`Invalid skill name "${name}": ${error}`);
+    const lower = name.toLowerCase();
+    if (seen.has(lower)) throw new Error(`Duplicate skill "${name}"`);
+    seen.add(lower);
+    return { id: seedId('skill', name), name };
+  });
+}
+
+/**
+ * One `employee_skills` row per skill each employee lists, with `position` from the list order.
+ *
+ * @param list - The employees, each with their skills by name.
+ * @param catalogue - Every skill name that exists (the names given to {@link buildSkillRows}).
+ * @throws Error if an employee lists a skill that isn't in the catalogue, lists the same skill twice
+ *   (ignoring case), or has more than {@link MAX_SKILLS_PER_EMPLOYEE} skills.
+ */
+export function buildEmployeeSkillRows(
+  list: readonly { key: string; skills: readonly string[] }[],
+  catalogue: readonly string[],
+): EmployeeSkillInsert[] {
+  const known = new Set(catalogue);
+  return list.flatMap((employee) => {
+    if (employee.skills.length > MAX_SKILLS_PER_EMPLOYEE) {
+      throw new Error(
+        `"${employee.key}" has ${employee.skills.length} skills; the limit is ${MAX_SKILLS_PER_EMPLOYEE}`,
+      );
+    }
+    const seen = new Set<string>();
+    return employee.skills.map((name, position) => {
+      if (!known.has(name)) throw new Error(`"${employee.key}" has unknown skill "${name}"`);
+      if (seen.has(name.toLowerCase())) {
+        throw new Error(`"${employee.key}" lists skill "${name}" twice`);
+      }
+      seen.add(name.toLowerCase());
+      return {
+        employeeId: seedId('employee', employee.key),
+        skillId: seedId('skill', name),
+        position,
+      };
+    });
+  });
 }

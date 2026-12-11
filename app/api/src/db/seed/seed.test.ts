@@ -11,10 +11,16 @@ const skipDemoUsers = () => Promise.resolve(null);
 
 /** A snapshot of the seeded data that should be identical after every run. */
 async function snapshot() {
-  const result = await getDb().execute<{ id: string; email: string; manager_id: string | null }>(
+  const people = await getDb().execute<{ id: string; email: string; manager_id: string | null }>(
     sql`select id, email, manager_id from employees order by id`,
   );
-  return result.rows;
+  const skills = await getDb().execute<{ id: string; name: string }>(
+    sql`select id, name from skills order by id`,
+  );
+  const links = await getDb().execute<{ employee_id: string; skill_id: string; position: number }>(
+    sql`select employee_id, skill_id, position from employee_skills order by employee_id, position`,
+  );
+  return { people: people.rows, skills: skills.rows, links: links.rows };
 }
 
 describe.runIf(config.DATABASE_URL)('seed (integration)', () => {
@@ -49,10 +55,38 @@ describe.runIf(config.DATABASE_URL)('seed (integration)', () => {
     ]);
   });
 
+  it('gives everyone a bio and 2 to 6 skills', async () => {
+    const result = await getDb().execute<{ key: string; bio: string | null; skills: number }>(sql`
+      select e.email as key, e.bio, count(es.skill_id)::int as skills
+      from employees e left join employee_skills es on es.employee_id = e.id
+      group by e.id`);
+    expect(result.rows).toHaveLength(50);
+    for (const row of result.rows) {
+      expect(row.bio, row.key).toBeTruthy();
+      expect(row.skills, row.key).toBeGreaterThanOrEqual(2);
+      expect(row.skills, row.key).toBeLessThanOrEqual(6);
+    }
+  });
+
+  it("stores each person's skills in their chosen order", async () => {
+    const result = await getDb().execute<{ name: string }>(sql`
+      select s.name from employee_skills es
+      join skills s on s.id = es.skill_id
+      join employees e on e.id = es.employee_id
+      where e.email = 'nina.alvarez@trellis.dev'
+      order by es.position`);
+    expect(result.rows.map((r) => r.name)).toEqual([
+      'TypeScript',
+      'GraphQL',
+      'Postgres',
+      'AWS CDK',
+    ]);
+  });
+
   it('gives the same result when run twice', async () => {
     const before = await snapshot();
     const summary = await seed(getDb(), skipDemoUsers);
-    expect(summary).toEqual({ departments: 7, employees: 50, demoUsers: 'skipped' });
+    expect(summary).toEqual({ departments: 7, employees: 50, skills: 40, demoUsers: 'skipped' });
     expect(await snapshot()).toEqual(before);
   });
 });

@@ -10,7 +10,8 @@ import { formatSeedSummary, seed, type SeedSummary } from '../db/seed';
  * Opens its own pool on the pooled URL and closes it afterwards, so a warm instance never keeps
  * an idle connection open.
  *
- * @returns How many departments and employees were loaded, and whether the demo users synced.
+ * @returns How many departments, employees and skills were loaded, and whether the demo users
+ *   synced.
  */
 export async function handler(): Promise<SeedSummary> {
   const { db, pool } = createDb(await resolveDatabaseUrl('pooled'));

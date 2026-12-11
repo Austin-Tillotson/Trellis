@@ -4,6 +4,7 @@ import type { Resolvers } from '../../generated/resolvers-types';
 import { employeeResolvers } from './employee';
 import { healthResolvers } from './health';
 import { meResolvers } from './me';
+import { profileResolvers } from './profile';
 
 export const resolvers: Resolvers = {
   Query: {
@@ -11,5 +12,9 @@ export const resolvers: Resolvers = {
     ...employeeResolvers.Query,
     ...meResolvers.Query,
   },
+  Mutation: {
+    ...profileResolvers.Mutation,
+  },
+  EmployeeConnection: employeeResolvers.EmployeeConnection,
   Employee: employeeResolvers.Employee,
 };

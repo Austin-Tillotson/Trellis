@@ -8,6 +8,20 @@
       "when": 1796393286980,
       "tag": "0000_init",
       "breakpoints": true
+    },
+    {
+      "idx": 1,
+      "version": "7",
+      "when": 1796954045016,
+      "tag": "0001_employee_skills",
+      "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1796954457564,
+      "tag": "0002_skill_checks",
+      "breakpoints": true
     }
   ]
 }

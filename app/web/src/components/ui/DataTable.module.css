@@ -1,0 +1,59 @@
+/* Data-table block: shared styles for the app's tables. A stylesheet, not a component, because
+   tables differ too much for one component to fit them all. Use it on a real <table>:
+
+     <table className={table['data-table']}>
+       <thead><tr><th className={table['data-table__head']}>Name</th>...</tr></thead>
+       <tbody><tr className={table['data-table__row']}><td className={table['data-table__cell']}>...
+
+   Modifiers: data-table__row--selected (the open item), data-table__cell--muted (secondary text),
+   data-table__cell--hide-md (a column dropped below 1100px, where side panels become drawers). */
+.data-table {
+  width: 100%;
+  border-collapse: collapse;
+}
+
+.data-table__head {
+  padding: 10px var(--space-4);
+  border-bottom: 1px solid var(--border);
+  color: var(--text-3);
+  font-size: var(--text-xs);
+  font-weight: var(--weight-semibold);
+  letter-spacing: 0.05em;
+  text-align: left;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+
+.data-table__cell {
+  padding: 11px var(--space-4);
+  border-bottom: 1px solid var(--border);
+  vertical-align: middle;
+}
+
+.data-table__row:last-child .data-table__cell {
+  border-bottom: 0;
+}
+
+.data-table__row:hover .data-table__cell {
+  background: color-mix(in srgb, var(--text) 2%, transparent);
+}
+
+.data-table__row--selected .data-table__cell,
+.data-table__row--selected:hover .data-table__cell {
+  background: var(--accent-soft);
+}
+
+/* An accent bar down the left edge of the selected row. */
+.data-table__row--selected .data-table__cell:first-child {
+  box-shadow: inset 2px 0 0 var(--accent);
+}
+
+.data-table__cell--muted {
+  color: var(--text-2);
+}
+
+@media (max-width: 1100px) {
+  .data-table__cell--hide-md {
+    display: none;
+  }
+}

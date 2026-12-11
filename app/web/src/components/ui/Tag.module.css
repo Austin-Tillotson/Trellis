@@ -1,0 +1,58 @@
+/* Tag block: a skill chip (neutral) or an active-filter chip (accent), optionally removable. */
+.tag {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  padding: 3px 9px;
+  border-radius: var(--radius-sm);
+  font-size: var(--text-sm);
+  line-height: var(--leading);
+  white-space: nowrap;
+}
+
+.tag--neutral {
+  background: var(--surface-3);
+  color: var(--text-2);
+}
+
+.tag--accent {
+  border-radius: var(--radius-full);
+  background: var(--accent-soft);
+  color: var(--accent-text);
+  font-weight: var(--weight-semibold);
+}
+
+.tag--removable {
+  padding-right: 3px;
+}
+
+.tag__remove {
+  display: grid;
+  place-items: center;
+  width: 18px;
+  height: 18px;
+  padding: 0;
+  border: 0;
+  border-radius: var(--radius-full);
+  background: transparent;
+  color: inherit;
+  cursor: pointer;
+  opacity: 0.75;
+}
+
+.tag__remove:hover {
+  background: color-mix(in srgb, currentColor 15%, transparent);
+  opacity: 1;
+}
+
+.tag--link {
+  text-decoration: none;
+  transition:
+    background-color var(--duration-fast) var(--ease),
+    color var(--duration-fast) var(--ease);
+}
+
+.tag--link:hover {
+  background: var(--accent-soft);
+  color: var(--accent-text);
+}

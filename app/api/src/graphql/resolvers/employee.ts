@@ -1,9 +1,12 @@
-import { asc, eq } from 'drizzle-orm';
-import { GraphQLError } from 'graphql';
-import { employees, type EmployeeRow } from '../../db/schema';
+import { z } from 'zod';
+import type { EmployeeRow } from '../../db/schema';
+import { countEmployees, directoryArgsSchema, findEmployees } from '../../employees/directory';
+import { getFilterOptions } from '../../employees/filter-options';
 import type { Resolvers } from '../../generated/resolvers-types';
+import { parseInput } from '../errors';
 
-const MAX_PAGE_SIZE = 100;
+/** Any UUID-shaped ID. Checked before querying, so Postgres never sees (and rejects) a bad UUID. */
+const idSchema = z.guid();
 
 type NameParts = Pick<EmployeeRow, 'firstName' | 'lastName' | 'preferredName'>;
 
@@ -30,22 +33,21 @@ export function getInitials(e: NameParts): string {
 
 export const employeeResolvers = {
   Query: {
-    // Temporary Stage A query; Phase 2 replaces it with the paginated directory query.
-    // Read ctx.db only after validating, so bad input never opens a connection.
-    employees: (_parent, { first }, ctx) => {
-      const limit = first ?? 10;
-      if (limit < 1 || limit > MAX_PAGE_SIZE) {
-        throw new GraphQLError(`"first" must be between 1 and ${MAX_PAGE_SIZE}.`, {
-          extensions: { code: 'BAD_USER_INPUT' },
-        });
-      }
-      return ctx.db
-        .select()
-        .from(employees)
-        .where(eq(employees.isActive, true))
-        .orderBy(asc(employees.lastName), asc(employees.firstName))
-        .limit(limit);
+    // An ID that isn't a UUID can't belong to anyone: null, like any unknown ID.
+    employee: (_parent, { id }, ctx) =>
+      idSchema.safeParse(id).success ? ctx.loaders.employeeById.load(id) : null,
+
+    // Validated before ctx.db is read, so bad input never opens a connection.
+    employees: (_parent, args, ctx) => {
+      const { first, after, filter } = parseInput(directoryArgsSchema, args);
+      return findEmployees(ctx.db, filter, { first, after });
     },
+    employeeFilterOptions: (_parent, _args, ctx) => getFilterOptions(ctx.db),
+  },
+
+  EmployeeConnection: {
+    // Only when asked for: a client that just pages doesn't pay for the count query.
+    totalCount: (page, _args, ctx) => countEmployees(ctx.db, page.filter),
   },
 
   Employee: {
@@ -54,5 +56,22 @@ export const employeeResolvers = {
     initials: (employee) => getInitials(employee),
     // Batched: one query for all the departments a request needs.
     department: (employee, _args, ctx) => ctx.loaders.departmentById.load(employee.departmentId),
+    // The relationships below are batched the same way, so a list of employees costs one query
+    // per relationship, not one per employee.
+    manager: (employee, _args, ctx) =>
+      employee.managerId ? ctx.loaders.employeeById.load(employee.managerId) : null,
+    directReports: (employee, _args, ctx) => ctx.loaders.directReportsByManagerId.load(employee.id),
+    // Same batch and cache as directReports: asking for both costs one query.
+    directReportCount: async (employee, _args, ctx) =>
+      (await ctx.loaders.directReportsByManagerId.load(employee.id)).length,
+    // Their manager's reports, from the same loader: in one request, a manager's reports and
+    // one of them's peers share a single query.
+    peers: async (employee, _args, ctx) => {
+      if (!employee.managerId) return [];
+      const team = await ctx.loaders.directReportsByManagerId.load(employee.managerId);
+      return team.filter((member) => member.id !== employee.id);
+    },
+    skills: (employee, _args, ctx) => ctx.loaders.skillsByEmployeeId.load(employee.id),
+    isViewer: (employee, _args, ctx) => employee.id === ctx.viewer.id,
   },
 } satisfies Resolvers;

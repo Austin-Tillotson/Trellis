@@ -181,7 +181,7 @@ $token = (Invoke-RestMethod -Method Post http://localhost:4000/api/auth/demo -Co
 Invoke-RestMethod -Method Post http://localhost:4000/api/graphql -ContentType 'application/json' -Headers @{ Authorization = "Bearer $token" } -Body '{"query":"{ me { displayName role } }"}' | ConvertTo-Json -Depth 5
 ```
 
-In Apollo Sandbox, add the same `Authorization: Bearer <token>` header under **Connection settings → Headers** (print it with `$token`). Then try `{ me { displayName role } }` or `{ employees(first: 5) { displayName department { name } } }`.
+In Apollo Sandbox, add the same `Authorization: Bearer <token>` header under **Connection settings → Headers** (print it with `$token`). Then try `{ me { displayName role } }` or `{ employees(first: 5) { totalCount edges { node { displayName department { name } } } } }`.
 
 **How sign-in is checked.** In AWS, API Gateway's JWT authorizer verifies the token before the GraphQL Lambda runs, so a bad request never wakes the database. Locally, the Express server verifies it itself (`auth/verify-token.ts`): with the development key in `AUTH_MODE=local`, or against the Cognito user pool in `AUTH_MODE=cognito`. Either way, the API then looks up the employee whose `auth_username` matches the token's `username`, and that employee's database `role` is what the role guards (`auth/guards.ts`) check. A valid token for someone who isn't an active employee also gets a `401`. The web app signs out on any `401`, so an expired session goes back to the login page.
 

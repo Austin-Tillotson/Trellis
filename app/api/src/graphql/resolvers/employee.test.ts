@@ -35,7 +35,10 @@ describe('employees query', () => {
     const noDb = new NoDb();
 
     const response = await server.executeOperation(
-      { query: 'query ($first: Int) { employees(first: $first) { id } }', variables: { first } },
+      {
+        query: 'query ($first: Int) { employees(first: $first) { totalCount } }',
+        variables: { first },
+      },
       { contextValue: noDb as unknown as GraphQLContext },
     );
 

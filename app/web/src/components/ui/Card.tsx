@@ -25,14 +25,15 @@ export function Card({ title, actions, flush = false, children, className }: Car
       aria-labelledby={title ? titleId : undefined}
     >
       {(title || actions) && (
-        <header className={styles['card__header']}>
+        // A <div>: a <header> adds nothing here, and some tools count it as a page banner.
+        <div className={styles['card__header']}>
           {title && (
             <h2 id={titleId} className={styles['card__title']}>
               {title}
             </h2>
           )}
           {actions && <div className={styles['card__actions']}>{actions}</div>}
-        </header>
+        </div>
       )}
       <div className={classNames(styles['card__body'], flush && styles['card__body--flush'])}>
         {children}

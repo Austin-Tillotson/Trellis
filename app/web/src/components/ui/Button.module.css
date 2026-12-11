@@ -1,16 +1,18 @@
-/* Button block. Variants: primary, secondary (default look), ghost, danger. Sizes: md, sm. */
+/* Button block. Variants: primary, secondary (default look), ghost, danger. Sizes: md, sm.
+   Also used by ButtonLink, so it works on <a> as well as <button>. */
 .button {
   display: inline-flex;
   align-items: center;
   justify-content: center;
   gap: var(--space-2);
-  height: 34px;
+  height: var(--control-height);
   padding: 0 14px;
   border: 1px solid var(--border-strong);
-  border-radius: 8px;
+  border-radius: var(--radius-control);
   background: var(--surface-2);
   color: var(--text);
   font: var(--weight-medium) var(--text-md) / 1 var(--font-sans);
+  text-decoration: none;
   white-space: nowrap;
   cursor: pointer;
   transition:
@@ -61,7 +63,7 @@
 }
 
 .button--sm {
-  height: 28px;
+  height: var(--control-height-sm);
   padding: 0 10px;
   font-size: var(--text-sm);
 }

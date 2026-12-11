@@ -1,0 +1,54 @@
+/* Select block: optional label, then the native select with a chevron drawn over its right edge. */
+.select {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 0;
+}
+
+.select__label {
+  color: var(--text-2);
+  font-size: var(--text-sm);
+  font-weight: var(--weight-semibold);
+}
+
+.select__box {
+  position: relative;
+  display: flex;
+  align-items: center;
+}
+
+.select__control {
+  width: 100%;
+  height: var(--control-height);
+  padding: 0 30px 0 10px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-control);
+  background: var(--surface);
+  color: var(--text);
+  font-size: var(--text-md);
+  appearance: none;
+  cursor: pointer;
+  transition: border-color var(--duration-fast) var(--ease);
+}
+
+.select__control:hover {
+  border-color: var(--border-hover);
+}
+
+.select__control--placeholder {
+  color: var(--text-2);
+}
+
+/* The open list uses the page's colours (it's drawn by the browser). */
+.select__control option {
+  background: var(--surface-2);
+  color: var(--text);
+}
+
+.select__chevron {
+  position: absolute;
+  right: 10px;
+  color: var(--text-3);
+  pointer-events: none;
+}

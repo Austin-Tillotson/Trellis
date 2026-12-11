@@ -37,9 +37,9 @@ describe('navForRole', () => {
     expect(labels(navForRole(undefined, SECTIONS))).toEqual([['main', ['Home']]]);
   });
 
-  it('has only Home in Phase 1, with Manage and Admin hidden', () => {
+  it('shows Home and Employees to every role, with Manage and Admin still hidden', () => {
     for (const role of ['EMPLOYEE', 'MANAGER', 'ADMIN'] as const) {
-      expect(labels(navForRole(role, NAV_SECTIONS))).toEqual([['main', ['Home']]]);
+      expect(labels(navForRole(role, NAV_SECTIONS))).toEqual([['main', ['Home', 'Employees']]]);
     }
   });
 });

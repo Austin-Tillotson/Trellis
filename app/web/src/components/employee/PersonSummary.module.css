@@ -1,0 +1,39 @@
+/* Person-summary block: avatar, then name over job title. */
+.person-summary {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+}
+
+.person-summary__text {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.person-summary__name {
+  overflow: hidden;
+  color: var(--text);
+  font-size: var(--text-md);
+  font-weight: var(--weight-semibold);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.person-summary__name--link {
+  text-decoration: none;
+}
+
+.person-summary__name--link:hover {
+  color: var(--accent-text);
+  text-decoration: underline;
+}
+
+.person-summary__title {
+  overflow: hidden;
+  color: var(--text-3);
+  font-size: var(--text-sm);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}

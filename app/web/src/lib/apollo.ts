@@ -8,6 +8,7 @@ import {
 } from '@apollo/client';
 import { SetContextLink } from '@apollo/client/link/context';
 import { ErrorLink } from '@apollo/client/link/error';
+import { relayStylePagination } from '@apollo/client/utilities';
 import { clearSession, readSession, subscribeToSession } from './auth/session';
 
 /** Adds `Authorization: Bearer <token>` to every request while signed in. */
@@ -49,6 +50,25 @@ function clearCacheOnSessionChange(client: ApolloClient): void {
 }
 
 /**
+ * The app's cache. Exported so tests can use the same rules with a mocked link.
+ *
+ * `Query.employees` is a Relay-style connection: pages loaded with "Load more" (`fetchMore` with
+ * `after`) are appended to the list already cached for the same `filter`. A different filter is
+ * cached as a separate list, so it starts again from the first page.
+ */
+export function createCache(): InMemoryCache {
+  return new InMemoryCache({
+    typePolicies: {
+      Query: {
+        fields: {
+          employees: relayStylePagination(['filter']),
+        },
+      },
+    },
+  });
+}
+
+/**
  * Creates the Apollo Client the app uses to talk to the API.
  *
  * The URL is relative, so the same build works everywhere: locally the Vite dev server proxies
@@ -57,7 +77,7 @@ function clearCacheOnSessionChange(client: ApolloClient): void {
 export function createApolloClient(): ApolloClient {
   const client = new ApolloClient({
     link: ApolloLink.from([signOutOnUnauthorized, authLink, new HttpLink({ uri: '/api/graphql' })]),
-    cache: new InMemoryCache(),
+    cache: createCache(),
   });
   clearCacheOnSessionChange(client);
   return client;

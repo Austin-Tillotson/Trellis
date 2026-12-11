@@ -5,6 +5,7 @@ import { RouterProvider } from 'react-router/dom';
 import { describe, expect, it } from 'vitest';
 import { AuthProvider } from '../lib/auth/AuthProvider';
 import { signInForTest } from '../test/auth';
+import { employeeRows, employeesMock, filterOptionsMock } from '../test/employees';
 import { viewerMock } from '../test/viewer';
 import { routes } from './router';
 
@@ -12,7 +13,9 @@ function renderAt(path: string) {
   const router = createMemoryRouter(routes, { initialEntries: [path] });
   render(
     <AuthProvider>
-      <MockedProvider mocks={[viewerMock()]}>
+      <MockedProvider
+        mocks={[viewerMock(), filterOptionsMock(), employeesMock({ rows: employeeRows(1, 2) })]}
+      >
         <RouterProvider router={router} />
       </MockedProvider>
     </AuthProvider>,
@@ -37,6 +40,24 @@ describe('routes', () => {
     signInForTest();
     renderAt('/');
     expect(await screen.findByRole('heading', { name: /^Good \w+, Sam$/ })).toBeInTheDocument();
+  });
+
+  it('shows the Employees page, with and without an open profile, under the Employees nav item', async () => {
+    signInForTest();
+    const router = renderAt('/employees');
+    expect(await screen.findByRole('heading', { level: 1, name: 'Employees' })).toBeInTheDocument();
+    expect(await screen.findByRole('link', { name: 'Person 1' })).toBeInTheDocument();
+    const nav = screen.getAllByRole('link', { name: 'Employees' });
+    expect(nav.some((link) => link.getAttribute('aria-current') === 'page')).toBe(true);
+
+    await router.navigate('/employees/abc');
+    expect(screen.getByRole('heading', { level: 1, name: 'Employees' })).toBeInTheDocument();
+  });
+
+  it('redirects /employees to /login when signed out', async () => {
+    const router = renderAt('/employees');
+    expect(await screen.findByRole('heading', { name: 'Pick a role to explore' })).toBeVisible();
+    expect(router.state.location.pathname).toBe('/login');
   });
 
   it('redirects from /login to / when already signed in', async () => {

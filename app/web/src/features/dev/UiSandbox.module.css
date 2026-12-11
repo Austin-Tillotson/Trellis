@@ -40,3 +40,33 @@
   color: var(--text-2);
   font-size: var(--text-sm);
 }
+
+.sandbox__grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+  gap: var(--space-4);
+}
+
+.sandbox__wide {
+  grid-column: 1 / -1;
+}
+
+.sandbox__grid + .sandbox__row {
+  margin-top: var(--space-4);
+}
+
+.sandbox__search {
+  flex: 1;
+  min-width: 220px;
+  max-width: 360px;
+}
+
+.sandbox__stack {
+  display: grid;
+  gap: 6px;
+}
+
+.sandbox__text {
+  margin: 0;
+  color: var(--text-2);
+}

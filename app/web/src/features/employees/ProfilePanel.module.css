@@ -1,0 +1,11 @@
+/* Profile-panel block: the profile as a card beside the directory, staying in view (below the
+   top bar) while the table scrolls, and scrolling itself if it's taller than the screen. */
+.profile-panel {
+  position: sticky;
+  top: calc(var(--topbar-height) + var(--space-4));
+  max-height: calc(100vh - var(--topbar-height) - 2 * var(--space-4));
+  overflow-y: auto;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--surface);
+}

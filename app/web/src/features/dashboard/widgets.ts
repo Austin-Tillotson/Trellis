@@ -1,9 +1,10 @@
 // The dashboard's widget registry. Each feature adds its widgets here (Phase 2: leave balance,
 // announcements, approvals...); DashboardPage lays out whatever this holds, so it never changes
-// when a widget is added. Empty in Phase 1, so the dashboard shows its "getting started" state.
+// when a widget is added. With none to show, the dashboard shows its "getting started" state.
 import type { ComponentType } from 'react';
 import type { Role } from '../../gql/graphql';
 import { isVisibleTo } from '../viewer/roles';
+import { MyTeamWidget } from './widgets/MyTeamWidget';
 
 export type DashboardWidget = {
   /** Unique and stable, e.g. 'leave-balance'. Used as the React key. */
@@ -18,8 +19,11 @@ export type DashboardWidget = {
   component: ComponentType;
 };
 
-/** Every dashboard widget. Phase 1 has none. */
-export const DASHBOARD_WIDGETS: readonly DashboardWidget[] = [];
+/** Every dashboard widget. */
+export const DASHBOARD_WIDGETS: readonly DashboardWidget[] = [
+  // Everyone has a manager or a team (the CEO, both), so no role limit.
+  { id: 'my-team', area: 'side', order: 10, component: MyTeamWidget },
+];
 
 export type WidgetLayout = Record<DashboardWidget['area'], DashboardWidget[]>;
 

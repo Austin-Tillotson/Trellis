@@ -50,6 +50,8 @@
   --warning-soft: color-mix(in srgb, var(--warning) 12%, transparent);
   --danger: #f87171;
   --danger-soft: color-mix(in srgb, var(--danger) 12%, transparent);
+  /** The edge of an error banner, on --danger-soft. */
+  --danger-border: color-mix(in srgb, var(--danger) 40%, transparent);
   /** Body text of an error message, on --danger-soft. */
   --danger-text: #fca5a5;
 
@@ -60,6 +62,8 @@
   --text-md: 13px;
   --text-base: 14px;
   --text-lg: 16px;
+  /** A person's name at the top of their profile. */
+  --text-name: 18px;
   --text-xl: 20px;
   --text-2xl: 24px;
   --weight-regular: 400;
@@ -78,7 +82,26 @@
   --space-7: 32px;
   --space-8: 48px;
 
+  /* ---------- Controls (inputs, selects, buttons) ---------- */
+  --control-height: 34px;
+  --control-height-sm: 28px;
+  /** Form fields in dialogs, a little taller for comfort. */
+  --control-height-lg: 38px;
+  --radius-control: 8px;
+
+  /* ---------- Layout ---------- */
+  /** The app shell's top bar. Sticky things below it start this far down. */
+  --topbar-height: 56px;
+  /** The employee profile beside the directory on wide screens. */
+  --profile-panel-width: 360px;
+
+  /* ---------- Overlays ---------- */
+  --dialog-width: 520px;
+  --drawer-width: 400px;
+
   /* ---------- Radius ---------- */
+  /** Tiny marks, such as a department's colour square. */
+  --radius-xs: 2px;
   --radius-sm: 6px;
   --radius: 10px;
   --radius-lg: 14px;

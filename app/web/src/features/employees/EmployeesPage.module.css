@@ -1,0 +1,23 @@
+/* Employees-page block: header, then the directory, with the open profile beside it on wide
+   screens. Below 1101px the profile is a drawer (ProfilePanel), so the directory stays alone. */
+.employees-page {
+  min-width: 0;
+}
+
+.employees-page__directory {
+  min-width: 0;
+}
+
+/* Keeps the description's line height while the totals load. */
+.employees-page__description {
+  margin-top: 3px;
+}
+
+@media (min-width: 1101px) {
+  .employees-page--with-panel .employees-page__layout {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) var(--profile-panel-width);
+    gap: var(--space-4);
+    align-items: start;
+  }
+}
