@@ -145,6 +145,10 @@ type Employee {
   "Active direct reports, sorted by name."
   directReports: [Employee!]!
   directReportCount: Int!
+  "Everyone above this employee, nearest first: their manager, their manager's manager, up to the CEO. Empty for the CEO."
+  reportingChain: [Employee!]!
+  "Everyone below this employee: direct and indirect reports, active only. 0 for someone with no reports."
+  teamSize: Int!
   "Others with the same manager: active, sorted by name, without this employee. Empty for the CEO."
   peers: [Employee!]!
   "In the order the employee chose."
