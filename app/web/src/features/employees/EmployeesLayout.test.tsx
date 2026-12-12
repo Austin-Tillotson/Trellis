@@ -7,12 +7,12 @@ import { describe, expect, it } from 'vitest';
 import { createCache } from '../../lib/apollo';
 import { employeeRows, employeesMock, filterOptionsMock, NINA_ID } from '../../test/employees';
 import { employeesRoutes } from '../../test/employeesRoutes';
-
-const ORG_PLACEHOLDER = 'The org chart is coming in the next step';
+import { orgChartMock } from '../../test/orgChart';
+import { viewerMock } from '../../test/viewer';
 
 /**
  * The Employees page at `url`. Returns the router and `operations`: the name of every GraphQL
- * operation sent, in order.
+ * operation sent, in order. The viewer and the org chart are always mocked.
  */
 function renderAt(url: string, mocks: MockLink.MockedResponse[] = []) {
   const router = createMemoryRouter(employeesRoutes, { initialEntries: [url] });
@@ -22,7 +22,10 @@ function renderAt(url: string, mocks: MockLink.MockedResponse[] = []) {
     return forward(operation);
   });
   render(
-    <MockedProvider link={ApolloLink.from([recorder, new MockLink(mocks)])} cache={createCache()}>
+    <MockedProvider
+      link={ApolloLink.from([recorder, new MockLink([viewerMock(), orgChartMock(), ...mocks])])}
+      cache={createCache()}
+    >
       <RouterProvider router={router} />
     </MockedProvider>,
   );
@@ -43,7 +46,7 @@ describe('EmployeesLayout', () => {
     expect(tab('Directory')).toHaveAttribute('aria-current', 'page');
 
     fireEvent.click(tab('Org chart'));
-    expect(await screen.findByText(ORG_PLACEHOLDER)).toBeInTheDocument();
+    expect(await screen.findByRole('tree', { name: 'Org chart' })).toBeInTheDocument();
     expect(router.state.location.pathname).toBe('/employees/org');
     expect(tab('Org chart')).toHaveAttribute('aria-current', 'page');
     expect(tab('Directory')).not.toHaveAttribute('aria-current');
@@ -72,7 +75,7 @@ describe('EmployeesLayout', () => {
     expect(tab('Org chart')).toHaveAttribute('href', '/employees/org');
 
     fireEvent.click(tab('Org chart'));
-    expect(await screen.findByText(ORG_PLACEHOLDER)).toBeInTheDocument();
+    expect(await screen.findByRole('tree', { name: 'Org chart' })).toBeInTheDocument();
     expect(router.state.location.search).toBe('');
     expect(tab('Directory')).toHaveAttribute('href', '/employees?q=graph');
 
@@ -90,9 +93,12 @@ describe('EmployeesLayout', () => {
     'shows the org chart at %s without loading a profile',
     async (url) => {
       const { operations } = renderAt(url, [filterOptionsMock()]);
-      expect(await screen.findByText(ORG_PLACEHOLDER)).toBeInTheDocument();
+      expect(await screen.findByRole('tree', { name: 'Org chart' })).toBeInTheDocument();
       expect(await screen.findByText('20 people across 2 departments')).toBeInTheDocument();
-      expect(operations).toEqual(['EmployeeFilterOptions']);
+      expect(operations).toEqual(
+        expect.arrayContaining(['EmployeeFilterOptions', 'OrgChart', 'Viewer']),
+      );
+      expect(operations).not.toContain('EmployeeProfile');
       expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
     },
   );

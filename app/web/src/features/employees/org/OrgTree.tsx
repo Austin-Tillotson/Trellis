@@ -1,0 +1,71 @@
+import { useMemo } from 'react';
+import { OrgNode, type OrgNodeContext } from './OrgNode';
+import styles from './OrgTree.module.css';
+import { visibleNodes, type OrgTree as OrgTreeData } from './orgTreeModel';
+import type { OrgChartPerson } from './queries';
+import type { OrgExpansion } from './useOrgExpansion';
+import { useTreeKeyboard } from './useTreeKeyboard';
+
+type OrgTreeProps = {
+  tree: OrgTreeData<OrgChartPerson>;
+  /** Which teams are open, from `useOrgExpansion`. */
+  expansion: OrgExpansion;
+  viewerId: string | undefined;
+  selectedId: string | undefined;
+  /** A click on a card, or Enter or Space on it. */
+  onSelect: (id: string) => void;
+};
+
+/**
+ * The org chart as a WAI-ARIA tree: one Tab stop, arrow keys to move, nested groups for teams.
+ * Focus starts on the selected person, or else the viewer. A click on a card or its toggle also
+ * moves focus there, so the keyboard carries on from wherever the mouse was.
+ */
+export function OrgTree({ tree, expansion, viewerId, selectedId, onSelect }: OrgTreeProps) {
+  const visible = useMemo(() => visibleNodes(tree, expansion.expanded), [tree, expansion.expanded]);
+  const keyboard = useTreeKeyboard({
+    tree,
+    expansion,
+    visible,
+    selectedId,
+    initialFocusId: viewerId,
+    onSelect,
+  });
+
+  const context: OrgNodeContext = {
+    tree,
+    expanded: expansion.expanded,
+    viewerId,
+    selectedId,
+    focusedId: keyboard.focusedId,
+    onSelect: (id) => {
+      keyboard.focusItem(id);
+      onSelect(id);
+    },
+    onToggle: (id) => {
+      keyboard.focusItem(id);
+      expansion.toggle(id);
+    },
+    itemRef: keyboard.itemRef,
+  };
+
+  return (
+    <ul
+      role="tree"
+      aria-label="Org chart"
+      className={styles['org-tree']}
+      onKeyDown={keyboard.onKeyDown}
+    >
+      {tree.roots.map((id, index) => (
+        <OrgNode
+          key={id}
+          id={id}
+          level={1}
+          position={index + 1}
+          setSize={tree.roots.length}
+          context={context}
+        />
+      ))}
+    </ul>
+  );
+}

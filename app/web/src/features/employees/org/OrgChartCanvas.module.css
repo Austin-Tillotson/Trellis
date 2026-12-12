@@ -1,0 +1,29 @@
+/* Org-chart-canvas block: a bordered surface with a dotted grid. On phones it's as tall as the
+   list; from 768px it fills the window below the page's header and scrolls both ways, with the
+   chart centred while it's narrower than the canvas. */
+.org-chart-canvas {
+  position: relative;
+  overflow: auto;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background-color: var(--surface);
+  background-image: radial-gradient(circle, var(--org-canvas-dot) 1px, transparent 1px);
+  background-size: var(--org-canvas-dot-spacing) var(--org-canvas-dot-spacing);
+}
+
+.org-chart-canvas__content {
+  padding: var(--space-3);
+}
+
+@media (min-width: 768px) {
+  .org-chart-canvas {
+    height: calc(100dvh - var(--org-canvas-offset));
+    min-height: var(--org-canvas-min-height);
+  }
+
+  .org-chart-canvas__content {
+    display: inline-block;
+    min-width: 100%;
+    padding: var(--space-7) var(--space-7) var(--space-8);
+  }
+}

@@ -1,0 +1,16 @@
+/* OrgTree block: the list of top-level cards. A single column on phones; from 768px the top-level
+   trees (the CEO's, then anyone whose manager isn't in the chart) sit side by side. */
+.org-tree {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+@media (min-width: 768px) {
+  .org-tree {
+    display: flex;
+    align-items: flex-start;
+    justify-content: center;
+    gap: var(--space-7);
+  }
+}

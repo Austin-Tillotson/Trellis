@@ -71,6 +71,8 @@
   --weight-semibold: 600;
   --weight-bold: 650;
   --leading: 1.5;
+  /** Small, dense text such as a card's name and title, or a badge. */
+  --leading-tight: 1.3;
 
   /* ---------- Space ---------- */
   --space-1: 4px;
@@ -94,6 +96,24 @@
   --topbar-height: 56px;
   /** The employee profile beside the directory on wide screens. */
   --profile-panel-width: 360px;
+
+  /* ---------- Org chart ---------- */
+  /** One person's card, and the department colour bar down its left edge. */
+  --org-node-width: 176px;
+  --org-node-bar-width: 3px;
+  /** Space on each side of a card, so neighbours are twice this apart. */
+  --org-node-gap: 6px;
+  /** The connector lines between a manager and their team, and their rounded corners. */
+  --org-connector-height: 28px;
+  --org-connector-radius: 8px;
+  /** The "−" / "+N" toggle under a card. */
+  --org-toggle-height: 20px;
+  /** The canvas fills the window below the top bar, page header, tabs and toolbar. */
+  --org-canvas-offset: 250px;
+  --org-canvas-min-height: 520px;
+  /** The dotted grid on the canvas: dot colour and spacing. */
+  --org-canvas-dot: #24242b;
+  --org-canvas-dot-spacing: 20px;
 
   /* ---------- Overlays ---------- */
   --dialog-width: 520px;
