@@ -8,6 +8,8 @@ type Query {
   employees(first: Int = 25, after: String, filter: EmployeeFilter): EmployeeConnection!
   "Choices for the directory filters, with how many active employees match each."
   employeeFilterOptions: EmployeeFilterOptions!
+  "Every active employee, sorted by last name then first name, for drawing the org chart. Build the tree from managerId."
+  orgChart: [Employee!]!
 }
 
 type Mutation {
@@ -136,6 +138,8 @@ type Employee {
   bio: String
   "ISO date (YYYY-MM-DD) they joined."
   hireDate: String!
+  "Their manager's ID, or null for the CEO. Cheaper than manager { id } when only the link is needed."
+  managerId: ID
   "Null only for the CEO."
   manager: Employee
   "Active direct reports, sorted by name."

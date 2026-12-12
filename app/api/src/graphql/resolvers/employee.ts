@@ -2,6 +2,7 @@ import { z } from 'zod';
 import type { EmployeeRow } from '../../db/schema';
 import { countEmployees, directoryArgsSchema, findEmployees } from '../../employees/directory';
 import { getFilterOptions } from '../../employees/filter-options';
+import { listOrgChart } from '../../employees/org-chart';
 import type { Resolvers } from '../../generated/resolvers-types';
 import { parseInput } from '../errors';
 
@@ -43,6 +44,7 @@ export const employeeResolvers = {
       return findEmployees(ctx.db, filter, { first, after });
     },
     employeeFilterOptions: (_parent, _args, ctx) => getFilterOptions(ctx.db),
+    orgChart: (_parent, _args, ctx) => listOrgChart(ctx.db),
   },
 
   EmployeeConnection: {
