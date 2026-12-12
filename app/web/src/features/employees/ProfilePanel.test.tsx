@@ -15,9 +15,9 @@ import {
   profile,
   profileMock,
 } from '../../test/employees';
-import { EmployeesPage } from './EmployeesPage';
 import { NARROW_SCREEN } from './ProfilePanel';
 import { EmployeeProfileQuery } from './queries';
+import { employeesRoutes } from '../../test/employeesRoutes';
 
 // Her row agrees with her profile (same manager), as the API's data does: the cache shares one
 // Employee entry between them, so a mismatch would make the profile look incomplete.
@@ -37,10 +37,7 @@ const JORDAN = profile({
 
 /** The Employees page at `url`, with the directory answered and these extra mocks. */
 function renderAt(url: string, mocks: MockLink.MockedResponse[]) {
-  const router = createMemoryRouter(
-    [{ path: '/employees/:employeeId?', element: <EmployeesPage /> }],
-    { initialEntries: [url] },
-  );
+  const router = createMemoryRouter(employeesRoutes, { initialEntries: [url] });
   render(
     <MockedProvider
       mocks={[filterOptionsMock(), employeesMock({ rows: [NINA_ROW] }), ...mocks]}

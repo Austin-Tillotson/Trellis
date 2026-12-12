@@ -11,6 +11,7 @@ import {
   Inbox,
   Info,
   Leaf,
+  List,
   LogOut,
   Mail,
   MapPin,
@@ -40,10 +41,12 @@ import table from '../../components/ui/DataTable.module.css';
 import { EmptyState } from '../../components/ui/EmptyState';
 import { ErrorState } from '../../components/ui/ErrorState';
 import { Icon } from '../../components/ui/Icon';
+import { IconButton } from '../../components/ui/IconButton';
 import { PageHeader } from '../../components/ui/PageHeader';
 import { Pill, type PillTone } from '../../components/ui/Pill';
 import { Skeleton } from '../../components/ui/Skeleton';
 import { Spinner } from '../../components/ui/Spinner';
+import { Tabs } from '../../components/ui/Tabs';
 import { FormSamples } from './FormSamples';
 import { OverlaySamples } from './OverlaySamples';
 import { classNames } from '../../lib/classNames';
@@ -101,6 +104,7 @@ const ICONS_IN_USE: readonly LucideIcon[] = [
   Inbox,
   Info,
   Leaf,
+  List,
   LogOut,
   Mail,
   MapPin,
@@ -144,6 +148,34 @@ export function UiSandbox() {
             </ButtonLink>
           </div>
         ))}
+      </Card>
+
+      <Card title="IconButton">
+        {(['md', 'sm'] as const).map((size) => (
+          <div key={size} className={styles['sandbox__row']}>
+            {VARIANTS.map((variant) => (
+              <IconButton
+                key={variant}
+                icon={Plus}
+                label={`Add (${variant} ${size})`}
+                variant={variant}
+                size={size}
+              />
+            ))}
+            <IconButton icon={X} label="Close (disabled)" size={size} disabled />
+          </div>
+        ))}
+      </Card>
+
+      <Card title="Tabs">
+        {/* Links: this page's tab is active; the other goes to the org chart. */}
+        <Tabs
+          label="Sample views"
+          items={[
+            { label: 'UI sandbox', to: '/dev/ui', icon: List },
+            { label: 'Org chart', to: '/employees/org', icon: Network },
+          ]}
+        />
       </Card>
 
       <Card title="Avatar, Pill and Spinner">

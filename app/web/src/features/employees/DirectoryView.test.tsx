@@ -12,19 +12,16 @@ import {
   employeesMock,
   filterOptionsMock,
 } from '../../test/employees';
-import { EmployeesPage } from './EmployeesPage';
 import { EmployeesQuery } from './queries';
 import { PAGE_SIZE } from './useEmployeeDirectory';
+import { employeesRoutes } from '../../test/employeesRoutes';
 
 /**
  * The page at `url`, with the app's cache rules (so "Load more" merges pages as in the app).
  * Returns the router and `requests`: the variables of every `employees` request sent, in order.
  */
 function renderPage(url: string, mocks: MockLink.MockedResponse[]) {
-  const router = createMemoryRouter(
-    [{ path: '/employees/:employeeId?', element: <EmployeesPage /> }],
-    { initialEntries: [url] },
-  );
+  const router = createMemoryRouter(employeesRoutes, { initialEntries: [url] });
   const requests: Record<string, unknown>[] = [];
   const recorder = new ApolloLink((operation, forward) => {
     if (operation.operationName === 'Employees') requests.push(operation.variables);
@@ -44,7 +41,7 @@ function rowNames(): string[] {
   return [...(body?.querySelectorAll('a') ?? [])].map((link) => link.textContent);
 }
 
-describe('EmployeesPage', () => {
+describe('Employees page, Directory tab', () => {
   it('shows skeleton rows, then the employees with the header and count', async () => {
     renderPage('/employees', [filterOptionsMock(), employeesMock({ rows: employeeRows(1, 3) })]);
 

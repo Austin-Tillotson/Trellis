@@ -1,13 +1,40 @@
 import { fireEvent, render, screen } from '@testing-library/react';
-import { Calendar } from 'lucide-react';
+import { Calendar, Plus } from 'lucide-react';
 import { describe, expect, it, vi } from 'vitest';
 import { Avatar } from './Avatar';
 import { Button } from './Button';
 import { Card } from './Card';
 import { EmptyState } from './EmptyState';
 import { Icon } from './Icon';
+import { IconButton } from './IconButton';
 import { Pill } from './Pill';
 import { Spinner } from './Spinner';
+
+describe('IconButton', () => {
+  it('is named and titled by its label, and clicks', () => {
+    const onClick = vi.fn();
+    render(<IconButton icon={Plus} label="Zoom in" onClick={onClick} />);
+    const button = screen.getByRole('button', { name: 'Zoom in' });
+
+    fireEvent.click(button);
+    expect(onClick).toHaveBeenCalledOnce();
+    expect(button).toHaveAttribute('title', 'Zoom in');
+    expect(button).toHaveAttribute('type', 'button');
+    expect(button.textContent).toBe('');
+    expect(button.querySelector('svg')).toHaveAttribute('aria-hidden', 'true');
+    expect(button.className).toMatch(/icon-button/);
+    expect(button.className).not.toMatch(/icon-button--sm/);
+  });
+
+  it('passes size, variant and disabled through to the button', () => {
+    render(<IconButton icon={Plus} label="Zoom in" size="sm" variant="ghost" disabled />);
+    const button = screen.getByRole('button', { name: 'Zoom in' });
+    expect(button.className).toMatch(/icon-button--sm/);
+    expect(button.className).toMatch(/button--sm/);
+    expect(button.className).toMatch(/button--ghost/);
+    expect(button).toBeDisabled();
+  });
+});
 
 describe('Button', () => {
   it('is a plain button by default, and clicks', () => {

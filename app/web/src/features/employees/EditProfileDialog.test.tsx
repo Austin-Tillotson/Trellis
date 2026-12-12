@@ -14,8 +14,8 @@ import {
   profile,
   profileMock,
 } from '../../test/employees';
-import { EmployeesPage } from './EmployeesPage';
 import { UpdateMyProfileMutation } from './queries';
+import { employeesRoutes } from '../../test/employeesRoutes';
 
 const JORDAN_AS_MANAGER = { __typename: 'Employee', id: JORDAN_ID, displayName: 'Jordan Reyes' };
 const NINA_ROW = employeeRow(1, {
@@ -48,10 +48,7 @@ function saveMock(
  * Edit profile button, and `requests`: the name of every operation sent, in order.
  */
 async function openEditor(mocks: MockLink.MockedResponse[] = []) {
-  const router = createMemoryRouter(
-    [{ path: '/employees/:employeeId?', element: <EmployeesPage /> }],
-    { initialEntries: [`/employees/${NINA_ID}`] },
-  );
+  const router = createMemoryRouter(employeesRoutes, { initialEntries: [`/employees/${NINA_ID}`] });
   const requests: string[] = [];
   const recorder = new ApolloLink((operation, forward) => {
     requests.push(operation.operationName ?? '');
@@ -269,10 +266,9 @@ describe('EditProfileDialog', () => {
   });
 
   it('has no Edit profile on someone else’s profile', async () => {
-    const router = createMemoryRouter(
-      [{ path: '/employees/:employeeId?', element: <EmployeesPage /> }],
-      { initialEntries: [`/employees/${NINA_ID}`] },
-    );
+    const router = createMemoryRouter(employeesRoutes, {
+      initialEntries: [`/employees/${NINA_ID}`],
+    });
     render(
       <MockedProvider
         mocks={[

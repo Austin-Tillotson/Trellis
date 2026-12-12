@@ -54,6 +54,15 @@ describe('routes', () => {
     expect(screen.getByRole('heading', { level: 1, name: 'Employees' })).toBeInTheDocument();
   });
 
+  it('shows the Org chart tab at /employees/org, not a profile called "org"', async () => {
+    signInForTest();
+    renderAt('/employees/org');
+    expect(await screen.findByText('The org chart is coming in the next step')).toBeInTheDocument();
+    expect(screen.getByRole('heading', { level: 1, name: 'Employees' })).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'Org chart' })).toHaveAttribute('aria-current', 'page');
+    expect(screen.queryByRole('table', { name: 'Employees' })).not.toBeInTheDocument();
+  });
+
   it('redirects /employees to /login when signed out', async () => {
     const router = renderAt('/employees');
     expect(await screen.findByRole('heading', { name: 'Pick a role to explore' })).toBeVisible();
