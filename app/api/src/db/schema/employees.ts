@@ -1,4 +1,14 @@
-import { boolean, date, index, pgTable, text, uuid, type AnyPgColumn } from 'drizzle-orm/pg-core';
+import { sql } from 'drizzle-orm';
+import {
+  boolean,
+  check,
+  date,
+  index,
+  pgTable,
+  text,
+  uuid,
+  type AnyPgColumn,
+} from 'drizzle-orm/pg-core';
 import { id, timestamps } from './columns';
 import { departments } from './departments';
 import { employeeRole } from './enums';
@@ -33,6 +43,12 @@ export const employees = pgTable(
     index('employees_department_id_idx').on(table.departmentId),
     // Directory sort order and keyset pagination: (last_name, first_name, id).
     index('employees_directory_sort_idx').on(table.lastName, table.firstName, table.id),
+    // Nobody manages themselves: a one-person loop in the reporting line. Longer loops
+    // (A -> B -> A) need a query to detect and are blocked by Admin (2.5).
+    check(
+      'employees_not_own_manager',
+      sql`${table.managerId} IS NULL OR ${table.managerId} <> ${table.id}`,
+    ),
   ],
 );
 

@@ -115,6 +115,20 @@ describe.runIf(config.DATABASE_URL)('database (integration)', () => {
     ).rejects.toBeInstanceOf(Rollback);
   });
 
+  it('rejects an employee who is their own manager', async () => {
+    await expect(
+      getDb().transaction(async (tx) => {
+        const { person } = await insertPersonAndSkill(tx);
+        await expect(
+          tx.update(employees).set({ managerId: person.id }).where(eq(employees.id, person.id)),
+        ).rejects.toMatchObject({
+          cause: { code: '23514', constraint: 'employees_not_own_manager' },
+        });
+        throw new Rollback();
+      }),
+    ).rejects.toBeInstanceOf(Rollback);
+  });
+
   it('deleting an employee deletes their skills, but not the skill', async () => {
     await expect(
       getDb().transaction(async (tx) => {
