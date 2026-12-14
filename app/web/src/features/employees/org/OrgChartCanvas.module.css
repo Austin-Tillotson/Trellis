@@ -1,8 +1,15 @@
-/* Org-chart-canvas block: a bordered surface with a dotted grid. On phones it's as tall as the
-   list; from 768px it fills the window below the page's header and scrolls both ways, with the
-   chart centred while it's narrower than the canvas. */
+/* Org-chart-canvas block: a bordered surface with a dotted grid (__scroll), and anything shown over
+   it, such as the legend. On phones the surface is as tall as the list and overlays stack above
+   it; from 768px it fills the window below the page's header and scrolls both ways, with the
+   chart centred while it's narrower than the canvas, and overlays float over its corners. */
 .org-chart-canvas {
   position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+
+.org-chart-canvas__scroll {
   overflow: auto;
   border: 1px solid var(--border);
   border-radius: var(--radius);
@@ -16,7 +23,7 @@
 }
 
 @media (min-width: 768px) {
-  .org-chart-canvas {
+  .org-chart-canvas__scroll {
     height: calc(100dvh - var(--org-canvas-offset));
     min-height: var(--org-canvas-min-height);
   }

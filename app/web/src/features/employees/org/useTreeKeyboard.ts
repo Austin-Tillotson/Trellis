@@ -4,6 +4,8 @@ import type { OrgExpansion } from './useOrgExpansion';
 
 /** Marks the card inside a tree item, which is what scrolls into view when the item is focused. */
 export const CARD_ATTRIBUTE = 'data-org-card';
+/** Holds the person's ID on their tree item, so a card can be found to scroll to. */
+export const ITEM_ID_ATTRIBUTE = 'data-org-id';
 
 type TreeKeyboardOptions = {
   tree: OrgTree;

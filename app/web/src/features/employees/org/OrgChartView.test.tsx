@@ -2,7 +2,7 @@ import { MockedProvider } from '@apollo/client/testing/react';
 import type { MockLink } from '@apollo/client/testing';
 import { act, fireEvent, render, screen, within } from '@testing-library/react';
 import { createMemoryRouter, RouterProvider } from 'react-router';
-import { describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { Role } from '../../../gql/graphql';
 import { createCache } from '../../../lib/apollo';
 import { orgChartErrorMock, orgChartMock, ORG_CHART } from '../../../test/orgChart';
@@ -211,5 +211,194 @@ describe('OrgChartView', () => {
       'title',
       'Chief Executive Officer',
     );
+  });
+});
+
+describe('OrgChartView toolbar', () => {
+  // jsdom has no scrolling: the centring tests stand in scrollTo and scrollIntoView, and a wide
+  // screen. This puts all three back.
+  const saved = (['scrollTo', 'scrollIntoView'] as const).map(
+    (name) => [name, Object.getOwnPropertyDescriptor(Element.prototype, name)] as const,
+  );
+  afterEach(() => {
+    for (const [name, descriptor] of saved) {
+      if (descriptor) Object.defineProperty(Element.prototype, name, descriptor);
+      else Reflect.deleteProperty(Element.prototype, name);
+    }
+    vi.restoreAllMocks();
+  });
+
+  /** Makes `(min-width: 768px)` match, as on a tablet or desktop. */
+  function wideScreen() {
+    const original = window.matchMedia.bind(window);
+    vi.spyOn(window, 'matchMedia').mockImplementation((query) => ({
+      ...original(query),
+      matches: query === '(min-width: 768px)',
+    }));
+  }
+
+  const findBox = () => screen.getByRole('combobox', { name: 'Find someone in the chart' });
+  const departmentSelect = () => screen.getByRole('combobox', { name: 'Highlight a department' });
+  const button = (name: string) => screen.getByRole('button', { name });
+  /** The card element inside a tree item, which carries the BEM modifiers. */
+  const card = (name: string) => item(name).firstElementChild as HTMLElement;
+
+  it('names every control', async () => {
+    renderAt();
+    await screen.findByRole('tree');
+    expect(findBox()).toBeInTheDocument();
+    expect(departmentSelect()).toBeInTheDocument();
+    for (const name of ['Center on me', 'Expand all', 'Collapse all', 'Zoom out', 'Zoom in']) {
+      expect(button(name)).toBeInTheDocument();
+    }
+    expect(screen.getByRole('group', { name: 'Zoom' })).toBeInTheDocument();
+  });
+
+  it('finds someone from a fully collapsed chart: opens their path, selects and focuses them', async () => {
+    const router = renderAt();
+    await screen.findByRole('tree');
+    fireEvent.click(button('Collapse all'));
+    expect(visibleNames()).toEqual(['Helen Ward']);
+
+    fireEvent.change(findBox(), { target: { value: ' ruby   HUGHES' } });
+    fireEvent.submit(findBox().closest('form')!);
+    expect(router.state.location.pathname).toBe('/employees/org/ruby');
+    expect(item('Elena Rossi')).toHaveAttribute('aria-expanded', 'true');
+    expect(item('Ruby Hughes')).toHaveAttribute('aria-selected', 'true');
+    expect(item('Ruby Hughes')).toHaveFocus();
+  });
+
+  it('finds someone chosen from the list under the box: opens their path, selects and focuses them', async () => {
+    const router = renderAt();
+    await screen.findByRole('tree');
+    fireEvent.click(button('Collapse all'));
+    expect(document.querySelector('datalist')).toBeNull();
+
+    fireEvent.change(findBox(), { target: { value: 'ar' } });
+    const list = screen.getByRole('listbox', { name: 'Suggestions' });
+    const names = within(list)
+      .getAllByRole('option')
+      .map((option) => option.textContent);
+    expect(names).toContain('Omar Haddad');
+    expect(names.every((name) => name?.toLowerCase().includes('ar'))).toBe(true);
+
+    fireEvent.click(within(list).getByRole('option', { name: 'Omar Haddad' }));
+    expect(router.state.location.pathname).toBe('/employees/org/omar');
+    expect(item('Priya Shah')).toHaveAttribute('aria-expanded', 'true');
+    expect(item('Omar Haddad')).toHaveAttribute('aria-selected', 'true');
+    expect(item('Omar Haddad')).toHaveFocus();
+    expect(screen.queryByRole('listbox')).not.toBeInTheDocument();
+  });
+
+  it('says when no one has that name, until the text changes', async () => {
+    const router = renderAt();
+    await screen.findByRole('tree');
+    fireEvent.input(findBox(), { target: { value: 'Xyz' }, inputType: 'insertText' });
+    fireEvent.submit(findBox().closest('form')!);
+    expect(screen.getByRole('status')).toHaveTextContent('No one called "Xyz"');
+    expect(router.state.location.pathname).toBe('/employees/org');
+
+    fireEvent.input(findBox(), { target: { value: 'Xy' }, inputType: 'deleteContentBackward' });
+    expect(screen.getByRole('status')).toBeEmptyDOMElement();
+  });
+
+  it('highlights a department: dims everyone else, opens its people, and Back undoes it', async () => {
+    const router = renderAt();
+    await screen.findByRole('tree');
+    expect(screen.queryByRole('treeitem', { name: 'Ruby Hughes' })).not.toBeInTheDocument();
+
+    fireEvent.change(departmentSelect(), { target: { value: 'design' } });
+    expect(router.state.location.search).toBe('?department=design');
+    expect(item('Ruby Hughes')).toBeInTheDocument();
+    expect(card('Ruby Hughes').className).not.toMatch(/org-node--dimmed/);
+    expect(card('Elena Rossi').className).not.toMatch(/org-node--dimmed/);
+    expect(card('Sam Chen You').className).toMatch(/org-node--dimmed/);
+    // Dimmed cards are still in the tree and announced as normal.
+    expect(item('Sam Chen You')).toHaveAttribute('aria-level', '4');
+
+    const legend = screen.getByRole('list', { name: 'Department colours' });
+    expect(
+      within(legend)
+        .getAllByRole('listitem')
+        .map((li) => li.textContent),
+    ).toEqual(['Design', 'Engineering', 'Executive', 'People Ops']);
+    expect(within(legend).getByText('Design').closest('li')).toHaveAttribute(
+      'aria-current',
+      'true',
+    );
+
+    await act(() => router.navigate(-1));
+    expect(router.state.location.search).toBe('');
+    expect(card('Sam Chen You').className).not.toMatch(/org-node--dimmed/);
+    expect(departmentSelect()).toHaveValue('');
+  });
+
+  it('highlights the department in the URL on load', async () => {
+    renderAt('/employees/org?department=people-ops');
+    await screen.findByRole('tree');
+    expect(departmentSelect()).toHaveValue('people-ops');
+    expect(item('Omar Haddad')).toBeInTheDocument();
+    expect(card('Helen Ward').className).toMatch(/org-node--dimmed/);
+  });
+
+  it('ignores a department that is not in the chart', async () => {
+    renderAt('/employees/org?department=sales');
+    await screen.findByRole('tree');
+    expect(departmentSelect()).toHaveValue('');
+    expect(card('Helen Ward').className).not.toMatch(/org-node--dimmed/);
+  });
+
+  it('centers on the viewer in the canvas, opening their path first', async () => {
+    wideScreen();
+    const scrollTo = vi.fn();
+    Element.prototype.scrollTo = scrollTo;
+    renderAt();
+    await screen.findByRole('tree');
+    fireEvent.click(button('Collapse all'));
+    expect(screen.queryByRole('treeitem', { name: 'Sam Chen You' })).not.toBeInTheDocument();
+
+    fireEvent.click(button('Center on me'));
+    expect(item('Sam Chen You')).toBeInTheDocument();
+    expect(scrollTo).toHaveBeenCalledWith(expect.objectContaining({ behavior: 'smooth' }));
+  });
+
+  it('centers on the viewer in the page on phones, where the canvas does not scroll', async () => {
+    const scrollIntoView = vi.fn();
+    Element.prototype.scrollIntoView = scrollIntoView;
+    renderAt();
+    await screen.findByRole('tree');
+    scrollIntoView.mockClear();
+
+    fireEvent.click(button('Center on me'));
+    expect(scrollIntoView).toHaveBeenCalledWith({ block: 'center', behavior: 'smooth' });
+    expect(scrollIntoView.mock.contexts.at(-1)).toBe(card('Sam Chen You'));
+  });
+
+  it('expands and collapses every team', async () => {
+    renderAt();
+    await screen.findByRole('tree');
+    fireEvent.click(button('Expand all'));
+    expect(screen.getAllByRole('treeitem')).toHaveLength(ORG_CHART.length);
+    fireEvent.click(button('Collapse all'));
+    expect(visibleNames()).toEqual(['Helen Ward']);
+  });
+
+  it('zooms in steps from 50% to 125%, shown between the buttons', async () => {
+    renderAt();
+    const tree = await screen.findByRole('tree');
+    const level = within(screen.getByRole('group', { name: 'Zoom' })).getByText('100%');
+    expect(level).toHaveAttribute('aria-live', 'polite');
+
+    fireEvent.click(button('Zoom in'));
+    expect(level).toHaveTextContent('125%');
+    expect(tree.style.zoom).toBe('1.25');
+    expect(button('Zoom in')).toBeDisabled();
+
+    fireEvent.click(button('Zoom out'));
+    fireEvent.click(button('Zoom out'));
+    fireEvent.click(button('Zoom out'));
+    expect(level).toHaveTextContent('50%');
+    expect(tree.style.zoom).toBe('0.5');
+    expect(button('Zoom out')).toBeDisabled();
   });
 });

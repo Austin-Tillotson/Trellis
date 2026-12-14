@@ -46,7 +46,9 @@
   background: var(--surface-2);
   text-align: left;
   cursor: pointer;
-  transition: border-color var(--duration-fast) var(--ease);
+  transition:
+    border-color var(--duration-fast) var(--ease),
+    opacity var(--duration) var(--ease);
 }
 
 .org-node:hover {
@@ -108,6 +110,11 @@
 .org-node--selected {
   border-color: var(--text-2);
   box-shadow: 0 0 0 1px var(--text-2);
+}
+
+/* Outside the highlighted department: faded, but still there, so the tree keeps its shape. */
+.org-node--dimmed {
+  opacity: var(--org-dimmed-opacity);
 }
 
 /* ---------- The toggle ---------- */

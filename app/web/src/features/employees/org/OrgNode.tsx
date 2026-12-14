@@ -4,7 +4,7 @@ import { classNames } from '../../../lib/classNames';
 import styles from './OrgNode.module.css';
 import { childrenOf, hiddenCount, type OrgTree } from './orgTreeModel';
 import type { OrgChartPerson } from './queries';
-import { CARD_ATTRIBUTE } from './useTreeKeyboard';
+import { CARD_ATTRIBUTE, ITEM_ID_ATTRIBUTE } from './useTreeKeyboard';
 
 /** What every card in the tree needs to know, passed down unchanged. */
 export type OrgNodeContext = {
@@ -12,6 +12,8 @@ export type OrgNodeContext = {
   expanded: ReadonlySet<string>;
   viewerId: string | undefined;
   selectedId: string | undefined;
+  /** The highlighted department's slug: everyone outside it is dimmed. */
+  highlightedDepartment: string | undefined;
   /** The one item in the Tab order. */
   focusedId: string | undefined;
   onSelect: (id: string) => void;
@@ -54,11 +56,16 @@ export function OrgNode({ id, level, position, setSize, context }: OrgNodeProps)
   const isOpen = hasTeam && expanded.has(id);
   const isViewer = id === viewerId;
   const isSelected = id === selectedId;
+  // Dimmed cards stay focusable and are announced as normal: the highlight is visual only.
+  const isDimmed =
+    context.highlightedDepartment !== undefined &&
+    person.department.slug !== context.highlightedDepartment;
   const hidden = hiddenCount(tree, id, expanded);
 
   return (
     <li
       ref={context.itemRef(id)}
+      {...{ [ITEM_ID_ATTRIBUTE]: id }}
       role="treeitem"
       aria-level={level}
       aria-posinset={position}
@@ -76,6 +83,7 @@ export function OrgNode({ id, level, position, setSize, context }: OrgNodeProps)
           styles['org-node'],
           isViewer && styles['org-node--viewer'],
           isSelected && styles['org-node--selected'],
+          isDimmed && styles['org-node--dimmed'],
         )}
         onClick={() => context.onSelect(id)}
       >

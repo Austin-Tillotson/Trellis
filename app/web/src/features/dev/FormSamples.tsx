@@ -12,6 +12,22 @@ const DEPARTMENTS = [
   { value: 'product', label: 'Product (7)' },
 ];
 
+// For the search box's suggestion list: type "an" to see it narrow.
+const SUGGESTIONS = [
+  'Ana Lima',
+  'Carlos Mendes',
+  'Daniel Kim',
+  'Grace Holloway',
+  'Hannah Schulz',
+  'Jordan Reyes',
+  'Marcus Lee',
+  'Nina Alvarez',
+  'Ruby Hughes',
+  'Sam Chen',
+  'Santiago Ruiz',
+  'Tanya Brooks',
+];
+
 export function FormSamples() {
   const [name, setName] = useState('Sam');
   const [bio, setBio] = useState('Frontend focused. Design systems nerd.');
@@ -50,6 +66,7 @@ export function FormSamples() {
           placeholder="Search by name, title or skill"
           value={search}
           onChange={setSearch}
+          suggestions={SUGGESTIONS}
           className={styles['sandbox__search']}
         />
         <Select

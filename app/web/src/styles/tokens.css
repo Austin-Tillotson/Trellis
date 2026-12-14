@@ -90,6 +90,8 @@
   /** Form fields in dialogs, a little taller for comfort. */
   --control-height-lg: 38px;
   --radius-control: 8px;
+  /** One row in a list of suggestions under a search box. */
+  --suggestion-row-height: 32px;
 
   /* ---------- Layout ---------- */
   /** The app shell's top bar. Sticky things below it start this far down. */
@@ -106,11 +108,16 @@
   /** The connector lines between a manager and their team, and their rounded corners. */
   --org-connector-height: 28px;
   --org-connector-radius: 8px;
+  /** Cards outside a highlighted department. */
+  --org-dimmed-opacity: 0.35;
   /** The "−" / "+N" toggle under a card. */
   --org-toggle-height: 20px;
   /** The canvas fills the window below the top bar, page header, tabs and toolbar. */
   --org-canvas-offset: 250px;
   --org-canvas-min-height: 520px;
+  /** The toolbar's Find someone box, and the zoom level shown between − and +. */
+  --org-find-width: 260px;
+  --org-zoom-level-width: 44px;
   /** The dotted grid on the canvas: dot colour and spacing. */
   --org-canvas-dot: #24242b;
   --org-canvas-dot-spacing: 20px;
