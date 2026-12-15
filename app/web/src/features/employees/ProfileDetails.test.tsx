@@ -2,10 +2,18 @@ import { fireEvent, render, screen, within } from '@testing-library/react';
 import { MemoryRouter } from 'react-router';
 import { describe, expect, it, vi } from 'vitest';
 import type { ProfileFieldsFragment } from '../../gql/graphql';
-import { GRAPHQL_SKILL, JORDAN_ID, personSummary, profile } from '../../test/employees';
+import {
+  GRAPHQL_SKILL,
+  HELEN_ID,
+  JORDAN_ID,
+  MARCUS_ID,
+  personSummary,
+  profile,
+} from '../../test/employees';
 import { ProfileDetails } from './ProfileDetails';
 
 type Options = {
+  orgChartHref?: string;
   onClose?: () => void;
   onEdit?: () => void;
   skillHref?: (skillId: string) => string;
@@ -25,6 +33,42 @@ function section(title: string | RegExp) {
 }
 
 describe('ProfileDetails', () => {
+  it('shows the reporting line from the CEO down, each name linking to their profile', () => {
+    renderDetails(profile());
+    const line = screen.getByRole('navigation', { name: 'Reporting line' });
+    const links = within(line).getAllByRole('link');
+    expect(links.map((link) => link.textContent)).toEqual([
+      'Helen Ward',
+      'Marcus Lee',
+      'Jordan Reyes',
+    ]);
+    expect(links.map((link) => link.getAttribute('href'))).toEqual([
+      `/employees/${HELEN_ID}?q=x`,
+      `/employees/${MARCUS_ID}?q=x`,
+      `/employees/${JORDAN_ID}?q=x`,
+    ]);
+    expect(line).toHaveTextContent('Helen Ward›Marcus Lee›Jordan Reyes');
+    // An ordered list; the separators are decoration.
+    expect(within(line).getAllByRole('listitem')).toHaveLength(3);
+    expect(within(line).getAllByText('›')[0]).toHaveAttribute('aria-hidden', 'true');
+  });
+
+  it('shows no reporting line for the CEO', () => {
+    renderDetails(profile({ manager: null, reportingChain: [] }));
+    expect(screen.queryByRole('navigation', { name: 'Reporting line' })).not.toBeInTheDocument();
+  });
+
+  it('shows In org chart next to Email when given where it goes', () => {
+    const { unmount } = renderDetails(profile());
+    expect(screen.queryByRole('link', { name: 'In org chart' })).not.toBeInTheDocument();
+    unmount();
+
+    renderDetails(profile(), { orgChartHref: '/employees/org/nina' });
+    const inChart = screen.getByRole('link', { name: 'In org chart' });
+    expect(inChart).toHaveAttribute('href', '/employees/org/nina');
+    expect(inChart.parentElement).toBe(screen.getByRole('link', { name: 'Email' }).parentElement);
+  });
+
   it('shows the name as a heading, the title with pronouns, and the contact facts', () => {
     renderDetails(profile());
     expect(screen.getByRole('heading', { level: 2, name: 'Nina Alvarez' })).toBeInTheDocument();

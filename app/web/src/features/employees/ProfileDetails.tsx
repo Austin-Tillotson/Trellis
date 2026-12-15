@@ -1,5 +1,6 @@
-import { Clock, Mail, MapPin, Pencil, Phone, X, type LucideIcon } from 'lucide-react';
+import { Clock, Mail, MapPin, Network, Pencil, Phone, X, type LucideIcon } from 'lucide-react';
 import { useId, type ReactNode, type Ref } from 'react';
+import { Link } from 'react-router';
 import { PersonSummary } from '../../components/employee/PersonSummary';
 import { Avatar } from '../../components/ui/Avatar';
 import { Button } from '../../components/ui/Button';
@@ -16,6 +17,8 @@ type ProfileDetailsProps = {
   personHref: (employeeId: string) => string;
   /** Makes each skill a link, e.g. to the directory filtered by it. Static tags without. */
   skillHref?: (skillId: string) => string;
+  /** Shows "In org chart", a link here: the chart with this person selected. */
+  orgChartHref?: string;
   /** Shows a close button ("Close profile") that calls this. */
   onClose?: () => void;
   /** Shows "Edit profile" (on the viewer's own profile only) that calls this. */
@@ -27,20 +30,24 @@ type ProfileDetailsProps = {
 };
 
 /**
- * One employee's profile, top to bottom: name and title, actions, contact facts, about, skills,
- * manager and direct reports. Only presentation: the data, links and actions come in as props,
- * so it can be shown in the directory's panel, a drawer or (later) an org chart popover.
+ * One employee's profile, top to bottom: name and title, actions, contact facts, their reporting
+ * line (everyone above them, from the CEO down), about, skills, manager and direct reports. Only
+ * presentation: the data, links and actions come in as props, so it can be shown in the
+ * directory's panel, a drawer or (later) an org chart popover.
  */
 export function ProfileDetails({
   profile,
   personHref,
   skillHref,
+  orgChartHref,
   onClose,
   onEdit,
   headingId,
   headingRef,
 }: ProfileDetailsProps) {
   const reports = profile.directReports;
+  // The API gives the chain nearest first; the reporting line reads from the CEO down.
+  const reportingLine = [...profile.reportingChain].reverse();
   return (
     <div className={styles['profile-details']}>
       {/* A <div>, not <header>: in the drawer it would be read as a second page banner. */}
@@ -84,6 +91,11 @@ export function ProfileDetails({
         <ButtonLink href={`mailto:${profile.email}`} icon={Mail}>
           Email
         </ButtonLink>
+        {orgChartHref && (
+          <ButtonLink to={orgChartHref} icon={Network}>
+            In org chart
+          </ButtonLink>
+        )}
         {profile.isViewer && onEdit && (
           <Button icon={Pencil} onClick={onEdit}>
             Edit profile
@@ -109,6 +121,25 @@ export function ProfileDetails({
           {formatJoined(profile.hireDate)}
         </Fact>
       </dl>
+
+      {reportingLine.length > 0 && (
+        <nav aria-label="Reporting line" className={styles['profile-details__line']}>
+          <ol className={styles['profile-details__line-list']}>
+            {reportingLine.map((person, index) => (
+              <li key={person.id} className={styles['profile-details__line-item']}>
+                {index > 0 && (
+                  <span className={styles['profile-details__line-separator']} aria-hidden="true">
+                    ›
+                  </span>
+                )}
+                <Link to={personHref(person.id)} className={styles['profile-details__link']}>
+                  {person.displayName}
+                </Link>
+              </li>
+            ))}
+          </ol>
+        </nav>
+      )}
 
       <Section title="About">
         {profile.bio ? (

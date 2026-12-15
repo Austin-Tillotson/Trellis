@@ -74,6 +74,33 @@
 }
 
 /* Reads as the fact it is (the phone number), and shows it's a link on hover. */
+/* The reporting line under the facts: a wrapping breadcrumb from the CEO down, each name a link. */
+.profile-details__line {
+  padding: var(--space-3) var(--space-4);
+  border-bottom: 1px solid var(--border);
+  color: var(--text-2);
+  font-size: var(--text-sm);
+}
+
+.profile-details__line-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-1);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.profile-details__line-item {
+  display: flex;
+  align-items: center;
+  gap: var(--space-1);
+}
+
+.profile-details__line-separator {
+  color: var(--text-3);
+}
+
 .profile-details__link {
   color: inherit;
   text-decoration: none;

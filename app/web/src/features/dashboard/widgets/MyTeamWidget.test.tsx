@@ -48,14 +48,14 @@ describe('MyTeamWidget', () => {
       'href',
       `/employees/${LEO.id}`,
     );
-    // The whole team is listed on their manager's profile.
+    // The org chart on their manager, whose team (theirs) opens beneath them.
     expect(within(card()).getByRole('link', { name: 'View team' })).toHaveAttribute(
       'href',
-      `/employees/${JORDAN.id}`,
+      `/employees/org/${JORDAN.id}`,
     );
   });
 
-  it('shows a manager their reports, with View team on their own profile', async () => {
+  it('shows a manager their reports, with View team on themselves in the org chart', async () => {
     renderWidget([myTeamMock()]);
     expect(await screen.findByRole('region', { name: 'Reports to' })).toHaveTextContent(
       'Marcus Lee',
@@ -63,7 +63,7 @@ describe('MyTeamWidget', () => {
     expect(names(section('Your team'))).toEqual(['Nina Alvarez', 'Sam Chen', 'Leo Park']);
     expect(within(card()).getByRole('link', { name: 'View team' })).toHaveAttribute(
       'href',
-      `/employees/${JORDAN.id}`,
+      `/employees/org/${JORDAN.id}`,
     );
   });
 
@@ -72,9 +72,13 @@ describe('MyTeamWidget', () => {
     await screen.findByRole('region', { name: 'Your team' });
     expect(screen.queryByRole('region', { name: 'Reports to' })).not.toBeInTheDocument();
     expect(names(section('Your team'))).toEqual(['Marcus Lee']);
+    expect(within(card()).getByRole('link', { name: 'View team' })).toHaveAttribute(
+      'href',
+      '/employees/org/e-helen',
+    );
   });
 
-  it('lists five, then "+N more" linking to the whole team', async () => {
+  it('lists five, then "+N more" linking to the profile that lists the whole team', async () => {
     const team = Array.from({ length: 7 }, (_, i) => teamPerson(`p${i}`, `Person ${i}`));
     renderWidget([myTeamMock(JORDAN.id, { directReports: team })]);
     const yourTeam = await screen.findByRole('region', { name: 'Your team' });

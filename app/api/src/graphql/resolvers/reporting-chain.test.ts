@@ -77,4 +77,33 @@ describe.runIf(config.DATABASE_URL)('reportingChain and teamSize (local database
     // employee rows need no further query.
     expect(queries).toBe(2);
   });
+
+  it('runs the same number of statements for a profile, whatever the length of its reporting line', async () => {
+    // The fields the web's profile panel asks for (ProfileFields), including the reporting line.
+    const profile = `query ($id: ID!) {
+      employee(id: $id) {
+        id displayName initials avatarColor jobTitle preferredName pronouns email phone location
+        hireDate bio isViewer
+        skills { id name }
+        manager { id displayName initials avatarColor jobTitle }
+        directReports { id displayName initials avatarColor jobTitle }
+        reportingChain { id displayName }
+      }
+    }`;
+    const counts = [];
+    for (const [key, chainLength] of [
+      ['nina', 3],
+      ['jordan', 2],
+      ['marcus', 1],
+    ] as const) {
+      const { data, queries } = await run(profile, { id: seedId('employee', key) });
+      const employee = data.employee as { reportingChain: unknown[] };
+      expect(employee.reportingChain).toHaveLength(chainLength);
+      counts.push(queries);
+    }
+    // One batched recursive query for the chain, then at most one batched load of the people in
+    // it, so a longer line costs nothing more: Nina's (3 people) runs as many as Jordan's (2).
+    // Marcus's line is only his manager, already loaded for "manager", so it needs no load at all.
+    expect(counts).toEqual([6, 6, 5]);
+  });
 });

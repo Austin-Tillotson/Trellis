@@ -585,3 +585,60 @@ describe('OrgChartView person card', () => {
     expect(item('Nina Alvarez')).toHaveFocus();
   });
 });
+
+describe('OrgChartView from links', () => {
+  afterEach(() => {
+    Reflect.deleteProperty(Element.prototype, 'scrollTo');
+    vi.restoreAllMocks();
+  });
+
+  it('centres someone selected by a link from another page (a push, not Back)', async () => {
+    wideScreen();
+    const scrollTo = vi.fn();
+    Element.prototype.scrollTo = scrollTo;
+    const router = createMemoryRouter(
+      [
+        { path: '/employees/:employeeId', element: <p>Profile</p> },
+        { path: '/employees/org/:employeeId?', element: <OrgChartView /> },
+      ],
+      { initialEntries: ['/employees/ruby'] },
+    );
+    render(
+      <MockedProvider
+        mocks={[viewerMock('EMPLOYEE'), orgChartMock(), ...orgPersonMocks()]}
+        cache={createCache()}
+      >
+        <RouterProvider router={router} />
+      </MockedProvider>,
+    );
+    await act(() => router.navigate('/employees/org/ruby'));
+    expect(await screen.findByRole('treeitem', { name: 'Ruby Hughes' })).toHaveAttribute(
+      'aria-selected',
+      'true',
+    );
+    expect(scrollTo).toHaveBeenCalledTimes(1);
+    expect(scrollTo).toHaveBeenLastCalledWith(expect.objectContaining({ behavior: 'auto' }));
+  });
+});
+
+describe('OrgChartView from My team', () => {
+  // "View team" opens the chart on the team's manager: the viewer's manager for an employee,
+  // the viewer for a manager or admin.
+  it.each([
+    ['EMPLOYEE', 'e-jordan', 'Jordan Reyes', ['Nina Alvarez', 'Sam Chen You']],
+    ['MANAGER', 'e-jordan', 'Jordan Reyes You', ['Nina Alvarez', 'Sam Chen']],
+    ['ADMIN', 'e-priya', 'Priya Shah You', ['Omar Haddad']],
+  ] as const)(
+    'as the %s, selects the team manager with the whole team open beneath them',
+    async (role, id, manager, team) => {
+      renderAt(`/employees/org/${id}`, { role });
+      const selected = await screen.findByRole('treeitem', { name: manager });
+      expect(selected).toHaveAttribute('aria-selected', 'true');
+      expect(selected).toHaveAttribute('aria-expanded', 'true');
+      const group = within(selected).getByRole('group');
+      for (const name of team) {
+        expect(within(group).getByRole('treeitem', { name })).toBeInTheDocument();
+      }
+    },
+  );
+});

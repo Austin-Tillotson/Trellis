@@ -91,12 +91,15 @@ function OrgChart({ people, tree, viewerId }: OrgChartProps) {
   const treeRef = useRef<OrgTreeHandle>(null);
   const view = useCanvasView(canvasRef);
 
-  // A selection the visitor didn't make in the chart (a bookmark, a link, Back or Forward) is
-  // centred, at once: its path is already open. Clicks and Enter leave the view where it is.
-  const [centredFor, setCentredFor] = useState<string | undefined>(undefined);
+  // A selection the visitor didn't make in the chart is centred, at once (its path is already
+  // open): one in the URL when the chart first shows (a bookmark, or a link from a profile or the
+  // dashboard), or one reached with Back or Forward. Clicks and Enter leave the view where it is.
+  // `null` until the first render has run.
+  const [centredFor, setCentredFor] = useState<string | undefined | null>(null);
   if (selected?.id !== centredFor) {
+    const arriving = centredFor === null;
     setCentredFor(selected?.id);
-    if (selected && navigationType === NavigationType.Pop) {
+    if (selected && (arriving || navigationType === NavigationType.Pop)) {
       view.centreOn(selected.id, { instant: true });
     }
   }

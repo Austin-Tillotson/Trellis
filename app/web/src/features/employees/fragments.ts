@@ -58,5 +58,9 @@ export const ProfileFields = graphql(`
     directReports {
       ...PersonSummaryFields
     }
+    reportingChain {
+      id
+      displayName
+    }
   }
 `);

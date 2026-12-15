@@ -110,6 +110,7 @@ export function ProfilePanel({ employeeId }: ProfilePanelProps) {
           profile={profile}
           personHref={directoryLink}
           skillHref={skillLink}
+          orgChartHref={`/employees/org/${profile.id}`}
           onClose={narrow ? undefined : close}
           onEdit={() => {
             setStatus('');
