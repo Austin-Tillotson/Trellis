@@ -5,12 +5,16 @@ import { employeeResolvers } from './employee';
 import { healthResolvers } from './health';
 import { meResolvers } from './me';
 import { profileResolvers } from './profile';
+import { timeOffResolvers } from './time-off';
+import { DateScalar } from '../scalars';
 
 export const resolvers: Resolvers = {
+  Date: DateScalar,
   Query: {
     ...healthResolvers.Query,
     ...employeeResolvers.Query,
     ...meResolvers.Query,
+    ...timeOffResolvers.Query,
   },
   Mutation: {
     ...profileResolvers.Mutation,

@@ -10,6 +10,8 @@ const config: CodegenConfig = {
         contextType: '../graphql/context#GraphQLContext',
         useTypeImports: true,
         enumsAsTypes: true,
+        // Custom scalars and the TypeScript type each one is (see graphql/scalars.ts).
+        scalars: { Date: 'string' },
         // Resolvers for these types receive database rows, not the GraphQL shape. Fields that
         // don't exist on the row (displayName, department, ...) then need their own resolvers.
         mappers: {
@@ -17,6 +19,7 @@ const config: CodegenConfig = {
           Employee: '../db/schema#EmployeeRow',
           Skill: '../db/schema#SkillRow',
           EmployeeConnection: '../employees/directory#EmployeePage',
+          Holiday: '../db/schema#HolidayRow',
         },
       },
     },

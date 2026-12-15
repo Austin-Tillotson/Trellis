@@ -18,6 +18,8 @@ const config: CodegenConfig = {
       config: {
         useTypeImports: true,
         enumsAsTypes: true,
+        // The API's custom scalars: a Date is a 'YYYY-MM-DD' string.
+        scalars: { Date: 'string' },
       },
     },
   },

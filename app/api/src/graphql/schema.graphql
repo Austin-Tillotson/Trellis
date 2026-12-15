@@ -10,7 +10,14 @@ type Query {
   employeeFilterOptions: EmployeeFilterOptions!
   "Every active employee, sorted by last name then first name, for drawing the org chart. Build the tree from managerId."
   orgChart: [Employee!]!
+  "The signed-in employee's balances for a year from 2000 to 2100 (default: this year), in the order VACATION, SICK, PERSONAL."
+  myLeaveBalances(year: Int): [LeaveBalance!]!
+  "Company holidays between two dates, inclusive, sorted by date. At most 400 days apart."
+  holidays(from: Date!, to: Date!): [Holiday!]!
 }
+
+"A calendar day with no time or time zone, written YYYY-MM-DD, e.g. \"2027-01-04\". Impossible dates are rejected."
+scalar Date
 
 type Mutation {
   """
@@ -136,8 +143,8 @@ type Employee {
   pronouns: String
   phone: String
   bio: String
-  "ISO date (YYYY-MM-DD) they joined."
-  hireDate: String!
+  "The day they joined."
+  hireDate: Date!
   "Their manager's ID, or null for the CEO. Cheaper than manager { id } when only the link is needed."
   managerId: ID
   "Null only for the CEO."
@@ -160,5 +167,37 @@ type Employee {
 "A skill from the shared catalogue. Names are unique ignoring case."
 type Skill {
   id: ID!
+  name: String!
+}
+
+"The kinds of leave. Names and colours are the web app's."
+enum LeaveType {
+  VACATION
+  SICK
+  PERSONAL
+}
+
+"""
+One type of leave for one year, in days (steps of 0.5). A request counts against the year it
+starts in.
+"""
+type LeaveBalance {
+  type: LeaveType!
+  year: Int!
+  "Days allowed this year."
+  allowance: Float!
+  "Approved days in requests starting this year."
+  used: Float!
+  "Pending days in requests starting this year."
+  pending: Float!
+  "allowance - used - pending. What a new request may spend."
+  remaining: Float!
+}
+
+"A company holiday: a day off for everyone, not counted when working out what leave costs."
+type Holiday {
+  id: ID!
+  "The day it's observed, which may differ from the usual date when that falls on a weekend."
+  date: Date!
   name: String!
 }
