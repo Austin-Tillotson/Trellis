@@ -4,6 +4,7 @@ import { sql } from 'drizzle-orm';
 import { beforeAll, describe, expect, it, vi } from 'vitest';
 import { config } from '../../config';
 import { type Db, getDb } from '../client';
+import { seedLeaveStories } from './data/time-off';
 import { seed } from './index';
 
 // Never touch a real Cognito user pool from tests, even if .env sets AUTH_MODE=cognito.
@@ -20,12 +21,29 @@ async function snapshot() {
   const links = await getDb().execute<{ employee_id: string; skill_id: string; position: number }>(
     sql`select employee_id, skill_id, position from employee_skills order by employee_id, position`,
   );
-  return { people: people.rows, skills: skills.rows, links: links.rows };
+  // Every column of the requests, timestamps included: their times (submitted, decided,
+  // cancelled) come from the seed date, so the same day must give exactly the same rows.
+  // Allowances and holidays, like the tables above, leave out the row timestamps the database
+  // sets on insert.
+  const leave = await getDb().execute(sql`select * from leave_requests order by id`);
+  const allowances = await getDb().execute(
+    sql`select id, employee_id, leave_type, year, allowance_half_days from leave_allowances
+        order by id`,
+  );
+  const holidays = await getDb().execute(sql`select id, date, name from holidays order by id`);
+  return {
+    people: people.rows,
+    skills: skills.rows,
+    links: links.rows,
+    leave: leave.rows,
+    allowances: allowances.rows,
+    holidays: holidays.rows,
+  };
 }
 
 describe.runIf(config.DATABASE_URL)('seed (integration)', () => {
   beforeAll(async () => {
-    await seed(getDb(), skipDemoUsers);
+    await seed(getDb(), { prepare: skipDemoUsers });
   });
 
   it('loads about 50 employees with no broken manager links', async () => {
@@ -83,11 +101,36 @@ describe.runIf(config.DATABASE_URL)('seed (integration)', () => {
     ]);
   });
 
-  it('gives the same result when run twice', async () => {
+  it('gives the same result when run twice on the same day', async () => {
     const before = await snapshot();
-    const summary = await seed(getDb(), skipDemoUsers);
-    expect(summary).toEqual({ departments: 7, employees: 50, skills: 40, demoUsers: 'skipped' });
+    const summary = await seed(getDb(), { prepare: skipDemoUsers });
+    expect(summary).toEqual({
+      departments: 7,
+      employees: 50,
+      skills: 40,
+      allowances: 450,
+      holidays: 36,
+      leaveRequests: seedLeaveStories.length,
+      demoUsers: 'skipped',
+    });
     expect(await snapshot()).toEqual(before);
+  });
+
+  it('loads the time off for a fixed day, then the real one again', async () => {
+    // Fixed: so the rows are known. Other test files read the global setup's data for today,
+    // so the real date goes back in afterwards.
+    try {
+      await seed(getDb(), { today: '2026-12-14', prepare: skipDemoUsers });
+      const result = await getDb().execute<{ start_date: string; status: string }>(sql`
+        select r.start_date::text, r.status from leave_requests r
+        join employees e on e.id = r.employee_id
+        where e.auth_username = 'demo-employee' and r.status = 'PENDING'`);
+      // 15 working days after Mon Dec 14, skipping Christmas Eve, Christmas, New Year's Eve and
+      // New Year's Day.
+      expect(result.rows).toEqual([{ start_date: '2027-01-08', status: 'PENDING' }]);
+    } finally {
+      await seed(getDb(), { prepare: skipDemoUsers });
+    }
   });
 });
 
@@ -96,7 +139,7 @@ describe('seed with a broken Cognito setup', () => {
     const db = { transaction: vi.fn(), execute: vi.fn() };
     const prepare = () => Promise.reject(new Error('DEMO_PASSWORD_PARAM must be set'));
 
-    await expect(seed(db as unknown as Db, prepare)).rejects.toThrow('DEMO_PASSWORD_PARAM');
+    await expect(seed(db as unknown as Db, { prepare })).rejects.toThrow('DEMO_PASSWORD_PARAM');
     expect(db.transaction).not.toHaveBeenCalled();
     expect(db.execute).not.toHaveBeenCalled();
   });
@@ -109,7 +152,7 @@ describe('seed with a broken Cognito setup', () => {
       return Promise.resolve();
     });
 
-    const summary = await seed(db as unknown as Db, () => Promise.resolve(sync));
+    const summary = await seed(db as unknown as Db, { prepare: () => Promise.resolve(sync) });
 
     expect(order).toEqual(['transaction', 'cognito']);
     expect(summary.demoUsers).toBe('synced');

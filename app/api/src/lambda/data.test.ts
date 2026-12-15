@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { config } from '../config';
+import { seedLeaveStories } from '../db/seed/data/time-off';
 import { handler as migrate } from './migrate';
 import { handler as seed } from './seed';
 
@@ -16,6 +17,9 @@ describe.runIf(config.DATABASE_URL)('data Lambdas (against the local database)',
       departments: 7,
       employees: 50,
       skills: 40,
+      allowances: 450,
+      holidays: 36,
+      leaveRequests: seedLeaveStories.length,
       demoUsers: 'skipped',
     });
   });
