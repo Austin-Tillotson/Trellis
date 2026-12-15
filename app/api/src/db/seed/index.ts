@@ -1,7 +1,15 @@
 import { sql } from 'drizzle-orm';
 import { type DemoUserSync, prepareDemoUsers } from '../../auth/ensure-demo-users';
 import type { Db } from '../client';
-import { departments, employeeSkills, employees, skills } from '../schema';
+import {
+  departments,
+  employeeSkills,
+  employees,
+  holidays,
+  leaveAllowances,
+  leaveRequests,
+  skills,
+} from '../schema';
 import {
   buildDepartmentRows,
   buildEmployeeRows,
@@ -58,8 +66,11 @@ export async function seed(
   const syncDemoUsers = await prepare();
 
   await db.transaction(async (tx) => {
-    // CASCADE also empties tables that reference these, such as employee_skills.
-    await tx.execute(sql`truncate table ${employees}, ${departments}, ${skills} cascade`);
+    // CASCADE also empties tables that reference these, such as employee_skills. The time off
+    // tables are named anyway: holidays reference nothing, and naming the others says they reset.
+    await tx.execute(
+      sql`truncate table ${employees}, ${departments}, ${skills}, ${leaveAllowances}, ${leaveRequests}, ${holidays} cascade`,
+    );
     await tx.insert(departments).values(departmentRows);
     await tx.insert(employees).values(employeeRows);
     await tx.insert(skills).values(skillRows);
