@@ -8,13 +8,25 @@ type OrgChartLegendProps = {
   departments: readonly ChartDepartment[];
   /** The highlighted department's slug, if any: its entry is emphasised. */
   highlighted: string | undefined;
+  /** The person card is showing in the opposite corner: keep clear of it. */
+  besideCard?: boolean;
 };
 
 /** What each card's colour bar means: one entry per department in the chart. */
-export function OrgChartLegend({ departments, highlighted }: OrgChartLegendProps) {
+export function OrgChartLegend({
+  departments,
+  highlighted,
+  besideCard = false,
+}: OrgChartLegendProps) {
   if (departments.length === 0) return null;
   return (
-    <ul className={styles['org-chart-legend']} aria-label="Department colours">
+    <ul
+      className={classNames(
+        styles['org-chart-legend'],
+        besideCard && styles['org-chart-legend--beside-card'],
+      )}
+      aria-label="Department colours"
+    >
       {departments.map((department) => {
         const active = department.slug === highlighted;
         return (

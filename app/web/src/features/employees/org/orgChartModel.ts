@@ -60,3 +60,16 @@ export function stepZoom(zoom: number, direction: 1 | -1): number {
 export function formatZoom(zoom: number): string {
   return `${Math.round(zoom * 100)}%`;
 }
+
+/**
+ * The person card's Team fact: "No reports", "Leads 3" when everyone below reports to them
+ * directly, or "Leads 12 (3 direct)".
+ *
+ * @param teamSize - Everyone below them, at any depth.
+ * @param directReportCount - Those who report to them directly.
+ */
+export function describeTeam(teamSize: number, directReportCount: number): string {
+  if (teamSize === 0) return 'No reports';
+  if (teamSize === directReportCount) return `Leads ${teamSize}`;
+  return `Leads ${teamSize} (${directReportCount} direct)`;
+}

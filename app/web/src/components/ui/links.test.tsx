@@ -1,6 +1,13 @@
 import { fireEvent, render, screen, within } from '@testing-library/react';
-import { List, Mail, Network } from 'lucide-react';
-import { MemoryRouter, Route, Routes, useLocation } from 'react-router';
+import { List, Mail, Network, User } from 'lucide-react';
+import {
+  createMemoryRouter,
+  MemoryRouter,
+  Route,
+  RouterProvider,
+  Routes,
+  useLocation,
+} from 'react-router';
 import { describe, expect, it, vi } from 'vitest';
 import { ButtonLink } from './ButtonLink';
 import { Dialog } from './Dialog';
@@ -19,6 +26,31 @@ describe('ButtonLink', () => {
     expect(link).toHaveAttribute('href', 'mailto:a@b.dev');
     expect(link.className).toMatch(/button--primary/);
     expect(link.className).toMatch(/button--sm/);
+  });
+
+  it('with `to`, is a router link that moves within the app', () => {
+    const router = createMemoryRouter(
+      [
+        {
+          path: '/',
+          element: (
+            <ButtonLink to="/employees/nina" icon={User}>
+              Full profile
+            </ButtonLink>
+          ),
+        },
+        { path: '/employees/:id', element: <p>Profile page</p> },
+      ],
+      { initialEntries: ['/'] },
+    );
+    render(<RouterProvider router={router} />);
+    const link = screen.getByRole('link', { name: 'Full profile' });
+    expect(link).toHaveAttribute('href', '/employees/nina');
+    expect(link.className).toMatch(/button--secondary/);
+
+    fireEvent.click(link);
+    expect(router.state.location.pathname).toBe('/employees/nina');
+    expect(screen.getByText('Profile page')).toBeInTheDocument();
   });
 });
 

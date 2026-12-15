@@ -5,7 +5,7 @@ import { createMemoryRouter, RouterProvider } from 'react-router';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { Role } from '../../../gql/graphql';
 import { createCache } from '../../../lib/apollo';
-import { orgChartErrorMock, orgChartMock, ORG_CHART } from '../../../test/orgChart';
+import { orgChartErrorMock, orgChartMock, orgPersonMocks, ORG_CHART } from '../../../test/orgChart';
 import { viewerMock } from '../../../test/viewer';
 import { OrgChartView } from './OrgChartView';
 
@@ -22,7 +22,7 @@ function renderAt(
     { initialEntries: [url] },
   );
   render(
-    <MockedProvider mocks={[viewerMock(role), ...mocks]} cache={createCache()}>
+    <MockedProvider mocks={[viewerMock(role), ...mocks, ...orgPersonMocks()]} cache={createCache()}>
       <RouterProvider router={router} />
     </MockedProvider>,
   );
@@ -47,6 +47,22 @@ const item = (name: string) => screen.getByRole('treeitem', { name });
 /** Presses a key on whatever has focus. */
 function press(key: string) {
   fireEvent.keyDown(document.activeElement ?? document.body, { key });
+}
+
+/** Makes `(min-width: 768px)` match, as on a tablet or desktop (tests otherwise run as a phone). */
+function wideScreen() {
+  const original = window.matchMedia.bind(window);
+  vi.spyOn(window, 'matchMedia').mockImplementation((query) => ({
+    ...original(query),
+    matches: query === '(min-width: 768px)',
+  }));
+}
+
+/** A person card's facts, as "Label: value" lines. */
+function factsOf(card: HTMLElement): string[] {
+  return [...card.querySelectorAll('dt')].map(
+    (dt) => `${dt.textContent}: ${dt.nextElementSibling?.textContent ?? ''}`,
+  );
 }
 
 describe('OrgChartView', () => {
@@ -228,15 +244,6 @@ describe('OrgChartView toolbar', () => {
     vi.restoreAllMocks();
   });
 
-  /** Makes `(min-width: 768px)` match, as on a tablet or desktop. */
-  function wideScreen() {
-    const original = window.matchMedia.bind(window);
-    vi.spyOn(window, 'matchMedia').mockImplementation((query) => ({
-      ...original(query),
-      matches: query === '(min-width: 768px)',
-    }));
-  }
-
   const findBox = () => screen.getByRole('combobox', { name: 'Find someone in the chart' });
   const departmentSelect = () => screen.getByRole('combobox', { name: 'Highlight a department' });
   const button = (name: string) => screen.getByRole('button', { name });
@@ -295,11 +302,13 @@ describe('OrgChartView toolbar', () => {
     await screen.findByRole('tree');
     fireEvent.input(findBox(), { target: { value: 'Xyz' }, inputType: 'insertText' });
     fireEvent.submit(findBox().closest('form')!);
-    expect(screen.getByRole('status')).toHaveTextContent('No one called "Xyz"');
+    expect(within(findBox().closest('form')!).getByRole('status')).toHaveTextContent(
+      'No one called "Xyz"',
+    );
     expect(router.state.location.pathname).toBe('/employees/org');
 
     fireEvent.input(findBox(), { target: { value: 'Xy' }, inputType: 'deleteContentBackward' });
-    expect(screen.getByRole('status')).toBeEmptyDOMElement();
+    expect(within(findBox().closest('form')!).getByRole('status')).toBeEmptyDOMElement();
   });
 
   it('highlights a department: dims everyone else, opens its people, and Back undoes it', async () => {
@@ -400,5 +409,179 @@ describe('OrgChartView toolbar', () => {
     expect(level).toHaveTextContent('50%');
     expect(tree.style.zoom).toBe('0.5');
     expect(button('Zoom out')).toBeDisabled();
+  });
+});
+
+describe('OrgChartView person card', () => {
+  afterEach(() => {
+    Reflect.deleteProperty(Element.prototype, 'scrollTo');
+    vi.restoreAllMocks();
+  });
+
+  const card = (name: string) => screen.getByRole('region', { name });
+  /** Clicks a person's card in the tree (the card inside their tree item). */
+  const clickCard = (name: string) => fireEvent.click(item(name).firstElementChild!);
+
+  it('opens on a click, in the URL, keeping focus in the tree; Back returns to the last one', async () => {
+    wideScreen();
+    const router = renderAt('/employees/org?department=engineering');
+    await screen.findByRole('tree');
+    expect(screen.queryByRole('region')).not.toBeInTheDocument();
+
+    clickCard('Nina Alvarez');
+    expect(router.state.location.pathname).toBe('/employees/org/nina');
+    expect(router.state.location.search).toBe('?department=engineering');
+    expect(card('Nina Alvarez')).toBeInTheDocument();
+    expect(item('Nina Alvarez')).toHaveFocus();
+    // The canvas leaves room on the right, so nobody has to stay under the card.
+    expect(
+      document.querySelector('[class*="org-chart-canvas__content--beside-card"]'),
+    ).not.toBeNull();
+
+    press('ArrowUp');
+    expect(item('Jordan Reyes')).toHaveFocus();
+    press('Enter');
+    expect(card('Jordan Reyes')).toBeInTheDocument();
+    expect(item('Jordan Reyes')).toHaveFocus();
+    // The card comes after the tree, so Tab reaches it next.
+    expect(
+      screen.getByRole('tree').compareDocumentPosition(card('Jordan Reyes')) &
+        Node.DOCUMENT_POSITION_FOLLOWING,
+    ).toBeTruthy();
+
+    await act(() => router.navigate(-1));
+    expect(card('Nina Alvarez')).toBeInTheDocument();
+  });
+
+  it("shows the CEO's facts: no manager, and everyone below her", async () => {
+    wideScreen();
+    renderAt('/employees/org/helen');
+    const helen = await screen.findByRole('region', { name: 'Helen Ward' });
+    expect(within(helen).getByText('Chief Executive Officer')).toBeInTheDocument();
+    // Location and team load separately, with placeholders meanwhile.
+    expect(helen.querySelector('dl')).toHaveAttribute('aria-busy', 'true');
+    expect(await within(helen).findByText('New York')).toBeInTheDocument();
+    expect(factsOf(helen)).toEqual([
+      'Department: Executive',
+      'Location: New York',
+      'Team: Leads 8 (3 direct)',
+    ]);
+  });
+
+  it("shows a manager's facts, with their manager as a button that selects them", async () => {
+    wideScreen();
+    const router = renderAt('/employees/org/e-jordan');
+    const jordan = await screen.findByRole('region', { name: 'Jordan Reyes' });
+    await within(jordan).findByText('Denver');
+    expect(factsOf(jordan)).toEqual([
+      'Department: Engineering',
+      'Location: Denver',
+      'Manager: Marcus Lee',
+      'Team: Leads 2',
+    ]);
+
+    fireEvent.click(within(jordan).getByRole('button', { name: 'Marcus Lee' }));
+    expect(router.state.location.pathname).toBe('/employees/org/marcus');
+    expect(card('Marcus Lee')).toBeInTheDocument();
+    expect(item('Marcus Lee')).toHaveFocus();
+  });
+
+  it('shows "No reports" for someone without a team, and links to their full profile', async () => {
+    wideScreen();
+    renderAt('/employees/org/nina');
+    const nina = await screen.findByRole('region', { name: 'Nina Alvarez' });
+    expect(await within(nina).findByText('No reports')).toBeInTheDocument();
+    expect(within(nina).getByRole('link', { name: 'Full profile' })).toHaveAttribute(
+      'href',
+      '/employees/nina',
+    );
+  });
+
+  it('Focus opens the path to the person and their own team, and centres them', async () => {
+    wideScreen();
+    const scrollTo = vi.fn();
+    Element.prototype.scrollTo = scrollTo;
+    renderAt('/employees/org/e-jordan');
+    await screen.findByRole('region', { name: 'Jordan Reyes' });
+    fireEvent.click(screen.getByRole('button', { name: 'Collapse all' }));
+    expect(visibleNames()).toEqual(['Helen Ward']);
+    scrollTo.mockClear();
+
+    fireEvent.click(within(card('Jordan Reyes')).getByRole('button', { name: 'Focus' }));
+    expect(item('Marcus Lee')).toHaveAttribute('aria-expanded', 'true');
+    expect(item('Jordan Reyes')).toHaveAttribute('aria-expanded', 'true');
+    expect(item('Nina Alvarez')).toBeInTheDocument();
+    expect(scrollTo).toHaveBeenCalledTimes(1);
+  });
+
+  it('centres a selection from a bookmark or Back, but not one clicked in the chart', async () => {
+    wideScreen();
+    const scrollTo = vi.fn();
+    Element.prototype.scrollTo = scrollTo;
+    const router = renderAt('/employees/org/ruby');
+    await screen.findByRole('region', { name: 'Ruby Hughes' });
+    expect(item('Elena Rossi')).toHaveAttribute('aria-expanded', 'true');
+    expect(item('Ruby Hughes')).toHaveAttribute('aria-selected', 'true');
+    expect(scrollTo).toHaveBeenCalledTimes(1);
+    // At once: a smooth scroll can be cut short while a freshly loaded page settles.
+    expect(scrollTo).toHaveBeenLastCalledWith(expect.objectContaining({ behavior: 'auto' }));
+
+    clickCard('Helen Ward');
+    expect(scrollTo).toHaveBeenCalledTimes(1);
+
+    await act(() => router.navigate(-1));
+    expect(card('Ruby Hughes')).toBeInTheDocument();
+    expect(scrollTo).toHaveBeenCalledTimes(2);
+  });
+
+  it('closes with its close button or Escape in the tree, keeping the department, focus back in the tree', async () => {
+    wideScreen();
+    const router = renderAt('/employees/org/nina?department=engineering');
+    const nina = await screen.findByRole('region', { name: 'Nina Alvarez' });
+
+    fireEvent.click(within(nina).getByRole('button', { name: 'Close' }));
+    expect(router.state.location.pathname).toBe('/employees/org');
+    expect(router.state.location.search).toBe('?department=engineering');
+    expect(screen.queryByRole('region')).not.toBeInTheDocument();
+    expect(document.querySelector('[class*="org-chart-canvas__content--beside-card"]')).toBeNull();
+    expect(item('Nina Alvarez')).toHaveFocus();
+    expect(item('Nina Alvarez')).toHaveAttribute('aria-selected', 'false');
+
+    press('Enter');
+    expect(card('Nina Alvarez')).toBeInTheDocument();
+    press('Escape');
+    expect(router.state.location.pathname).toBe('/employees/org');
+    expect(item('Nina Alvarez')).toHaveFocus();
+  });
+
+  it('says when the URL names someone not in the chart, and selects nobody', async () => {
+    wideScreen();
+    renderAt('/employees/org/someone-who-left');
+    await screen.findByRole('tree');
+    expect(screen.getByText("That person isn't in the org chart")).toHaveAttribute(
+      'role',
+      'status',
+    );
+    expect(screen.queryByRole('region')).not.toBeInTheDocument();
+    expect(
+      screen.getAllByRole('treeitem').filter((li) => li.getAttribute('aria-selected') === 'true'),
+    ).toEqual([]);
+  });
+
+  it('is a drawer on phones, closing with focus back on the tree card', async () => {
+    const router = renderAt('/employees/org');
+    await screen.findByRole('tree');
+    clickCard('Nina Alvarez');
+
+    const drawer = screen.getByRole('dialog', { name: 'Nina Alvarez' });
+    expect(drawer.className).toMatch(/drawer--bottom/);
+    expect(screen.queryByRole('region')).not.toBeInTheDocument();
+    expect(await within(drawer).findByText('No reports')).toBeInTheDocument();
+    expect(factsOf(drawer)).toContain('Manager: Jordan Reyes');
+
+    fireEvent.click(within(drawer).getByRole('button', { name: 'Close' }));
+    expect(router.state.location.pathname).toBe('/employees/org');
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+    expect(item('Nina Alvarez')).toHaveFocus();
   });
 });

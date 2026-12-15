@@ -18,6 +18,8 @@ type OrgTreeProps = {
   zoom?: number;
   /** A click on a card, or Enter or Space on it. */
   onSelect: (id: string) => void;
+  /** Escape in the tree, while someone is selected. */
+  onClearSelection?: () => void;
   /** For moving focus into the tree from outside it, e.g. after Find someone. */
   ref?: Ref<OrgTreeHandle>;
 };
@@ -29,8 +31,9 @@ export type OrgTreeHandle = {
 
 /**
  * The org chart as a WAI-ARIA tree: one Tab stop, arrow keys to move, nested groups for teams.
- * Focus starts on the selected person, or else the viewer. A click on a card or its toggle also
- * moves focus there, so the keyboard carries on from wherever the mouse was.
+ * Focus starts on the selected person, or else the viewer. Escape clears the selection. A click
+ * on a card or its toggle also moves focus there, so the keyboard carries on from wherever the
+ * mouse was.
  */
 export function OrgTree({
   tree,
@@ -40,6 +43,7 @@ export function OrgTree({
   highlightedDepartment,
   zoom = 1,
   onSelect,
+  onClearSelection,
   ref,
 }: OrgTreeProps) {
   const visible = useMemo(() => visibleNodes(tree, expansion.expanded), [tree, expansion.expanded]);
@@ -78,7 +82,14 @@ export function OrgTree({
       className={styles['org-tree']}
       // CSS zoom (not a transform), so layout, scrolling and focus outlines stay correct.
       style={zoom === 1 ? undefined : { zoom }}
-      onKeyDown={keyboard.onKeyDown}
+      onKeyDown={(event) => {
+        if (event.key === 'Escape' && selectedId && onClearSelection) {
+          event.preventDefault();
+          onClearSelection();
+          return;
+        }
+        keyboard.onKeyDown(event);
+      }}
     >
       {tree.roots.map((id, index) => (
         <OrgNode

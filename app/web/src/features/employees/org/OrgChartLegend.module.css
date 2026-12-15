@@ -29,4 +29,9 @@
     z-index: 1;
     max-width: calc(100% - 2 * var(--space-4));
   }
+
+  /* Leaves room for the person card in the bottom-right corner. */
+  .org-chart-legend--beside-card {
+    max-width: calc(100% - var(--org-person-card-width) - 3 * var(--space-4));
+  }
 }

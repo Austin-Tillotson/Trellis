@@ -1,0 +1,89 @@
+/* Org-person-card block: the selected person's summary. Header (avatar, name, title, close), a
+   two-column list of facts, then the actions side by side. As a --panel it floats in the
+   canvas's bottom-right corner (from 768px; on phones the same content sits in a drawer). */
+.org-person-card__header {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  padding: var(--space-4);
+  border-bottom: 1px solid var(--border);
+}
+
+.org-person-card__who {
+  flex: 1;
+  min-width: 0;
+}
+
+.org-person-card__name {
+  margin: 0;
+  font-size: var(--text-lg);
+  font-weight: var(--weight-semibold);
+  line-height: var(--leading-tight);
+}
+
+.org-person-card__title {
+  margin: 0;
+  color: var(--text-2);
+  font-size: var(--text-sm);
+}
+
+.org-person-card__facts {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  align-items: center;
+  gap: var(--space-2) var(--space-3);
+  margin: 0;
+  padding: var(--space-3) var(--space-4);
+  border-bottom: 1px solid var(--border);
+  font-size: var(--text-sm);
+}
+
+.org-person-card__facts dt {
+  color: var(--text-3);
+}
+
+.org-person-card__facts dd {
+  min-width: 0;
+  margin: 0;
+}
+
+/* The manager's name: a link-styled button that selects them in the chart. */
+.org-person-card__manager {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--accent-text);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.org-person-card__manager:hover {
+  text-decoration: underline;
+}
+
+.org-person-card__muted {
+  color: var(--text-3);
+}
+
+.org-person-card__actions {
+  display: flex;
+  gap: var(--space-2);
+  padding: var(--space-3) var(--space-4);
+}
+
+.org-person-card__actions > * {
+  flex: 1;
+}
+
+.org-person-card--panel {
+  position: absolute;
+  right: var(--space-4);
+  bottom: var(--space-4);
+  z-index: 2;
+  width: var(--org-person-card-width);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--surface);
+  box-shadow: var(--shadow-modal);
+}

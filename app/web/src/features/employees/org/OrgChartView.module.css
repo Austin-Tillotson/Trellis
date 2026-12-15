@@ -1,0 +1,12 @@
+/* Org-chart-view block: what the view adds around the toolbar and canvas. __message says when the
+   URL names someone who isn't in the chart; it's a live region, so it's always there, and takes
+   no room while empty. */
+.org-chart-view__message {
+  margin: 0;
+  color: var(--text-2);
+  font-size: var(--text-sm);
+}
+
+.org-chart-view__message:not(:empty) {
+  margin-bottom: var(--space-3);
+}

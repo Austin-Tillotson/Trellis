@@ -18,9 +18,11 @@ export type CanvasView = {
   /**
    * Scrolls a person's card to the middle of the canvas (on phones, of the page), after the
    * render that shows it (so open their path in the same event). Smooth, unless the visitor
-   * prefers reduced motion.
+   * prefers reduced motion or `instant` is set: for a selection made outside the chart (a page
+   * that has just loaded, or Back and Forward), where a smooth scroll can be cut short while the
+   * page settles, and where jumping straight there reads better anyway.
    */
-  centreOn: (id: string) => void;
+  centreOn: (id: string, options?: { instant?: boolean }) => void;
 };
 
 /** The canvas's visible area and scroll position, for the pure scroll maths. */
@@ -71,7 +73,7 @@ export function useCanvasView(canvasRef: RefObject<HTMLElement | null>): CanvasV
   const canvasScrolls = useMediaQuery('(min-width: 768px)');
   const [zoom, setZoom] = useState<number>(DEFAULT_ZOOM);
   // Each request is a new object, so asking for the same person twice still scrolls.
-  const [centreRequest, setCentreRequest] = useState<{ id: string } | null>(null);
+  const [centreRequest, setCentreRequest] = useState<{ id: string; instant: boolean } | null>(null);
   // The card nearest the middle before a zoom, and how far from the middle it was, so the view
   // can be put back around it once the new zoom is laid out.
   const zoomAnchor = useRef<{ card: Element; offset: { x: number; y: number }; ratio: number }>(
@@ -99,7 +101,7 @@ export function useCanvasView(canvasRef: RefObject<HTMLElement | null>): CanvasV
     if (!centreRequest || !canvas) return;
     const card = findCard(canvas, centreRequest.id);
     if (!card) return;
-    const behavior = reduceMotion ? 'auto' : 'smooth';
+    const behavior = reduceMotion || centreRequest.instant ? 'auto' : 'smooth';
     // scrollTo and scrollIntoView are missing in jsdom.
     if (!canvasScrolls) {
       card.scrollIntoView?.({ block: 'center', behavior });
@@ -128,6 +130,6 @@ export function useCanvasView(canvasRef: RefObject<HTMLElement | null>): CanvasV
     zoom,
     zoomIn: zoomedIn === zoom ? undefined : () => zoomTo(zoomedIn),
     zoomOut: zoomedOut === zoom ? undefined : () => zoomTo(zoomedOut),
-    centreOn: (id) => setCentreRequest({ id }),
+    centreOn: (id, options) => setCentreRequest({ id, instant: options?.instant ?? false }),
   };
 }

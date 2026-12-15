@@ -33,4 +33,15 @@
     min-width: 100%;
     padding: var(--space-7) var(--space-7) var(--space-8);
   }
+
+  /* Room for the person card over the bottom-right corner, added on top of the canvas's width
+     rather than taken out of it: with content-box sizing, the area the chart is centred in stays
+     the canvas's width less the usual padding, and the wider right padding only adds scroll room.
+     So a chart that fits doesn't move when the card opens or closes (the canvas may gain a
+     horizontal scrollbar), and a card at a wide chart's right edge can be scrolled clear. */
+  .org-chart-canvas__content--beside-card {
+    box-sizing: content-box;
+    min-width: calc(100% - 2 * var(--space-7));
+    padding-right: calc(var(--space-7) + var(--org-person-card-width) + var(--space-4));
+  }
 }

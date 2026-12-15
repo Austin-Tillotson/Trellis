@@ -26,3 +26,18 @@ export const OrgChartQuery = graphql(`
 
 /** One person on the chart, as `OrgChartQuery` returns them. */
 export type OrgChartPerson = OrgChartQueryResult['orgChart'][number];
+
+/**
+ * What the person card adds to the chart's own data for the selected person: where they work
+ * and how many people they lead. `employee` is null for an unknown or departed person.
+ */
+export const OrgPersonQuery = graphql(`
+  query OrgPerson($id: ID!) {
+    employee(id: $id) {
+      id
+      location
+      teamSize
+      directReportCount
+    }
+  }
+`);

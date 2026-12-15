@@ -115,6 +115,8 @@
   /** The canvas fills the window below the top bar, page header, tabs and toolbar. */
   --org-canvas-offset: 250px;
   --org-canvas-min-height: 520px;
+  /** The selected person's card over the canvas. */
+  --org-person-card-width: 280px;
   /** The toolbar's Find someone box, and the zoom level shown between − and +. */
   --org-find-width: 260px;
   --org-zoom-level-width: 44px;
@@ -125,6 +127,8 @@
   /* ---------- Overlays ---------- */
   --dialog-width: 520px;
   --drawer-width: 400px;
+  /** The most of the screen's height a drawer from the bottom may take. */
+  --drawer-max-height: 85dvh;
 
   /* ---------- Radius ---------- */
   /** Tiny marks, such as a department's colour square. */

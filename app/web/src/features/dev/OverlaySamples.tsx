@@ -10,6 +10,7 @@ import styles from './UiSandbox.module.css';
 export function OverlaySamples() {
   const [dialogOpen, setDialogOpen] = useState(false);
   const [drawerOpen, setDrawerOpen] = useState(false);
+  const [bottomDrawerOpen, setBottomDrawerOpen] = useState(false);
   const [confirmOpen, setConfirmOpen] = useState(false);
   const closeDialog = () => setDialogOpen(false);
   const closeConfirm = () => {
@@ -20,6 +21,7 @@ export function OverlaySamples() {
     <div className={styles['sandbox__row']}>
       <Button onClick={() => setDialogOpen(true)}>Open dialog</Button>
       <Button onClick={() => setDrawerOpen(true)}>Open drawer</Button>
+      <Button onClick={() => setBottomDrawerOpen(true)}>Open drawer from the bottom</Button>
       <Button onClick={() => setConfirmOpen(true)}>Open confirm dialog</Button>
 
       <Dialog
@@ -47,6 +49,18 @@ export function OverlaySamples() {
         <p className={styles['sandbox__text']}>
           A drawer holds a detail view on small screens, such as an employee&apos;s profile. Press
           Escape, click outside or use the close button.
+        </p>
+      </Drawer>
+
+      <Drawer
+        side="bottom"
+        open={bottomDrawerOpen}
+        onClose={() => setBottomDrawerOpen(false)}
+        title="Nina Alvarez"
+      >
+        <p className={styles['sandbox__text']}>
+          A drawer from the bottom holds short details on phones, such as the person picked in the
+          org chart. It&apos;s as tall as its content.
         </p>
       </Drawer>
     </div>

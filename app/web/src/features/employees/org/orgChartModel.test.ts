@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { centreScroll, offsetFromCentre, scrollKeepingAnchor } from './canvasScroll';
 import {
   departmentsIn,
+  describeTeam,
   findByName,
   formatZoom,
   openForDepartment,
@@ -131,5 +132,14 @@ describe('scrollKeepingAnchor', () => {
       left: 0,
       top: 0,
     });
+  });
+});
+
+describe('describeTeam', () => {
+  it('says how many people someone leads, and how many directly when that differs', () => {
+    expect(describeTeam(0, 0)).toBe('No reports');
+    expect(describeTeam(3, 3)).toBe('Leads 3');
+    expect(describeTeam(1, 1)).toBe('Leads 1');
+    expect(describeTeam(12, 3)).toBe('Leads 12 (3 direct)');
   });
 });

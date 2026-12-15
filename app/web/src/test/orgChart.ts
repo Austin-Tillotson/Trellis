@@ -11,7 +11,11 @@
 //     └─ Priya Shah           (demo admin, e-priya)
 //        └─ Omar Haddad
 import type { MockLink } from '@apollo/client/testing';
-import { OrgChartQuery, type OrgChartPerson } from '../features/employees/org/queries';
+import {
+  OrgChartQuery,
+  OrgPersonQuery,
+  type OrgChartPerson,
+} from '../features/employees/org/queries';
 
 const ENGINEERING = {
   __typename: 'Department',
@@ -83,4 +87,36 @@ export function orgChartMock(people: OrgChartPerson[] = ORG_CHART): MockLink.Moc
 /** A mock for the `orgChart` query that fails. */
 export function orgChartErrorMock(): MockLink.MockedResponse {
   return { request: { query: OrgChartQuery }, error: new Error('Network down') };
+}
+
+/** Where each fixture person works; anyone not listed is in Denver. */
+const LOCATIONS: Record<string, string> = { helen: 'New York', elena: 'London', ruby: 'London' };
+
+/** Everyone below `id` in the fixture, at any depth. */
+function teamOf(id: string): string[] {
+  const direct = ORG_CHART.filter((p) => p.managerId === id).map((p) => p.id);
+  return [...direct, ...direct.flatMap(teamOf)];
+}
+
+/**
+ * Mocks answering the person card's `OrgPerson` query for everyone in the fixture, as often as
+ * asked: location from the table above, team sizes worked out from the tree. Helen leads 8
+ * (3 direct), Jordan 2, Nina none.
+ */
+export function orgPersonMocks(): MockLink.MockedResponse[] {
+  return ORG_CHART.map(({ id }) => ({
+    request: { query: OrgPersonQuery, variables: { id } },
+    result: {
+      data: {
+        employee: {
+          __typename: 'Employee',
+          id,
+          location: LOCATIONS[id] ?? 'Denver',
+          teamSize: teamOf(id).length,
+          directReportCount: ORG_CHART.filter((p) => p.managerId === id).length,
+        },
+      },
+    },
+    maxUsageCount: Number.POSITIVE_INFINITY,
+  }));
 }

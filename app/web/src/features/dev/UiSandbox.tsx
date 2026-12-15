@@ -29,6 +29,7 @@ import {
   Search,
   SearchX,
   Sprout,
+  Target,
   User,
   Users,
   UserX,
@@ -126,6 +127,7 @@ const ICONS_IN_USE: readonly LucideIcon[] = [
   Search,
   SearchX,
   Sprout,
+  Target,
   User,
   Users,
   UserX,
@@ -153,6 +155,9 @@ export function UiSandbox() {
             </Button>
             <ButtonLink href="mailto:nina.alvarez@trellis.dev" size={size} icon={Mail}>
               ButtonLink
+            </ButtonLink>
+            <ButtonLink to="/employees" size={size} icon={User}>
+              ButtonLink to a page
             </ButtonLink>
           </div>
         ))}

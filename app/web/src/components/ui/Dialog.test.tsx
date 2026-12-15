@@ -203,4 +203,15 @@ describe('Drawer', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Close' }));
     expect(dialogElement().open).toBe(false);
   });
+
+  it('slides in from the bottom with side="bottom"', () => {
+    render(
+      <Drawer side="bottom" open onClose={() => undefined} title="Nina Alvarez">
+        Details
+      </Drawer>,
+    );
+    const drawer = screen.getByRole('dialog', { name: 'Nina Alvarez' });
+    expect(drawer.className).toMatch(/drawer--bottom/);
+    expect(drawer.className).not.toMatch(/drawer--right/);
+  });
 });
