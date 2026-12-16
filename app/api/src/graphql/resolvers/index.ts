@@ -18,7 +18,11 @@ export const resolvers: Resolvers = {
   },
   Mutation: {
     ...profileResolvers.Mutation,
+    ...timeOffResolvers.Mutation,
   },
   EmployeeConnection: employeeResolvers.EmployeeConnection,
   Employee: employeeResolvers.Employee,
+  LeaveRequest: timeOffResolvers.LeaveRequest,
+  LeaveRequestPreview: timeOffResolvers.LeaveRequestPreview,
+  Absence: timeOffResolvers.Absence,
 };

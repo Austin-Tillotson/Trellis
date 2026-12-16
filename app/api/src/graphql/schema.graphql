@@ -14,6 +14,10 @@ type Query {
   myLeaveBalances(year: Int): [LeaveBalance!]!
   "Company holidays between two dates, inclusive, sorted by date. At most 400 days apart."
   holidays(from: Date!, to: Date!): [Holiday!]!
+  "The signed-in employee's requests, in every status. UPCOMING: ends today or later, soonest first. PAST: ended before today, newest first. ALL: newest first."
+  myLeaveRequests(when: LeaveRequestsWhen = UPCOMING): [LeaveRequest!]!
+  "Works out what a request would cost and whether it's allowed, without saving it. Uses the same rules as requestTimeOff."
+  leaveRequestPreview(input: LeaveRequestInput!): LeaveRequestPreview!
 }
 
 "A calendar day with no time or time zone, written YYYY-MM-DD, e.g. \"2027-01-04\". Impossible dates are rejected."
@@ -26,6 +30,14 @@ type Mutation {
   BAD_USER_INPUT error with extensions.fieldErrors: { [field]: message }.
   """
   updateMyProfile(input: UpdateMyProfileInput!): Employee!
+  """
+  Requests time off for the signed-in employee. It waits on their manager, or is approved
+  automatically when they have none. A broken rule gives BAD_USER_INPUT with
+  extensions.fieldErrors, the same problems leaveRequestPreview lists.
+  """
+  requestTimeOff(input: LeaveRequestInput!): LeaveRequest!
+  "Only the requester, and only while it's pending: NOT_FOUND for anyone else's request, CONFLICT once it's decided or cancelled."
+  cancelTimeOffRequest(id: ID!): LeaveRequest!
 }
 
 "The \"about me\" fields an employee may edit. Name, title, department and manager are HR's."
@@ -200,4 +212,90 @@ type Holiday {
   "The day it's observed, which may differ from the usual date when that falls on a weekend."
   date: Date!
   name: String!
+}
+
+enum LeaveStatus {
+  PENDING
+  APPROVED
+  DENIED
+  CANCELLED
+}
+
+enum LeaveRequestsWhen {
+  UPCOMING
+  PAST
+  ALL
+}
+
+"A request for time off."
+type LeaveRequest {
+  id: ID!
+  employee: Employee!
+  type: LeaveType!
+  startDate: Date!
+  endDate: Date!
+  "The first day is the afternoon only."
+  startsMidday: Boolean!
+  "The last day is the morning only."
+  endsMidday: Boolean!
+  "Working days, in steps of 0.5."
+  days: Float!
+  note: String
+  status: LeaveStatus!
+  "Who must decide. Null when it was approved automatically."
+  approver: Employee
+  decidedBy: Employee
+  "When it was approved or denied (ISO 8601)."
+  decidedAt: String
+  decisionNote: String
+  "When it was submitted (ISO 8601)."
+  submittedAt: String!
+  "True for the requester while it's still pending."
+  canCancel: Boolean!
+}
+
+input LeaveRequestInput {
+  type: LeaveType!
+  startDate: Date!
+  endDate: Date!
+  "The first day is the afternoon only."
+  startsMidday: Boolean = false
+  "The last day is the morning only."
+  endsMidday: Boolean = false
+  "Up to 500 characters. Blank means no note."
+  note: String
+}
+
+"What a request would cost and whether it's allowed."
+type LeaveRequestPreview {
+  "Working days, in steps of 0.5. 0 when the dates can't be counted."
+  days: Float!
+  "Holidays in the range, which aren't counted."
+  holidays: [Holiday!]!
+  "This type's remaining balance after the request, for the year it starts in."
+  remainingAfter: Float!
+  "Teammates (same manager) with approved leave overlapping the range. Empty when the dates are invalid."
+  teammatesOut: [Absence!]!
+  "Who will decide. Null means it will be approved automatically."
+  approver: Employee
+  "Every rule the request breaks, as field → message. Empty means it can be submitted."
+  problems: [FieldProblem!]!
+}
+
+"A broken rule, against the input field it belongs to."
+type FieldProblem {
+  field: String!
+  message: String!
+}
+
+"Someone's approved time away, without the leave type (which is private). Defined here for the preview; 2.3.6 builds on it."
+type Absence {
+  id: ID!
+  employee: Employee!
+  startDate: Date!
+  endDate: Date!
+  "The first day is the afternoon only."
+  startsMidday: Boolean!
+  "The last day is the morning only."
+  endsMidday: Boolean!
 }

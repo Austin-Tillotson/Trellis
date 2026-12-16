@@ -10,9 +10,12 @@ import {
   skills,
   type DepartmentRow,
   type EmployeeRow,
+  type HolidayRow,
   type SkillRow,
 } from '../db/schema';
 import { countTeamSizes, findReportingChains } from '../employees/reporting-chain';
+import { yearOf } from '../time-off/company-date';
+import { holidaysInYears } from '../time-off/holidays';
 
 /** Groups rows into one list per key, in the order of `keys`; a key with no rows gets `[]`. */
 function groupBy<T>(keys: readonly string[], rows: readonly T[], keyOf: (row: T) => string): T[][] {
@@ -46,6 +49,10 @@ export function createLoaders(db: Db) {
     const byId = new Map(rows.map((row) => [row.id, row]));
     return ids.map((id) => byId.get(id) ?? null);
   });
+
+  const holidaysByYear = new DataLoader<number, HolidayRow[]>((years) =>
+    holidaysInYears(db, years),
+  );
 
   return {
     /** Departments by ID. Fails the lookup (not the whole batch) for an ID that doesn't exist. */
@@ -99,6 +106,25 @@ export function createLoaders(db: Db) {
 
     /** How many active people are below each employee, directly or not: one recursive query. */
     teamSizeByEmployeeId: new DataLoader<string, number>((ids) => countTeamSizes(db, ids)),
+
+    /** Company holidays per calendar year (of the observed date), sorted by date. */
+    holidaysByYear,
+
+    /**
+     * The holidays from `from` to `to`, inclusive: the years the range touches, through
+     * `holidaysByYear`, so a request (or a preview and its submit) loads each year once.
+     */
+    holidaysForRequest: async (from: string, to: string): Promise<HolidayRow[]> => {
+      const years: number[] = [];
+      for (let year = yearOf(from); year <= yearOf(to); year++) years.push(year);
+      const lists = await holidaysByYear.loadMany(years);
+      return lists
+        .flatMap((list) => {
+          if (list instanceof Error) throw list;
+          return list;
+        })
+        .filter((row) => row.date >= from && row.date <= to);
+    },
   };
 }
 

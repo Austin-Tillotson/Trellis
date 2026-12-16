@@ -1,9 +1,9 @@
 // Company holidays: listing them for the Time off page, and the rules for asking.
-import { and, asc, gte, lte } from 'drizzle-orm';
+import { and, asc, gte, inArray, lte, sql } from 'drizzle-orm';
 import { z } from 'zod';
 import type { Db } from '../db/client';
 import { holidays, type HolidayRow } from '../db/schema';
-import { daysBetween } from './company-date';
+import { daysBetween, yearOf } from './company-date';
 
 /** The longest range `holidays(from, to)` answers, in days: a little over a year. */
 export const MAX_HOLIDAY_RANGE_DAYS = 400;
@@ -44,4 +44,21 @@ export function listHolidays(db: Db, from: string, to: string): Promise<HolidayR
     .from(holidays)
     .where(and(gte(holidays.date, from), lte(holidays.date, to)))
     .orderBy(asc(holidays.date));
+}
+
+/**
+ * Holidays in each of `years`, by the year of the date they're observed on (so 2028's New Year's
+ * Day, observed on Fri Dec 31, 2027, is in 2027), each list sorted by date. One query for all of
+ * them; the holidays loader batches with it.
+ *
+ * @param db - The database.
+ * @param years - Calendar years, e.g. `[2026, 2027]`.
+ */
+export async function holidaysInYears(db: Db, years: readonly number[]): Promise<HolidayRow[][]> {
+  const rows = await db
+    .select()
+    .from(holidays)
+    .where(inArray(sql<number>`extract(year from ${holidays.date})::int`, [...years]))
+    .orderBy(asc(holidays.date));
+  return years.map((year) => rows.filter((row) => yearOf(row.date) === year));
 }
