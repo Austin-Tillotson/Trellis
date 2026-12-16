@@ -22,6 +22,16 @@ type Query {
   approvalQueue: [LeaveRequest!]!
   "Requests the signed-in employee approved or denied, newest decision first. From 1 to 50 (default 10)."
   recentDecisions(first: Int = 10): [LeaveRequest!]!
+  "Approved absences of active people in the scope (the viewer included) sharing a day with the range, at most 62 days, sorted by start date then name. MY_TEAM: the viewer's manager's reports and the viewer's own reports. DEPARTMENT: the viewer's department."
+  whosOut(from: Date!, to: Date!, scope: AbsenceScope = COMPANY): [Absence!]!
+  "Pending requests waiting on the signed-in employee. For the nav badge; 0 for most people."
+  pendingApprovalCount: Int!
+}
+
+enum AbsenceScope {
+  MY_TEAM
+  DEPARTMENT
+  COMPANY
 }
 
 "A calendar day with no time or time zone, written YYYY-MM-DD, e.g. \"2027-01-04\". Impossible dates are rejected."
@@ -182,6 +192,10 @@ type Employee {
   skills: [Skill!]!
   "True when this is the signed-in employee. The web app shows Edit only then."
   isViewer: Boolean!
+  "Their approved absence covering today, if any. Never their leave type."
+  currentAbsence: Absence
+  "Their next approved absence starting after today, if any."
+  nextAbsence: Absence
 }
 
 "A skill from the shared catalogue. Names are unique ignoring case."

@@ -15,7 +15,8 @@ import {
   type SkillRow,
 } from '../db/schema';
 import { countTeamSizes, findReportingChains } from '../employees/reporting-chain';
-import { yearOf } from '../time-off/company-date';
+import { currentAbsences, nextAbsences, type AbsenceRow } from '../time-off/absences';
+import { today, yearOf } from '../time-off/company-date';
 import { holidaysInYears } from '../time-off/holidays';
 import { computeImpacts, type ApprovalImpact } from '../time-off/impact';
 
@@ -131,6 +132,16 @@ export function createLoaders(db: Db) {
 
   return {
     ...loaders,
+
+    /** Each employee's approved absence covering today (company date), or `null`. One query. */
+    currentAbsenceByEmployeeId: new DataLoader<string, AbsenceRow | null>((ids) =>
+      currentAbsences(db, ids, today()),
+    ),
+
+    /** Each employee's next approved absence starting after today, or `null`. One query. */
+    nextAbsenceByEmployeeId: new DataLoader<string, AbsenceRow | null>((ids) =>
+      nextAbsences(db, ids, today()),
+    ),
 
     /**
      * What approving each pending request would mean, for its approver (`computeImpacts`). The

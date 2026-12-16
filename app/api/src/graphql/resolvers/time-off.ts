@@ -1,7 +1,8 @@
-import { teammateAbsences } from '../../time-off/absences';
+import { teammateAbsences, whosOut, whosOutArgsSchema } from '../../time-off/absences';
 import {
   approveArgsSchema,
   canSeeRequestDetails,
+  countPendingApprovals,
   decideRequest,
   denyArgsSchema,
   listApprovalQueue,
@@ -55,6 +56,11 @@ export const timeOffResolvers = {
       };
     },
     approvalQueue: (_parent, _args, ctx) => listApprovalQueue(ctx.db, ctx.viewer.id),
+    pendingApprovalCount: (_parent, _args, ctx) => countPendingApprovals(ctx.db, ctx.viewer.id),
+    whosOut: (_parent, args, ctx) => {
+      const { from, to, scope } = parseInput(whosOutArgsSchema, args);
+      return whosOut(ctx.db, ctx.viewer, from, to, scope);
+    },
     recentDecisions: (_parent, args, ctx) => {
       const { first } = parseInput(recentDecisionsArgsSchema, args);
       return listRecentDecisions(ctx.db, ctx.viewer.id, first);

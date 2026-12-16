@@ -202,3 +202,11 @@ export function canSeeRequestDetails(
 ): boolean {
   return row.employeeId === viewer.id || row.approverId === viewer.id || viewer.role === 'ADMIN';
 }
+
+/** How many pending requests are waiting on `approverId`. For the nav badge. */
+export function countPendingApprovals(db: Db, approverId: string): Promise<number> {
+  return db.$count(
+    leaveRequests,
+    and(eq(leaveRequests.approverId, approverId), eq(leaveRequests.status, 'PENDING')),
+  );
+}
