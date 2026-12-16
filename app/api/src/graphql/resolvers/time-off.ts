@@ -107,6 +107,7 @@ export const timeOffResolvers = {
     decidedBy: (row, _args, ctx) =>
       row.decidedById ? ctx.loaders.employeeById.load(row.decidedById) : null,
     decidedAt: (row) => row.decidedAt?.toISOString() ?? null,
+    cancelledAt: (row) => row.cancelledAt?.toISOString() ?? null,
     submittedAt: (row) => row.createdAt.toISOString(),
     canCancel: (row, _args, ctx) => row.employeeId === ctx.viewer.id && row.status === 'PENDING',
     // Only the approver, only while pending. Batched: the whole queue loads it together.

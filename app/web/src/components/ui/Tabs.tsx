@@ -37,6 +37,12 @@ export function Tabs({ label, items, className }: TabsProps) {
         >
           {item.icon && <Icon icon={item.icon} />}
           {item.label}
+          {item.count && item.count.value > 0 && (
+            <span className={styles['tabs__count']}>
+              <span aria-hidden="true">{item.count.value}</span>
+              <span className="visually-hidden">, {item.count.label}</span>
+            </span>
+          )}
         </Link>
       ))}
     </nav>

@@ -1,0 +1,74 @@
+/* Balance-cards block: one card per leave type, in a row; stacked below 720px. */
+.balance-cards {
+  margin-bottom: var(--space-4);
+}
+
+.balance-cards__list {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--space-3);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.balance-cards__card {
+  padding: var(--space-4);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--surface);
+}
+
+.balance-cards__top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+  color: var(--text-2);
+  font-size: var(--text-sm);
+}
+
+.balance-cards__type {
+  margin: 0;
+  color: var(--text);
+  font-size: inherit;
+  font-weight: var(--weight-medium);
+}
+
+.balance-cards__left {
+  margin: 6px 0 10px;
+  color: var(--text-3);
+  font-size: var(--text-sm);
+  font-weight: var(--weight-medium);
+}
+
+.balance-cards__number {
+  color: var(--text);
+  font-size: var(--text-2xl);
+  font-weight: var(--weight-semibold);
+  letter-spacing: -0.02em;
+}
+
+.balance-cards__foot {
+  display: flex;
+  justify-content: space-between;
+  margin: var(--space-2) 0 0;
+  color: var(--text-3);
+  font-size: var(--text-xs);
+}
+
+.balance-cards__skeleton {
+  margin: 10px 0;
+}
+
+.balance-cards__error {
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--surface);
+}
+
+@media (max-width: 720px) {
+  .balance-cards__list {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

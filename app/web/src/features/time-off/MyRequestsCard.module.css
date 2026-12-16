@@ -1,0 +1,145 @@
+/* My-requests block: the requests table inside its card. Builds on the shared data-table styles;
+   below 640px each row becomes a stacked item. */
+.my-requests__dates {
+  font-weight: var(--weight-regular);
+  text-align: left;
+}
+
+/* Fixed widths, so the columns don't move when the filter changes; Dates takes the rest. */
+.my-requests__table {
+  table-layout: fixed;
+}
+
+.my-requests__col-type {
+  width: 120px;
+}
+
+.my-requests__col-days {
+  width: 72px;
+}
+
+.my-requests__col-status {
+  width: 160px;
+}
+
+.my-requests__col-action {
+  width: 96px;
+}
+
+/* Focused by script after a cancel; the row is the place, so no ring of its own. */
+.my-requests__dates:focus {
+  outline: none;
+}
+
+.my-requests__dates:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: -2px;
+}
+
+.my-requests__range {
+  display: flex;
+  align-items: center;
+  gap: var(--space-1);
+  font-weight: var(--weight-semibold);
+}
+
+.my-requests__half {
+  padding: 0 5px;
+  border-radius: var(--radius-xs);
+  background: var(--surface-3);
+  color: var(--text-2);
+  font-size: var(--text-xs);
+  cursor: help;
+}
+
+.my-requests__detail {
+  display: block;
+  max-width: 44ch;
+  overflow: hidden;
+  margin-top: 2px;
+  color: var(--text-3);
+  font-size: var(--text-xs);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* The unit is only needed when the column header isn't there (the stacked layout). */
+.my-requests__days-unit {
+  display: none;
+}
+
+.my-requests__action {
+  text-align: right;
+}
+
+.my-requests__skeleton {
+  margin-top: 6px;
+}
+
+@media (max-width: 640px) {
+  .my-requests__table thead {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+
+  .my-requests__table,
+  .my-requests__table tbody {
+    display: block;
+  }
+
+  .my-requests__row {
+    display: grid;
+    grid-template-areas:
+      'dates dates'
+      'type status'
+      'days action';
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: center;
+    gap: var(--space-2) var(--space-3);
+    padding: var(--space-3) var(--space-4);
+    border-bottom: 1px solid var(--border);
+  }
+
+  .my-requests__row:last-child {
+    border-bottom: 0;
+  }
+
+  .my-requests__row > * {
+    padding: 0;
+    border-bottom: 0;
+  }
+
+  .my-requests__dates {
+    grid-area: dates;
+  }
+
+  .my-requests__detail {
+    max-width: none;
+    white-space: normal;
+  }
+
+  .my-requests__type {
+    grid-area: type;
+  }
+
+  .my-requests__status {
+    grid-area: status;
+    justify-self: end;
+  }
+
+  .my-requests__days {
+    grid-area: days;
+    color: var(--text-2);
+  }
+
+  .my-requests__days-unit {
+    display: inline;
+  }
+
+  .my-requests__action {
+    grid-area: action;
+  }
+}

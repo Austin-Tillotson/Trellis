@@ -40,7 +40,7 @@ async function withRollback(body: (tx: Db) => Promise<void>): Promise<void> {
 }
 
 const REQUEST_FIELDS = `id type startDate endDate startsMidday endsMidday days note status
-  employee { id } approver { id displayName } decidedBy { id } decidedAt decisionNote submittedAt canCancel`;
+  employee { id } approver { id displayName } decidedBy { id } decidedAt decisionNote cancelledAt submittedAt canCancel`;
 
 const PREVIEW = `query ($input: LeaveRequestInput!) {
   leaveRequestPreview(input: $input) {
@@ -315,6 +315,7 @@ describe.runIf(config.DATABASE_URL)('time off requests through GraphQL (integrat
         decidedBy: null,
         decidedAt: null,
         decisionNote: null,
+        cancelledAt: null,
         canCancel: true,
       });
       expect(new Date(request['submittedAt'] as string).toISOString()).toBe(request['submittedAt']);
@@ -330,13 +331,20 @@ describe.runIf(config.DATABASE_URL)('time off requests through GraphQL (integrat
 
       const cancelled = await execute('demo-employee', CANCEL, { id: request.id }, tx);
       expect(cancelled.errors).toBeUndefined();
-      expect(
-        (cancelled.data as { cancelTimeOffRequest: Request }).cancelTimeOffRequest,
-      ).toMatchObject({
+      const cancelledRequest = (cancelled.data as { cancelTimeOffRequest: Request })
+        .cancelTimeOffRequest;
+      expect(cancelledRequest).toMatchObject({
         id: request.id,
         status: 'CANCELLED',
         canCancel: false,
       });
+      // An ISO 8601 timestamp from now (the transaction's start), and never before submitting.
+      const cancelledAt = cancelledRequest['cancelledAt'] as string;
+      expect(new Date(cancelledAt).toISOString()).toBe(cancelledAt);
+      expect(Math.abs(Date.parse(cancelledAt) - Date.now())).toBeLessThan(60_000);
+      expect(Date.parse(cancelledAt)).toBeGreaterThanOrEqual(
+        Date.parse(request['submittedAt'] as string),
+      );
       expect(await pendingDays()).toBe(before);
 
       const again = await execute('demo-employee', CANCEL, { id: request.id }, tx);
@@ -367,9 +375,24 @@ describe.runIf(config.DATABASE_URL)('time off requests through GraphQL (integrat
         for (const request of requests) {
           expect(request['employee']).toEqual({ id: sam });
           expect(request.canCancel).toBe(request.status === 'PENDING');
+          expect(request['cancelledAt'] !== null, request.id).toBe(request.status === 'CANCELLED');
         }
       },
     );
+
+    it('gives when a cancelled request was cancelled', async () => {
+      const result = await execute('demo-employee', MINE, { when: 'ALL' });
+      const requests = (result.data as { myLeaveRequests: Request[] }).myLeaveRequests;
+      const cancelled = requests.find(
+        (request) => request.id === seedId('leave-request', 'sam-long-weekend'),
+      );
+      expect(cancelled).toMatchObject({ status: 'CANCELLED', decidedAt: null });
+      const cancelledAt = cancelled?.['cancelledAt'] as string;
+      expect(new Date(cancelledAt).toISOString()).toBe(cancelledAt);
+      expect(Date.parse(cancelledAt)).toBeGreaterThanOrEqual(
+        Date.parse(cancelled?.['submittedAt'] as string),
+      );
+    });
 
     it('treats an explicit null as UPCOMING', async () => {
       const byDefault = await execute('demo-employee', MINE, {});

@@ -12,6 +12,11 @@ export type TabItem = {
   icon?: LucideIcon;
   /** Active only on exactly this path, not on paths below it. */
   end?: boolean;
+  /**
+   * A count after the label, e.g. requests waiting for approval. Shown only above zero, with
+   * `label` as its text for screen readers ("3 waiting"), since a bare number says nothing.
+   */
+  count?: { value: number; label: string };
 };
 
 /** The path part of a link target: `/employees?q=a#b` gives `/employees`. */

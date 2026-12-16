@@ -1,0 +1,4 @@
+/* Time-off-layout block: the page header, the tabs, then the open tab's view. */
+.time-off-layout {
+  min-width: 0;
+}

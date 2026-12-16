@@ -3,6 +3,9 @@
 import {
   ArrowRight,
   Calendar,
+  CalendarDays,
+  CalendarPlus,
+  CalendarX,
   Check,
   ChevronDown,
   ChevronsDownUp,
@@ -103,6 +106,9 @@ const AVATAR_SIZES = ['xs', 'sm', 'md', 'lg', 'xl'] as const;
 const ICONS_IN_USE: readonly LucideIcon[] = [
   ArrowRight,
   Calendar,
+  CalendarDays,
+  CalendarPlus,
+  CalendarX,
   Check,
   ChevronDown,
   ChevronsDownUp,

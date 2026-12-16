@@ -272,6 +272,8 @@ type LeaveRequest {
   "When it was approved or denied (ISO 8601)."
   decidedAt: String
   decisionNote: String
+  "When the requester cancelled it (ISO 8601). Null unless it's CANCELLED."
+  cancelledAt: String
   "When it was submitted (ISO 8601)."
   submittedAt: String!
   "True for the requester while it's still pending."
