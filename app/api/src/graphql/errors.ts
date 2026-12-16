@@ -43,6 +43,14 @@ export function notFound(message: string): GraphQLError {
 }
 
 /**
+ * A `FORBIDDEN` error: the viewer is signed in but may not see or do this. Used where hiding the
+ * thing behind `null` isn't possible (a non-null field).
+ */
+export function forbidden(message: string): GraphQLError {
+  return new GraphQLError(message, { extensions: { code: 'FORBIDDEN' } });
+}
+
+/**
  * A `CONFLICT` error: the request was valid, but the thing has changed since the viewer saw it
  * (it was already decided, say). Refetching shows the current state.
  */

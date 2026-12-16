@@ -18,6 +18,10 @@ type Query {
   myLeaveRequests(when: LeaveRequestsWhen = UPCOMING): [LeaveRequest!]!
   "Works out what a request would cost and whether it's allowed, without saving it. Uses the same rules as requestTimeOff."
   leaveRequestPreview(input: LeaveRequestInput!): LeaveRequestPreview!
+  "Pending requests waiting on the signed-in employee, oldest first. Started requests are included."
+  approvalQueue: [LeaveRequest!]!
+  "Requests the signed-in employee approved or denied, newest decision first. From 1 to 50 (default 10)."
+  recentDecisions(first: Int = 10): [LeaveRequest!]!
 }
 
 "A calendar day with no time or time zone, written YYYY-MM-DD, e.g. \"2027-01-04\". Impossible dates are rejected."
@@ -38,6 +42,10 @@ type Mutation {
   requestTimeOff(input: LeaveRequestInput!): LeaveRequest!
   "Only the requester, and only while it's pending: NOT_FOUND for anyone else's request, CONFLICT once it's decided or cancelled."
   cancelTimeOffRequest(id: ID!): LeaveRequest!
+  "Only the request's approver, while it's pending (NOT_FOUND / CONFLICT otherwise). The note is optional, up to 500 characters. CONFLICT if it would go over the requester's balance."
+  approveTimeOffRequest(id: ID!, note: String): LeaveRequest!
+  "Only the request's approver, while it's pending (NOT_FOUND / CONFLICT otherwise). A reason, 1 to 500 characters, is required."
+  denyTimeOffRequest(id: ID!, reason: String!): LeaveRequest!
 }
 
 "The \"about me\" fields an employee may edit. Name, title, department and manager are HR's."
@@ -231,6 +239,7 @@ enum LeaveRequestsWhen {
 type LeaveRequest {
   id: ID!
   employee: Employee!
+  "Private: only the requester, the approver and admins may see it. Anyone else gets FORBIDDEN."
   type: LeaveType!
   startDate: Date!
   endDate: Date!
@@ -240,6 +249,7 @@ type LeaveRequest {
   endsMidday: Boolean!
   "Working days, in steps of 0.5."
   days: Float!
+  "The requester's note. Only the requester, the approver and admins see it; null for anyone else."
   note: String
   status: LeaveStatus!
   "Who must decide. Null when it was approved automatically."
@@ -252,6 +262,21 @@ type LeaveRequest {
   submittedAt: String!
   "True for the requester while it's still pending."
   canCancel: Boolean!
+  "What approving would mean. Only for the approver while it's pending; null for everyone else."
+  impact: ApprovalImpact
+}
+
+"What approving a request would mean for the requester's balance and their team."
+type ApprovalImpact {
+  "The requester's remaining balance of this type if approved."
+  remainingAfter: Float!
+  allowance: Float!
+  "The working day in the range with the fewest of the requester's team in (team: everyone with the same manager, the requester included)."
+  busiestDate: Date
+  teamIn: Int!
+  teamSize: Int!
+  "True when the request overlaps the approver's own pending or approved leave."
+  overlapsYourLeave: Boolean!
 }
 
 input LeaveRequestInput {

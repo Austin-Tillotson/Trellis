@@ -1,4 +1,13 @@
 import { teammateAbsences } from '../../time-off/absences';
+import {
+  approveArgsSchema,
+  canSeeRequestDetails,
+  decideRequest,
+  denyArgsSchema,
+  listApprovalQueue,
+  listRecentDecisions,
+  recentDecisionsArgsSchema,
+} from '../../time-off/approvals';
 import { balancesArgsSchema, balancesFor } from '../../time-off/balances';
 import { today } from '../../time-off/company-date';
 import { holidayRangeSchema, listHolidays } from '../../time-off/holidays';
@@ -10,7 +19,7 @@ import {
   submitRequest,
 } from '../../time-off/requests';
 import type { Resolvers } from '../../generated/resolvers-types';
-import { parseInput } from '../errors';
+import { forbidden, parseInput } from '../errors';
 
 export const timeOffResolvers = {
   Query: {
@@ -45,6 +54,11 @@ export const timeOffResolvers = {
           : null,
       };
     },
+    approvalQueue: (_parent, _args, ctx) => listApprovalQueue(ctx.db, ctx.viewer.id),
+    recentDecisions: (_parent, args, ctx) => {
+      const { first } = parseInput(recentDecisionsArgsSchema, args);
+      return listRecentDecisions(ctx.db, ctx.viewer.id, first);
+    },
   },
   Mutation: {
     requestTimeOff: (_parent, args, ctx) =>
@@ -56,11 +70,26 @@ export const timeOffResolvers = {
         ctx.loaders.holidaysForRequest,
       ),
     cancelTimeOffRequest: (_parent, args, ctx) => cancelRequest(ctx.db, ctx.viewer.id, args.id),
+    approveTimeOffRequest: (_parent, args, ctx) => {
+      const { id, note } = parseInput(approveArgsSchema, args);
+      return decideRequest(ctx.db, ctx.viewer.id, id, { kind: 'APPROVE', note });
+    },
+    denyTimeOffRequest: (_parent, args, ctx) => {
+      const { id, reason } = parseInput(denyArgsSchema, args);
+      return decideRequest(ctx.db, ctx.viewer.id, id, { kind: 'DENY', reason });
+    },
   },
   LeaveRequest: {
-    // Every request a query reaches in 2.3.4 is the viewer's own. 2.3.5 adds the guard for
-    // approvers and admins.
-    type: (row) => row.leaveType,
+    // Private to the requester, the approver and admins. No query reaches anyone else's request
+    // today; the guards make a future leak fail loudly (type is non-null, so it throws) or
+    // quietly empty (note).
+    type: (row, _args, ctx) => {
+      if (!canSeeRequestDetails(row, ctx.viewer)) {
+        throw forbidden("You can't see the type of this request.");
+      }
+      return row.leaveType;
+    },
+    note: (row, _args, ctx) => (canSeeRequestDetails(row, ctx.viewer) ? row.note : null),
     days: (row) => row.halfDays / 2,
     employee: async (row, _args, ctx) => {
       const employee = await ctx.loaders.employeeById.load(row.employeeId);
@@ -74,6 +103,19 @@ export const timeOffResolvers = {
     decidedAt: (row) => row.decidedAt?.toISOString() ?? null,
     submittedAt: (row) => row.createdAt.toISOString(),
     canCancel: (row, _args, ctx) => row.employeeId === ctx.viewer.id && row.status === 'PENDING',
+    // Only the approver, only while pending. Batched: the whole queue loads it together.
+    impact: async (row, _args, ctx) => {
+      if (row.approverId !== ctx.viewer.id || row.status !== 'PENDING') return null;
+      const impact = await ctx.loaders.approvalImpactByRequest.load(row);
+      return {
+        remainingAfter: impact.remainingAfterHalfDays / 2,
+        allowance: impact.allowanceHalfDays / 2,
+        busiestDate: impact.busiestDate,
+        teamIn: impact.teamIn,
+        teamSize: impact.teamSize,
+        overlapsYourLeave: impact.overlapsYourLeave,
+      };
+    },
   },
   LeaveRequestPreview: {
     days: (preview) => preview.halfDays / 2,

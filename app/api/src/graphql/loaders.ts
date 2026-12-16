@@ -11,11 +11,13 @@ import {
   type DepartmentRow,
   type EmployeeRow,
   type HolidayRow,
+  type LeaveRequestRow,
   type SkillRow,
 } from '../db/schema';
 import { countTeamSizes, findReportingChains } from '../employees/reporting-chain';
 import { yearOf } from '../time-off/company-date';
 import { holidaysInYears } from '../time-off/holidays';
+import { computeImpacts, type ApprovalImpact } from '../time-off/impact';
 
 /** Groups rows into one list per key, in the order of `keys`; a key with no rows gets `[]`. */
 function groupBy<T>(keys: readonly string[], rows: readonly T[], keyOf: (row: T) => string): T[][] {
@@ -54,7 +56,7 @@ export function createLoaders(db: Db) {
     holidaysInYears(db, years),
   );
 
-  return {
+  const loaders = {
     /** Departments by ID. Fails the lookup (not the whole batch) for an ID that doesn't exist. */
     departmentById: new DataLoader<string, DepartmentRow>(async (ids) => {
       const rows = await db
@@ -125,6 +127,32 @@ export function createLoaders(db: Db) {
         })
         .filter((row) => row.date >= from && row.date <= to);
     },
+  };
+
+  return {
+    ...loaders,
+
+    /**
+     * What approving each pending request would mean, for its approver (`computeImpacts`). The
+     * queue asks for every request's impact at once, so it costs a fixed number of queries.
+     */
+    approvalImpactByRequest: new DataLoader<LeaveRequestRow, ApprovalImpact, string>(
+      async (rows) =>
+        computeImpacts(db, rows, {
+          employees: async (ids) =>
+            (await employeeById.loadMany(ids)).map((row) => {
+              if (row instanceof Error) throw row;
+              return row;
+            }),
+          reports: async (managerIds) =>
+            (await loaders.directReportsByManagerId.loadMany(managerIds)).map((rows) => {
+              if (rows instanceof Error) throw rows;
+              return rows;
+            }),
+          holidays: loaders.holidaysForRequest,
+        }),
+      { cacheKeyFn: (row) => row.id },
+    ),
   };
 }
 

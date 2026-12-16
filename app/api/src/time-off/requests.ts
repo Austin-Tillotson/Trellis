@@ -214,7 +214,7 @@ export async function submitRequest(
   }
 }
 
-const requestIdSchema = z.uuid();
+const requestIdSchema = z.guid();
 
 /**
  * Cancels one of the employee's own pending requests, in one atomic update, so it can't race a
