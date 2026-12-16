@@ -1,0 +1,30 @@
+/* Meter block: a thin track with a fill whose width is the share left. */
+.meter {
+  height: 4px;
+  overflow: hidden;
+  border-radius: var(--radius-full);
+  background: var(--surface-3);
+}
+
+.meter__fill {
+  display: block;
+  height: 100%;
+  border-radius: var(--radius-full);
+  transition: width var(--duration) var(--ease);
+}
+
+.meter__fill--accent {
+  background: var(--accent);
+}
+
+.meter__fill--success {
+  background: var(--success);
+}
+
+.meter__fill--warning {
+  background: var(--warning);
+}
+
+.meter__fill--danger {
+  background: var(--danger);
+}
