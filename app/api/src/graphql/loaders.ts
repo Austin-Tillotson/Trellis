@@ -12,6 +12,7 @@ import {
   type EmployeeRow,
   type SkillRow,
 } from '../db/schema';
+import { countTeamSizes, findReportingChains } from '../employees/reporting-chain';
 
 /** Groups rows into one list per key, in the order of `keys`; a key with no rows gets `[]`. */
 function groupBy<T>(keys: readonly string[], rows: readonly T[], keyOf: (row: T) => string): T[][] {
@@ -32,6 +33,20 @@ function groupBy<T>(keys: readonly string[], rows: readonly T[], keyOf: (row: T)
  * @param db - The database to load from.
  */
 export function createLoaders(db: Db) {
+  /**
+   * Active employees by ID. A missing or deactivated ID gives `null`, not an error, so
+   * `employee(id)` and `manager` can return `null` cleanly. IDs must be valid UUIDs: callers
+   * taking user input check that first, or Postgres rejects the whole batch.
+   */
+  const employeeById = new DataLoader<string, EmployeeRow | null>(async (ids) => {
+    const rows = await db
+      .select()
+      .from(employees)
+      .where(and(inArray(employees.id, [...ids]), eq(employees.isActive, true)));
+    const byId = new Map(rows.map((row) => [row.id, row]));
+    return ids.map((id) => byId.get(id) ?? null);
+  });
+
   return {
     /** Departments by ID. Fails the lookup (not the whole batch) for an ID that doesn't exist. */
     departmentById: new DataLoader<string, DepartmentRow>(async (ids) => {
@@ -43,19 +58,7 @@ export function createLoaders(db: Db) {
       return ids.map((id) => byId.get(id) ?? new Error(`Department ${id} not found`));
     }),
 
-    /**
-     * Active employees by ID. A missing or deactivated ID gives `null`, not an error, so
-     * `employee(id)` and `manager` can return `null` cleanly. IDs must be valid UUIDs: callers
-     * taking user input check that first, or Postgres rejects the whole batch.
-     */
-    employeeById: new DataLoader<string, EmployeeRow | null>(async (ids) => {
-      const rows = await db
-        .select()
-        .from(employees)
-        .where(and(inArray(employees.id, [...ids]), eq(employees.isActive, true)));
-      const byId = new Map(rows.map((row) => [row.id, row]));
-      return ids.map((id) => byId.get(id) ?? null);
-    }),
+    employeeById,
 
     /** Each manager's active direct reports, sorted by last name, first name, then ID. */
     directReportsByManagerId: new DataLoader<string, EmployeeRow[]>(async (managerIds) => {
@@ -79,6 +82,23 @@ export function createLoaders(db: Db) {
         group.map((row) => row.skill),
       );
     }),
+
+    /**
+     * Each employee's active managers, nearest first, up to the CEO: one recursive query for the
+     * whole batch, then the rows through `employeeById` (one more query at most, none for rows
+     * already loaded). A manager deactivated between the two queries is left out.
+     */
+    reportingChainByEmployeeId: new DataLoader<string, EmployeeRow[]>(async (ids) => {
+      const chains = await findReportingChains(db, ids);
+      const rows = await employeeById.loadMany([...new Set(chains.flat())]);
+      const byId = new Map(
+        rows.flatMap((row) => (row && !(row instanceof Error) ? [[row.id, row] as const] : [])),
+      );
+      return chains.map((chain) => chain.flatMap((id) => byId.get(id) ?? []));
+    }),
+
+    /** How many active people are below each employee, directly or not: one recursive query. */
+    teamSizeByEmployeeId: new DataLoader<string, number>((ids) => countTeamSizes(db, ids)),
   };
 }
 

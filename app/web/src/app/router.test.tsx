@@ -6,6 +6,7 @@ import { describe, expect, it } from 'vitest';
 import { AuthProvider } from '../lib/auth/AuthProvider';
 import { signInForTest } from '../test/auth';
 import { employeeRows, employeesMock, filterOptionsMock } from '../test/employees';
+import { orgChartMock } from '../test/orgChart';
 import { viewerMock } from '../test/viewer';
 import { routes } from './router';
 
@@ -14,7 +15,12 @@ function renderAt(path: string) {
   render(
     <AuthProvider>
       <MockedProvider
-        mocks={[viewerMock(), filterOptionsMock(), employeesMock({ rows: employeeRows(1, 2) })]}
+        mocks={[
+          viewerMock(),
+          filterOptionsMock(),
+          employeesMock({ rows: employeeRows(1, 2) }),
+          orgChartMock(),
+        ]}
       >
         <RouterProvider router={router} />
       </MockedProvider>
@@ -52,6 +58,15 @@ describe('routes', () => {
 
     await router.navigate('/employees/abc');
     expect(screen.getByRole('heading', { level: 1, name: 'Employees' })).toBeInTheDocument();
+  });
+
+  it('shows the Org chart tab at /employees/org, not a profile called "org"', async () => {
+    signInForTest();
+    renderAt('/employees/org');
+    expect(await screen.findByRole('tree', { name: 'Org chart' })).toBeInTheDocument();
+    expect(screen.getByRole('heading', { level: 1, name: 'Employees' })).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'Org chart' })).toHaveAttribute('aria-current', 'page');
+    expect(screen.queryByRole('table', { name: 'Employees' })).not.toBeInTheDocument();
   });
 
   it('redirects /employees to /login when signed out', async () => {

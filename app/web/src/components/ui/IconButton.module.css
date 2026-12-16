@@ -1,0 +1,10 @@
+/* IconButton block: makes a Button square around its icon. Sizes match Button's: md, sm. */
+.icon-button {
+  flex: none;
+  width: var(--control-height);
+  padding: 0;
+}
+
+.icon-button--sm {
+  width: var(--control-height-sm);
+}

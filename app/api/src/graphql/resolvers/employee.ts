@@ -2,6 +2,7 @@ import { z } from 'zod';
 import type { EmployeeRow } from '../../db/schema';
 import { countEmployees, directoryArgsSchema, findEmployees } from '../../employees/directory';
 import { getFilterOptions } from '../../employees/filter-options';
+import { listOrgChart } from '../../employees/org-chart';
 import type { Resolvers } from '../../generated/resolvers-types';
 import { parseInput } from '../errors';
 
@@ -43,6 +44,13 @@ export const employeeResolvers = {
       return findEmployees(ctx.db, filter, { first, after });
     },
     employeeFilterOptions: (_parent, _args, ctx) => getFilterOptions(ctx.db),
+    orgChart: async (_parent, _args, ctx) => {
+      const chart = await listOrgChart(ctx.db);
+      // Every active employee is now loaded: prime them, so managers and reporting chains asked
+      // for alongside the chart don't fetch the same rows again.
+      for (const employee of chart) ctx.loaders.employeeById.prime(employee.id, employee);
+      return chart;
+    },
   },
 
   EmployeeConnection: {
@@ -71,6 +79,10 @@ export const employeeResolvers = {
       const team = await ctx.loaders.directReportsByManagerId.load(employee.managerId);
       return team.filter((member) => member.id !== employee.id);
     },
+    // Recursive, batched: one query walks up (or down) from every employee in the request.
+    reportingChain: (employee, _args, ctx) =>
+      ctx.loaders.reportingChainByEmployeeId.load(employee.id),
+    teamSize: (employee, _args, ctx) => ctx.loaders.teamSizeByEmployeeId.load(employee.id),
     skills: (employee, _args, ctx) => ctx.loaders.skillsByEmployeeId.load(employee.id),
     isViewer: (employee, _args, ctx) => employee.id === ctx.viewer.id,
   },

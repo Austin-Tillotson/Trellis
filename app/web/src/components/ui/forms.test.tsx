@@ -2,6 +2,7 @@ import { fireEvent, render, screen } from '@testing-library/react';
 import { createRef, useState } from 'react';
 import { describe, expect, it, vi } from 'vitest';
 import { SearchField } from './SearchField';
+import { matchSuggestions } from './suggestions';
 import { Select } from './Select';
 import { Tag } from './Tag';
 import { TextField } from './TextField';
@@ -90,6 +91,151 @@ describe('SearchField', () => {
     expect(input).toHaveValue('');
     expect(input).toHaveFocus();
     expect(screen.queryByRole('button', { name: 'Clear search' })).not.toBeInTheDocument();
+  });
+});
+
+describe('matchSuggestions', () => {
+  const NAMES = ['Nina Alvarez', 'Sam Chen', 'Dani  Okafor', 'Sam Chen', 'Leo Park'];
+
+  it('keeps those containing the text anywhere, ignoring case and spaces, each once, in order', () => {
+    expect(matchSuggestions(NAMES, 'ni')).toEqual(['Nina Alvarez', 'Dani  Okafor']);
+    expect(matchSuggestions(NAMES, ' SAM   chen ')).toEqual(['Sam Chen']);
+    expect(matchSuggestions(NAMES, 'ani o')).toEqual(['Dani  Okafor']);
+  });
+
+  it('keeps nothing for empty text or no match', () => {
+    expect(matchSuggestions(NAMES, '   ')).toEqual([]);
+    expect(matchSuggestions(NAMES, 'xyz')).toEqual([]);
+  });
+});
+
+describe('SearchField suggestions', () => {
+  const NAMES = ['Nina Alvarez', 'Sam Chen', 'Dani Okafor', 'Leo Park'];
+
+  function Search({ onPick = () => undefined }: { onPick?: (value: string) => void }) {
+    const [value, setValue] = useState('');
+    return (
+      <form onSubmit={(event) => event.preventDefault()}>
+        <SearchField
+          label="Find someone"
+          value={value}
+          onChange={setValue}
+          suggestions={NAMES}
+          onPick={onPick}
+        />
+      </form>
+    );
+  }
+
+  const box = () => screen.getByRole('combobox', { name: 'Find someone' });
+  const options = () => screen.queryAllByRole('option').map((option) => option.textContent);
+  const type = (text: string) => fireEvent.change(box(), { target: { value: text } });
+
+  it('is a combobox with list autocomplete and no datalist, closed until there are matches', () => {
+    const { container } = render(<Search />);
+    expect(container.querySelector('datalist')).toBeNull();
+    expect(box()).toHaveAttribute('aria-autocomplete', 'list');
+    expect(box()).toHaveAttribute('aria-expanded', 'false');
+    expect(screen.queryByRole('listbox')).not.toBeInTheDocument();
+
+    type('xyz');
+    expect(screen.queryByRole('listbox')).not.toBeInTheDocument();
+    type('');
+    expect(screen.queryByRole('listbox')).not.toBeInTheDocument();
+  });
+
+  it('lists only the matching suggestions as you type, in order, under the box', () => {
+    render(<Search />);
+    type('ni');
+    const list = screen.getByRole('listbox', { name: 'Suggestions' });
+    expect(box()).toHaveAttribute('aria-expanded', 'true');
+    expect(box()).toHaveAttribute('aria-controls', list.id);
+    expect(options()).toEqual(['Nina Alvarez', 'Dani Okafor']);
+    expect(box()).not.toHaveAttribute('aria-activedescendant');
+  });
+
+  it('highlights with the arrow keys, keeping focus in the box, and picks with Enter', () => {
+    const onPick = vi.fn();
+    render(<Search onPick={onPick} />);
+    box().focus();
+    type('ni');
+
+    fireEvent.keyDown(box(), { key: 'ArrowDown' });
+    const [nina, dani] = screen.getAllByRole('option');
+    expect(nina).toHaveAttribute('aria-selected', 'true');
+    expect(box()).toHaveAttribute('aria-activedescendant', nina!.id);
+    fireEvent.keyDown(box(), { key: 'ArrowDown' });
+    expect(dani).toHaveAttribute('aria-selected', 'true');
+    fireEvent.keyDown(box(), { key: 'ArrowDown' });
+    expect(nina).toHaveAttribute('aria-selected', 'true');
+    fireEvent.keyDown(box(), { key: 'ArrowUp' });
+    expect(dani).toHaveAttribute('aria-selected', 'true');
+    fireEvent.keyDown(box(), { key: 'ArrowUp' });
+    expect(box()).toHaveFocus();
+
+    fireEvent.keyDown(box(), { key: 'Enter' });
+    expect(onPick).toHaveBeenCalledWith('Nina Alvarez');
+    expect(box()).toHaveValue('Nina Alvarez');
+    expect(screen.queryByRole('listbox')).not.toBeInTheDocument();
+  });
+
+  it('opens a closed list with ↓, highlighting the first match', () => {
+    render(<Search />);
+    type('sam');
+    fireEvent.keyDown(box(), { key: 'Escape' });
+    expect(screen.queryByRole('listbox')).not.toBeInTheDocument();
+
+    fireEvent.keyDown(box(), { key: 'ArrowDown' });
+    expect(screen.getByRole('option', { name: 'Sam Chen' })).toHaveAttribute(
+      'aria-selected',
+      'true',
+    );
+  });
+
+  it('picks a clicked option, without the box losing focus first', () => {
+    const onPick = vi.fn();
+    render(<Search onPick={onPick} />);
+    type('leo');
+    const option = screen.getByRole('option', { name: 'Leo Park' });
+    // A mousedown that isn't prevented would move focus out of the box.
+    expect(fireEvent.mouseDown(option)).toBe(false);
+    fireEvent.click(option);
+    expect(onPick).toHaveBeenCalledWith('Leo Park');
+    expect(box()).toHaveValue('Leo Park');
+    expect(screen.queryByRole('listbox')).not.toBeInTheDocument();
+  });
+
+  it('closes with Escape, then clears with a second Escape', () => {
+    render(<Search />);
+    type('ni');
+    fireEvent.keyDown(box(), { key: 'Escape' });
+    expect(screen.queryByRole('listbox')).not.toBeInTheDocument();
+    expect(box()).toHaveValue('ni');
+
+    fireEvent.keyDown(box(), { key: 'Escape' });
+    expect(box()).toHaveValue('');
+  });
+
+  it('closes on Tab or when the box loses focus', () => {
+    render(<Search />);
+    type('ni');
+    fireEvent.keyDown(box(), { key: 'Tab' });
+    expect(screen.queryByRole('listbox')).not.toBeInTheDocument();
+
+    type('nin');
+    expect(screen.getByRole('listbox')).toBeInTheDocument();
+    fireEvent.blur(box());
+    expect(screen.queryByRole('listbox')).not.toBeInTheDocument();
+  });
+
+  it('leaves Enter with nothing highlighted to the form, so typing a name out is not a pick', () => {
+    const onPick = vi.fn();
+    render(<Search onPick={onPick} />);
+    type('Sam Chen');
+    expect(screen.getByRole('listbox')).toBeInTheDocument();
+    // Not prevented, so the browser submits the form as usual.
+    expect(fireEvent.keyDown(box(), { key: 'Enter' })).toBe(true);
+    expect(onPick).not.toHaveBeenCalled();
   });
 });
 

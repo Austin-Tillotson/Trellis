@@ -1,0 +1,18 @@
+/* Directory-view block: the filters and table, with the open profile beside them on wide
+   screens. Below 1101px the profile is a drawer (ProfilePanel), so the directory stays alone. */
+.directory-view {
+  min-width: 0;
+}
+
+.directory-view__directory {
+  min-width: 0;
+}
+
+@media (min-width: 1101px) {
+  .directory-view--with-panel .directory-view__layout {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) var(--profile-panel-width);
+    gap: var(--space-4);
+    align-items: start;
+  }
+}

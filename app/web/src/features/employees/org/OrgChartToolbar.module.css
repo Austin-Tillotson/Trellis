@@ -1,0 +1,53 @@
+/* Org-chart-toolbar block: the controls above the chart, on one line where they fit and wrapping
+   where they don't. Zoom sits at the right end. */
+.org-chart-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  gap: var(--space-2);
+  margin-bottom: var(--space-3);
+}
+
+.org-chart-toolbar__find {
+  display: flex;
+  flex: 1 1 var(--org-find-width);
+  flex-direction: column;
+  max-width: var(--org-find-width);
+}
+
+/* "No one called …": a live region, so it's always there, but takes no room while empty. */
+.org-chart-toolbar__message {
+  margin: 0;
+  color: var(--text-3);
+  font-size: var(--text-sm);
+}
+
+.org-chart-toolbar__message:not(:empty) {
+  margin-top: var(--space-1);
+}
+
+.org-chart-toolbar__department {
+  flex: 0 1 auto;
+}
+
+.org-chart-toolbar__zoom {
+  display: flex;
+  align-items: center;
+  gap: var(--space-1);
+  height: var(--control-height);
+  margin-left: auto;
+}
+
+.org-chart-toolbar__zoom-level {
+  width: var(--org-zoom-level-width);
+  color: var(--text-3);
+  font-size: var(--text-sm);
+  text-align: center;
+}
+
+@media (max-width: 767px) {
+  .org-chart-toolbar__find {
+    flex-basis: 100%;
+    max-width: none;
+  }
+}

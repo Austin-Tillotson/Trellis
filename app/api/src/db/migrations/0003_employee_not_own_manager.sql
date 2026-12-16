@@ -1,0 +1,1 @@
+ALTER TABLE "employees" ADD CONSTRAINT "employees_not_own_manager" CHECK ("employees"."manager_id" IS NULL OR "employees"."manager_id" <> "employees"."id");

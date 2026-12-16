@@ -11,11 +11,14 @@ import { MyTeamQuery } from './queries';
 
 /** A profile's URL on the Employees page. */
 const profilePath = (employeeId: string) => `/employees/${employeeId}`;
+/** The org chart with someone selected, their team open beneath them. */
+const orgChartPath = (employeeId: string) => `/employees/org/${employeeId}`;
 
 /**
  * The dashboard's My team card: who you report to, and your team (your direct reports if you
  * manage people, otherwise your teammates), up to five and then "+N more". "View team" opens the
- * profile that lists the whole team: your own if you manage people, otherwise your manager's.
+ * org chart on the team's manager (you if you manage people, otherwise your manager), with the
+ * whole team open beneath them; "+N more" opens that manager's profile, which lists the team.
  */
 export function MyTeamWidget() {
   const { data, loading, error, refetch } = useQuery(MyTeamQuery);
@@ -29,7 +32,7 @@ export function MyTeamWidget() {
       title="My team"
       actions={
         summary?.teamOwnerId && (
-          <Link to={profilePath(summary.teamOwnerId)} className={styles['my-team__view']}>
+          <Link to={orgChartPath(summary.teamOwnerId)} className={styles['my-team__view']}>
             View team
           </Link>
         )

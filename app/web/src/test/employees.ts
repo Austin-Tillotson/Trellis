@@ -127,6 +127,8 @@ export function employeesMock({
 
 export const NINA_ID = '16d4543a-df00-5119-9ae7-e87490f1b044';
 export const JORDAN_ID = '40da39aa-1d68-5ed9-87b0-2b50983c650a';
+export const MARCUS_ID = 'e-marcus';
+export const HELEN_ID = 'e-helen';
 
 /** Someone as a profile lists them: their manager or a report. */
 export function personSummary(
@@ -166,6 +168,12 @@ export function profile(overrides: Partial<ProfileFieldsFragment> = {}): Profile
     skills: [{ __typename: 'Skill', id: GRAPHQL_SKILL.id, name: 'GraphQL' }],
     manager: personSummary(JORDAN_ID, 'Jordan Reyes', 'Engineering Manager'),
     directReports: [],
+    // Nearest first, as the API gives it.
+    reportingChain: [
+      { __typename: 'Employee', id: JORDAN_ID, displayName: 'Jordan Reyes' },
+      { __typename: 'Employee', id: MARCUS_ID, displayName: 'Marcus Lee' },
+      { __typename: 'Employee', id: HELEN_ID, displayName: 'Helen Ward' },
+    ],
   };
   return { ...base, ...overrides };
 }

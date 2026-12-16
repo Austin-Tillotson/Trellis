@@ -15,9 +15,11 @@ import {
   profile,
   profileMock,
 } from '../../test/employees';
-import { EmployeesPage } from './EmployeesPage';
+import { orgChartMock, orgPersonMocks } from '../../test/orgChart';
+import { viewerMock } from '../../test/viewer';
 import { NARROW_SCREEN } from './ProfilePanel';
 import { EmployeeProfileQuery } from './queries';
+import { employeesRoutes } from '../../test/employeesRoutes';
 
 // Her row agrees with her profile (same manager), as the API's data does: the cache shares one
 // Employee entry between them, so a mismatch would make the profile look incomplete.
@@ -33,14 +35,12 @@ const JORDAN = profile({
   jobTitle: 'Engineering Manager',
   manager: null,
   directReports: [personSummary(NINA_ID, 'Nina Alvarez', 'Senior Software Engineer')],
+  reportingChain: [],
 });
 
 /** The Employees page at `url`, with the directory answered and these extra mocks. */
 function renderAt(url: string, mocks: MockLink.MockedResponse[]) {
-  const router = createMemoryRouter(
-    [{ path: '/employees/:employeeId?', element: <EmployeesPage /> }],
-    { initialEntries: [url] },
-  );
+  const router = createMemoryRouter(employeesRoutes, { initialEntries: [url] });
   render(
     <MockedProvider
       mocks={[filterOptionsMock(), employeesMock({ rows: [NINA_ROW] }), ...mocks]}
@@ -101,6 +101,25 @@ describe('ProfilePanel', () => {
     await router.navigate(-1);
     const nina = await within(panel()).findByRole('heading', { name: 'Nina Alvarez' });
     await waitFor(() => expect(nina).toHaveFocus());
+  });
+
+  it('opens the org chart from In org chart, with the person selected', async () => {
+    // The org chart test data's Nina has the ID "nina".
+    const router = renderAt('/employees/nina', [
+      profileMock('nina', profile({ id: 'nina' })),
+      viewerMock('EMPLOYEE'),
+      orgChartMock(),
+      ...orgPersonMocks(),
+    ]);
+    const inChart = await within(panel()).findByRole('link', { name: 'In org chart' });
+    expect(inChart).toHaveAttribute('href', '/employees/org/nina');
+
+    fireEvent.click(inChart);
+    expect(router.state.location.pathname).toBe('/employees/org/nina');
+    const nina = await screen.findByRole('treeitem', { name: 'Nina Alvarez' });
+    expect(nina).toHaveAttribute('aria-selected', 'true');
+    // Phone-sized in tests, so the person card is the drawer.
+    expect(screen.getByRole('dialog', { name: 'Nina Alvarez' })).toBeInTheDocument();
   });
 
   it('filters the directory by a skill from the profile, keeping it open', async () => {

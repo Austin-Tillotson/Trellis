@@ -31,13 +31,30 @@ export const routes: RouteObject[] = [
         element: <RequireAuth />,
         children: [
           { index: true, element: <DashboardPage /> },
-          // One route with an optional segment, so opening a profile doesn't remount the page.
-          // Loaded on first visit, so the dashboard's bundle doesn't carry it.
+          // The header and tabs stay mounted; each tab's view is loaded on its first visit, so
+          // the dashboard's bundle carries neither and the directory's doesn't carry the chart.
           {
-            path: 'employees/:employeeId?',
+            path: 'employees',
             lazy: async () => ({
-              Component: (await import('../features/employees/EmployeesPage')).EmployeesPage,
+              Component: (await import('../features/employees/EmployeesLayout')).EmployeesLayout,
             }),
+            children: [
+              // Optional segments, so opening a profile or selecting a person doesn't remount the
+              // view. The static "org" outranks ":employeeId", so /employees/org is never a
+              // profile (and employee IDs are UUIDs, so none is called "org").
+              {
+                path: ':employeeId?',
+                lazy: async () => ({
+                  Component: (await import('../features/employees/DirectoryView')).DirectoryView,
+                }),
+              },
+              {
+                path: 'org/:employeeId?',
+                lazy: async () => ({
+                  Component: (await import('../features/employees/org/OrgChartView')).OrgChartView,
+                }),
+              },
+            ],
           },
         ],
       },

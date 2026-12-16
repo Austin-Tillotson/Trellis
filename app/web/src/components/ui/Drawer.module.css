@@ -1,17 +1,18 @@
-/* Drawer block: the placement for a Dialog that slides in from the side at full height. The
-   look (border, background, header, body) comes from Dialog.module.css. */
+/* Drawer block: the placement for a Dialog that slides in from an edge: the right at full
+   height, or the bottom at full width. The look (border, background, header, body) comes from
+   Dialog.module.css. */
 .drawer {
   position: fixed;
-  width: min(var(--drawer-width), 100%);
   max-width: none;
-  height: 100%;
-  max-height: none;
   margin: 0;
   border-radius: 0;
 }
 
 .drawer--right {
   inset: 0 0 0 auto;
+  width: min(var(--drawer-width), 100%);
+  height: 100%;
+  max-height: none;
   border-width: 0 0 0 1px;
 }
 
@@ -22,5 +23,25 @@
 @keyframes drawer-in-right {
   from {
     transform: translateX(100%);
+  }
+}
+
+/* As tall as its content, up to --drawer-max-height; the body scrolls past that. */
+.drawer--bottom {
+  inset: auto 0 0;
+  width: 100%;
+  height: auto;
+  max-height: var(--drawer-max-height);
+  border-width: 1px 0 0;
+  border-radius: var(--radius-lg) var(--radius-lg) 0 0;
+}
+
+.drawer--bottom[open] {
+  animation: drawer-in-bottom var(--duration) var(--ease);
+}
+
+@keyframes drawer-in-bottom {
+  from {
+    transform: translateY(100%);
   }
 }
