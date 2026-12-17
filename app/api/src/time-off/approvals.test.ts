@@ -11,6 +11,7 @@ import { config } from '../config';
 import { createDb, getDb, type Db } from '../db/client';
 import { holidays, leaveAllowances, leaveRequests } from '../db/schema';
 import { seedId } from '../db/seed/build';
+import { describeOutcomes } from '../test/race-outcome';
 import {
   approveArgsSchema,
   canSeeRequestDetails,
@@ -266,15 +267,22 @@ describe.runIf(config.DATABASE_URL)('approvals (integration)', () => {
       return row!.id;
     }
 
-    /** Runs both at once: one must succeed, the other fail with CONFLICT. */
-    async function race(first: Promise<unknown>, second: Promise<unknown>) {
+    /**
+     * Runs both at once: one must succeed, the other fail with CONFLICT. The assertion messages
+     * describe both outcomes.
+     */
+    async function race(first: Promise<{ status: string }>, second: Promise<{ status: string }>) {
       const results = await Promise.allSettled([first, second]);
-      expect(results.filter((r) => r.status === 'fulfilled')).toHaveLength(1);
+      const outcome = describeOutcomes(results, (row) => row.status);
+      expect(
+        results.filter((r) => r.status === 'fulfilled'),
+        outcome,
+      ).toHaveLength(1);
       const [failed] = results.flatMap((r) =>
         r.status === 'rejected' ? [r.reason as unknown] : [],
       );
-      assert(failed instanceof GraphQLError, String(failed));
-      expect(failed.extensions['code']).toBe('CONFLICT');
+      assert(failed instanceof GraphQLError, outcome);
+      expect(failed.extensions['code'], outcome).toBe('CONFLICT');
     }
 
     it('lets only one of two decisions on the same request through', async () => {

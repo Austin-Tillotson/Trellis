@@ -14,6 +14,7 @@ import { buildHolidayRows, seedId } from '../db/seed/build';
 import { seedHolidayRules } from '../db/seed/data/holidays';
 import { seedLeaveStories } from '../db/seed/data/time-off';
 import { createLoaders } from '../graphql/loaders';
+import { describeOutcomes } from '../test/race-outcome';
 import { balancesFor } from './balances';
 import { addDays, isoDate, today, yearOf } from './company-date';
 import { isOverlapViolation, OVERLAP_CONSTRAINT } from './errors';
@@ -38,9 +39,9 @@ const jordan = seedId('employee', 'jordan');
 const helen = seedId('employee', 'helen');
 
 /** The fieldErrors of a BAD_USER_INPUT error, failing the test if it's anything else. */
-function fieldErrorsIn(error: unknown): Record<string, string> {
-  assert(error instanceof GraphQLError, String(error));
-  expect(error.extensions['code']).toBe('BAD_USER_INPUT');
+function fieldErrorsIn(error: unknown, context?: string): Record<string, string> {
+  assert(error instanceof GraphQLError, context ?? String(error));
+  expect(error.extensions['code'], context).toBe('BAD_USER_INPUT');
   return error.extensions['fieldErrors'] as Record<string, string>;
 }
 
@@ -230,7 +231,10 @@ describe.runIf(config.DATABASE_URL)('requests (integration)', () => {
       await b.pool.end();
     });
 
-    /** Runs both submissions at once and returns the one that succeeded and the one that failed. */
+    /**
+     * Runs both submissions at once and returns the one that succeeded and the one that failed,
+     * with `outcome` describing both, for the assertion messages.
+     */
     async function race(first: RequestInput, second: RequestInput) {
       const results = await Promise.allSettled([
         submitRequest(a.db, sam, first, today(), loadHolidays),
@@ -239,9 +243,13 @@ describe.runIf(config.DATABASE_URL)('requests (integration)', () => {
       const saved = results.flatMap((r) => (r.status === 'fulfilled' ? [r.value] : []));
       const failed = results.flatMap((r) => (r.status === 'rejected' ? [r.reason as unknown] : []));
       made.push(...saved.map((row) => row.id));
-      expect(saved).toHaveLength(1);
-      expect(failed).toHaveLength(1);
-      return { saved: saved[0]!, error: failed[0] };
+      const outcome = describeOutcomes(
+        results,
+        (row) => `${row.leaveType} ${row.startDate} – ${row.endDate}`,
+      );
+      expect(saved, outcome).toHaveLength(1);
+      expect(failed, outcome).toHaveLength(1);
+      return { saved: saved[0]!, error: failed[0], outcome };
     }
 
     it('lets only one of two requests through when together they exceed the balance', async () => {
@@ -275,8 +283,8 @@ describe.runIf(config.DATABASE_URL)('requests (integration)', () => {
         .set({ allowanceHalfDays: allowance.allowanceHalfDays - personal.remaining * 2 + 4 })
         .where(where);
 
-      const { error } = await race(first, second);
-      expect(fieldErrorsIn(error)).toEqual({
+      const { error, outcome } = await race(first, second);
+      expect(fieldErrorsIn(error, outcome), outcome).toEqual({
         type: 'You have 0 personal days left; this needs 2.',
       });
       expect((await balancesFor(getDb(), sam, year))[2]).toMatchObject({ remaining: 0 });
@@ -286,11 +294,11 @@ describe.runIf(config.DATABASE_URL)('requests (integration)', () => {
       // Different types lock different allowance rows, so only the constraint can stop this one.
       const { first } = raceDays(today(), holidayDates);
       const day = { startDate: first, endDate: first };
-      const { error } = await race(
+      const { error, outcome } = await race(
         request({ type: 'VACATION', ...day }),
         request({ type: 'SICK', ...day }),
       );
-      expect(Object.keys(fieldErrorsIn(error))).toEqual(['startDate']);
+      expect(Object.keys(fieldErrorsIn(error, outcome)), outcome).toEqual(['startDate']);
     });
   });
 
