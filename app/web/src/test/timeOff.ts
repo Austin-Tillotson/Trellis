@@ -5,11 +5,18 @@ import { vi } from 'vitest';
 import {
   CancelTimeOffRequestMutation,
   HolidaysQuery,
+  LeaveRequestPreviewQuery,
+  RequestApproverQuery,
+  RequestTimeOffMutation,
   MyLeaveBalancesQuery,
   MyLeaveRequestsQuery,
   PendingApprovalCountQuery,
 } from '../features/time-off/queries';
-import type { LeaveRequestsWhen, MyLeaveRequestFieldsFragment } from '../gql/graphql';
+import type {
+  LeaveRequestInput,
+  LeaveRequestsWhen,
+  MyLeaveRequestFieldsFragment,
+} from '../gql/graphql';
 
 /** The company date the tests run on. */
 export const TODAY = '2026-12-15';
@@ -27,20 +34,35 @@ export type Balance = {
   pending: number;
 };
 
+/** 2027's balances: the full allowance, nothing used or pending yet. */
+export const NEXT_YEAR_BALANCES: readonly Balance[] = [
+  { type: 'VACATION', allowance: 20, used: 0, pending: 0 },
+  { type: 'SICK', allowance: 8, used: 0, pending: 0 },
+  { type: 'PERSONAL', allowance: 4, used: 0, pending: 0 },
+];
+
 export const BALANCES: readonly Balance[] = [
   { type: 'VACATION', allowance: 20, used: 7.5, pending: 6 },
   { type: 'SICK', allowance: 8, used: 2, pending: 0 },
   { type: 'PERSONAL', allowance: 4, used: 2, pending: 0 },
 ];
 
-export function balancesMock(balances: readonly Balance[] = BALANCES): MockLink.MockedResponse {
+/**
+ * The balances for `year`, or for this year (asked without a year) when it's left out. A year's
+ * mock answers any number of times, since the dialog and refetches may ask again.
+ */
+export function balancesMock(
+  balances: readonly Balance[] = BALANCES,
+  year?: number,
+): MockLink.MockedResponse {
   return {
-    request: { query: MyLeaveBalancesQuery },
+    request: { query: MyLeaveBalancesQuery, ...(year ? { variables: { year } } : {}) },
+    ...(year ? { maxUsageCount: Number.POSITIVE_INFINITY } : {}),
     result: {
       data: {
         myLeaveBalances: balances.map((balance) => ({
           __typename: 'LeaveBalance',
-          year: 2026,
+          year: year ?? 2026,
           remaining: balance.allowance - balance.used - balance.pending,
           ...balance,
         })),
@@ -165,5 +187,94 @@ export function pendingCountMock(count: number): MockLink.MockedResponse {
   return {
     request: { query: PendingApprovalCountQuery },
     result: { data: { pendingApprovalCount: count } },
+  };
+}
+
+const MARCUS_APPROVER = {
+  __typename: 'Employee',
+  id: 'e-marcus',
+  preferredFirstName: 'Marcus',
+  displayName: 'Marcus Lee',
+} as const;
+
+/** The signed-in person's manager, for the request dialog; null for the CEO. */
+export function approverMock(manager: typeof MARCUS_APPROVER | null = MARCUS_APPROVER) {
+  return {
+    request: { query: RequestApproverQuery },
+    result: { data: { me: { __typename: 'Employee', id: 'e-sam', manager } } },
+  } satisfies MockLink.MockedResponse;
+}
+
+/** A whole-day vacation input, as the dialog sends it. */
+export function requestInput(overrides: Partial<LeaveRequestInput> = {}): LeaveRequestInput {
+  return {
+    type: 'VACATION',
+    startDate: '2027-02-15',
+    endDate: '2027-02-19',
+    startsMidday: false,
+    endsMidday: false,
+    note: null,
+    ...overrides,
+  };
+}
+
+type PreviewOverrides = {
+  days?: number;
+  holidays?: { id: string; date: string; name: string }[];
+  remainingAfter?: number;
+  teammatesOut?: { name: string; startDate: string; endDate: string }[];
+  approver?: typeof MARCUS_APPROVER | null;
+  problems?: { field: string; message: string }[];
+};
+
+/** The preview of `input`: by default 5 working days, 7.5 left after, nobody out, Marcus decides. */
+export function previewMock(
+  input: LeaveRequestInput,
+  overrides: PreviewOverrides = {},
+): MockLink.MockedResponse {
+  const { teammatesOut = [], holidays = [], ...rest } = overrides;
+  return {
+    request: { query: LeaveRequestPreviewQuery, variables: { input } },
+    result: {
+      data: {
+        leaveRequestPreview: {
+          __typename: 'LeaveRequestPreview',
+          days: 5,
+          remainingAfter: 7.5,
+          approver: MARCUS_APPROVER,
+          problems: [],
+          ...rest,
+          holidays: holidays.map((holiday) => ({ __typename: 'Holiday', ...holiday })),
+          teammatesOut: teammatesOut.map((absence, index) => ({
+            __typename: 'Absence',
+            id: `a-${index}`,
+            employee: { __typename: 'Employee', id: `e-out-${index}`, displayName: absence.name },
+            startDate: absence.startDate,
+            endDate: absence.endDate,
+          })),
+        },
+      },
+    },
+    maxUsageCount: Number.POSITIVE_INFINITY,
+  };
+}
+
+/** Saving `input` as a pending request for Marcus. */
+export function requestTimeOffMock(input: LeaveRequestInput): MockLink.MockedResponse {
+  return {
+    request: { query: RequestTimeOffMutation, variables: { input } },
+    result: {
+      data: {
+        requestTimeOff: leaveRequest({
+          id: 'r-new',
+          startDate: input.startDate,
+          endDate: input.endDate,
+          days: 5,
+          note: input.note ?? null,
+          approver: MARCUS_APPROVER,
+          submittedAt: '2026-12-15T19:00:00.000Z',
+        }),
+      },
+    },
   };
 }

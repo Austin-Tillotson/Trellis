@@ -1,9 +1,12 @@
 import { graphql } from '../../gql';
 
-/** The signed-in person's balances for this year, in the order VACATION, SICK, PERSONAL. */
+/**
+ * The signed-in person's balances for a year (this year when left out), in the order VACATION,
+ * SICK, PERSONAL. Cached per year.
+ */
 export const MyLeaveBalancesQuery = graphql(`
-  query MyLeaveBalances {
-    myLeaveBalances {
+  query MyLeaveBalances($year: Int) {
+    myLeaveBalances(year: $year) {
       type
       year
       allowance
@@ -76,6 +79,71 @@ export const CancelTimeOffRequestMutation = graphql(`
   mutation CancelTimeOffRequest($id: ID!) {
     cancelTimeOffRequest(id: $id) {
       ...MyLeaveRequestFields
+    }
+  }
+`);
+
+/**
+ * Who the signed-in person's requests go to: their manager (the API's approver), for the note's
+ * placeholder before the preview has run. Null for the CEO, whose requests are approved
+ * automatically.
+ */
+export const RequestApproverQuery = graphql(`
+  query RequestApprover {
+    me {
+      id
+      manager {
+        id
+        preferredFirstName
+        displayName
+      }
+    }
+  }
+`);
+
+/** What a request would cost and whether it's allowed, without saving it. */
+export const LeaveRequestPreviewQuery = graphql(`
+  query LeaveRequestPreview($input: LeaveRequestInput!) {
+    leaveRequestPreview(input: $input) {
+      days
+      holidays {
+        id
+        date
+        name
+      }
+      remainingAfter
+      teammatesOut {
+        id
+        employee {
+          id
+          displayName
+        }
+        startDate
+        endDate
+      }
+      approver {
+        id
+        preferredFirstName
+        displayName
+      }
+      problems {
+        field
+        message
+      }
+    }
+  }
+`);
+
+/** Sends a request: pending for the approver, or approved straight away when there is none. */
+export const RequestTimeOffMutation = graphql(`
+  mutation RequestTimeOff($input: LeaveRequestInput!) {
+    requestTimeOff(input: $input) {
+      ...MyLeaveRequestFields
+      approver {
+        id
+        preferredFirstName
+        displayName
+      }
     }
   }
 `);
