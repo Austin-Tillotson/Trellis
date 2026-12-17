@@ -1,0 +1,90 @@
+/* Recent-decisions block: the table of the viewer's latest decisions. Builds on the shared
+   data-table styles; below 640px each row becomes a stacked item, like My requests. */
+.recent-decisions__person {
+  font-weight: var(--weight-medium);
+  text-align: left;
+  white-space: nowrap;
+}
+
+/* The avatar and name side by side, inside the cell (a flex cell would leave the table). */
+.recent-decisions__person-inner {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.recent-decisions__dates {
+  white-space: nowrap;
+}
+
+.recent-decisions__when {
+  color: var(--text-3);
+  white-space: nowrap;
+}
+
+.recent-decisions__empty {
+  margin: 0;
+  padding: var(--space-4);
+  color: var(--text-3);
+}
+
+@media (max-width: 640px) {
+  .recent-decisions__table thead {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+
+  .recent-decisions__table,
+  .recent-decisions__table tbody {
+    display: block;
+  }
+
+  /* Person and when on top, the dates under them, then the type and the decision. */
+  .recent-decisions__row {
+    display: grid;
+    grid-template-areas:
+      'person when'
+      'dates dates'
+      'type decision';
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: center;
+    gap: var(--space-2) var(--space-3);
+    padding: var(--space-3) var(--space-4);
+    border-bottom: 1px solid var(--border);
+  }
+
+  .recent-decisions__row:last-child {
+    border-bottom: 0;
+  }
+
+  .recent-decisions__row > * {
+    padding: 0;
+    border-bottom: 0;
+  }
+
+  .recent-decisions__person {
+    grid-area: person;
+  }
+
+  .recent-decisions__when {
+    grid-area: when;
+    justify-self: end;
+  }
+
+  .recent-decisions__dates {
+    grid-area: dates;
+    color: var(--text-2);
+  }
+
+  .recent-decisions__type {
+    grid-area: type;
+  }
+
+  .recent-decisions__decision {
+    grid-area: decision;
+    justify-self: end;
+  }
+}

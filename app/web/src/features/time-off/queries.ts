@@ -1,4 +1,5 @@
 import { graphql } from '../../gql';
+import { ViewerQuery } from '../viewer/queries';
 
 /**
  * The signed-in person's balances for a year (this year when left out), in the order VACATION,
@@ -61,16 +62,6 @@ export const HolidaysQuery = graphql(`
       date
       name
     }
-  }
-`);
-
-/**
- * How many requests wait on the signed-in person, for the Approvals tab's count. Only asked for
- * people who see that tab.
- */
-export const PendingApprovalCountQuery = graphql(`
-  query PendingApprovalCount {
-    pendingApprovalCount
   }
 `);
 
@@ -147,3 +138,85 @@ export const RequestTimeOffMutation = graphql(`
     }
   }
 `);
+
+/** The fields an approval card shows: who, what, their note and what approving would mean. */
+export const ApprovalFields = graphql(`
+  fragment ApprovalFields on LeaveRequest {
+    id
+    employee {
+      id
+      preferredFirstName
+      displayName
+      initials
+      avatarColor
+    }
+    type
+    startDate
+    endDate
+    startsMidday
+    endsMidday
+    days
+    note
+    submittedAt
+    impact {
+      remainingAfter
+      allowance
+      busiestDate
+      teamIn
+      teamSize
+      overlapsYourLeave
+    }
+  }
+`);
+
+/** Pending requests waiting on the signed-in person, oldest first. */
+export const ApprovalQueueQuery = graphql(`
+  query ApprovalQueue {
+    approvalQueue {
+      ...ApprovalFields
+    }
+  }
+`);
+
+/** The signed-in person's latest decisions, newest first (the API's default of 10). */
+export const RecentDecisionsQuery = graphql(`
+  query RecentDecisions {
+    recentDecisions {
+      id
+      employee {
+        id
+        displayName
+        initials
+        avatarColor
+      }
+      type
+      startDate
+      endDate
+      status
+      decidedAt
+    }
+  }
+`);
+
+/** Approves a request waiting on the signed-in person, with no note. */
+export const ApproveTimeOffRequestMutation = graphql(`
+  mutation ApproveTimeOffRequest($id: ID!) {
+    approveTimeOffRequest(id: $id) {
+      id
+      status
+    }
+  }
+`);
+
+/** Denies a request waiting on the signed-in person; the reason is required. */
+export const DenyTimeOffRequestMutation = graphql(`
+  mutation DenyTimeOffRequest($id: ID!, $reason: String!) {
+    denyTimeOffRequest(id: $id, reason: $reason) {
+      id
+      status
+    }
+  }
+`);
+
+/** The queries a decision changes: the queue, Recently decided and the count (in the viewer). */
+export const AFTER_DECISION = [ApprovalQueueQuery, RecentDecisionsQuery, ViewerQuery];

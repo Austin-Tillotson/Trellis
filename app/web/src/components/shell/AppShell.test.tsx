@@ -125,4 +125,30 @@ describe('AppShell', () => {
     fireEvent.click(within(drawer).getByRole('button', { name: 'Close navigation' }));
     expect(drawer).not.toHaveAttribute('open');
   });
+
+  it('badges Time off with the approvals waiting, named for screen readers', async () => {
+    renderShell([viewerMock('MANAGER', 3), myTeamMock()]);
+    const nav = await screen.findByRole('navigation', { name: 'Main' });
+    const timeOff = await within(nav).findByRole('link', {
+      name: 'Time off, 3 waiting for approval',
+    });
+    expect(timeOff).toHaveTextContent(/^Time off3$/);
+  });
+
+  it('leaves the badge off at zero', async () => {
+    renderShell([viewerMock('MANAGER', 0), myTeamMock()]);
+    await screen.findByText('Jordan Reyes');
+    const nav = screen.getByRole('navigation', { name: 'Main' });
+    expect(within(nav).getByRole('link', { name: 'Time off' })).toHaveTextContent(/^Time off$/);
+  });
+
+  it('asks for the count again when the window comes back into view', async () => {
+    renderShell([viewerMock('MANAGER', 3), myTeamMock(), viewerMock('MANAGER', 1)]);
+    const nav = await screen.findByRole('navigation', { name: 'Main' });
+    await within(nav).findByRole('link', { name: 'Time off, 3 waiting for approval' });
+    fireEvent(document, new Event('visibilitychange'));
+    expect(
+      await within(nav).findByRole('link', { name: 'Time off, 1 waiting for approval' }),
+    ).toBeInTheDocument();
+  });
 });

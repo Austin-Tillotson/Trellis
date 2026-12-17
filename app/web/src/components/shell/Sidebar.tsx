@@ -4,7 +4,7 @@ import type { ViewerState } from '../../features/viewer/useViewer';
 import { classNames } from '../../lib/classNames';
 import { Avatar } from '../ui/Avatar';
 import { Icon } from '../ui/Icon';
-import { navForRole } from './nav';
+import { BADGE_TEXT, navForRole, type NavBadgeKey } from './nav';
 import styles from './Sidebar.module.css';
 
 type SidebarProps = {
@@ -13,9 +13,15 @@ type SidebarProps = {
   onNavigate?: () => void;
 };
 
-/** The logo, the nav for the viewer's role, and the signed-in person's card at the bottom. */
+/**
+ * The logo, the nav for the viewer's role (with counts such as approvals waiting), and the
+ * signed-in person's card at the bottom.
+ */
 export function Sidebar({ viewerState, onNavigate }: SidebarProps) {
   const sections = navForRole(viewerState.viewer?.role);
+  const counts: Record<NavBadgeKey, number> = {
+    pendingApprovals: viewerState.pendingApprovalCount,
+  };
   return (
     <div className={styles['sidebar']}>
       <div className={styles['sidebar__brand']}>
@@ -30,27 +36,37 @@ export function Sidebar({ viewerState, onNavigate }: SidebarProps) {
           <div key={section.id}>
             {section.label && <p className={styles['sidebar__section-label']}>{section.label}</p>}
             <ul className={styles['sidebar__list']}>
-              {section.items.map((item) => (
-                <li key={item.path}>
-                  <NavLink
-                    to={item.path}
-                    end={item.path === '/'}
-                    onClick={onNavigate}
-                    className={({ isActive }) =>
-                      classNames(
-                        styles['sidebar__link'],
-                        isActive && styles['sidebar__link--active'],
-                      )
-                    }
-                  >
-                    <Icon icon={item.icon} className={styles['sidebar__icon']} />
-                    {item.label}
-                    {item.badge ? (
-                      <span className={styles['sidebar__badge']}>{item.badge}</span>
-                    ) : null}
-                  </NavLink>
-                </li>
-              ))}
+              {section.items.map((item) => {
+                const badge = item.badgeKey ? counts[item.badgeKey] : 0;
+                return (
+                  <li key={item.path}>
+                    <NavLink
+                      to={item.path}
+                      end={item.path === '/'}
+                      onClick={onNavigate}
+                      aria-label={
+                        badge > 0 && item.badgeKey
+                          ? `${item.label}, ${BADGE_TEXT[item.badgeKey](badge)}`
+                          : undefined
+                      }
+                      className={({ isActive }) =>
+                        classNames(
+                          styles['sidebar__link'],
+                          isActive && styles['sidebar__link--active'],
+                        )
+                      }
+                    >
+                      <Icon icon={item.icon} className={styles['sidebar__icon']} />
+                      {item.label}
+                      {badge > 0 && (
+                        <span className={styles['sidebar__badge']} aria-hidden="true">
+                          {badge}
+                        </span>
+                      )}
+                    </NavLink>
+                  </li>
+                );
+              })}
             </ul>
           </div>
         ))}

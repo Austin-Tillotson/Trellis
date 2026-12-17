@@ -40,7 +40,16 @@ export const VIEWERS = {
   },
 } as const satisfies Record<Role, object>;
 
-/** A mock answering the `me` query as the demo person for `role`. */
-export function viewerMock(role: Role = 'EMPLOYEE'): MockLink.MockedResponse {
-  return { request: { query: ViewerQuery }, result: { data: { me: VIEWERS[role] } } };
+/**
+ * A mock answering the `me` query as the demo person for `role`, with `pendingApprovalCount`
+ * requests waiting on them (0 by default, as for most people).
+ */
+export function viewerMock(
+  role: Role = 'EMPLOYEE',
+  pendingApprovalCount = 0,
+): MockLink.MockedResponse {
+  return {
+    request: { query: ViewerQuery },
+    result: { data: { me: VIEWERS[role], pendingApprovalCount } },
+  };
 }

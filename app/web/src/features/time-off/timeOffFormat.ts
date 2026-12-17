@@ -1,10 +1,7 @@
 // Plain helpers for the Time off page, kept apart from the components so they're easy to test.
-import type { LeaveRequestsWhen, MyLeaveRequestFieldsFragment, Role } from '../../gql/graphql';
+import type { LeaveRequestsWhen, MyLeaveRequestFieldsFragment } from '../../gql/graphql';
 import { companyToday, formatDateRange } from '../../lib/dates';
 import { LEAVE_TYPE_INFO } from '../../components/time-off/leaveTypes';
-
-/** Roles that see the Approvals tab: they may have requests waiting on them. */
-export const REVIEWER_ROLES: readonly Role[] = ['MANAGER', 'ADMIN'];
 
 /**
  * The page header's description. Reviewers (whoever sees the Approvals tab) also review their

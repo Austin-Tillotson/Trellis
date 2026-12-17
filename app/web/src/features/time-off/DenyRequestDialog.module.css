@@ -1,0 +1,10 @@
+/* Deny-request block: what's being denied, the reason, and the API's message when it can't be. */
+.deny-request__what {
+  margin: 0 0 var(--space-4);
+  color: var(--text-2);
+}
+
+.deny-request__problem {
+  margin: var(--space-3) 0 0;
+  color: var(--danger-text);
+}

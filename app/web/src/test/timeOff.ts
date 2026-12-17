@@ -10,7 +10,6 @@ import {
   RequestTimeOffMutation,
   MyLeaveBalancesQuery,
   MyLeaveRequestsQuery,
-  PendingApprovalCountQuery,
 } from '../features/time-off/queries';
 import type {
   LeaveRequestInput,
@@ -180,13 +179,6 @@ export function nextYearHolidaysMock(): MockLink.MockedResponse {
   return {
     request: { query: HolidaysQuery, variables: { from: '2027-01-01', to: '2027-12-31' } },
     result: { data: { holidays: HOLIDAYS.filter((holiday) => holiday.date >= '2027') } },
-  };
-}
-
-export function pendingCountMock(count: number): MockLink.MockedResponse {
-  return {
-    request: { query: PendingApprovalCountQuery },
-    result: { data: { pendingApprovalCount: count } },
   };
 }
 

@@ -14,7 +14,6 @@ import {
   DENIED_DAY,
   leaveRequest,
   nextYearHolidaysMock,
-  pendingCountMock,
   PENDING_TRIP,
   pinToday,
   requestsMock,
@@ -30,10 +29,10 @@ afterEach(() => {
 });
 
 /**
- * The Time off page at `url`, signed in as `role`. Balances and holidays are always mocked
+ * The Time off page at `url`, signed in as `role` with `pending` requests waiting on them. Balances and holidays are always mocked
  * unless `mocks` replaces them. Returns the router and the operations sent, in order.
  */
-function renderAt(url: string, role: Role, mocks: MockLink.MockedResponse[]) {
+function renderAt(url: string, role: Role, mocks: MockLink.MockedResponse[], pending = 0) {
   const router = createMemoryRouter(timeOffRoutes, { initialEntries: [url] });
   const operations: string[] = [];
   const recorder = new ApolloLink((operation, forward) => {
@@ -42,7 +41,7 @@ function renderAt(url: string, role: Role, mocks: MockLink.MockedResponse[]) {
   });
   render(
     <MockedProvider
-      link={ApolloLink.from([recorder, new MockLink([viewerMock(role), ...mocks])])}
+      link={ApolloLink.from([recorder, new MockLink([viewerMock(role, pending), ...mocks])])}
       cache={createCache()}
     >
       <RouterProvider router={router} />
@@ -78,7 +77,7 @@ describe('TimeOffLayout', () => {
       '/time-off?request=new',
     );
     await findRow(/Dec 22/);
-    expect(operations).not.toContain('PendingApprovalCount');
+    expect(operations).not.toContain('ApprovalQueue');
   });
 
   it('shows employees the not-found page at /time-off/approvals', async () => {
@@ -89,26 +88,19 @@ describe('TimeOffLayout', () => {
   it.each<[Role]>([['MANAGER'], ['ADMIN']])(
     'gives a %s the Approvals tab with its count',
     async (role) => {
-      renderAt('/time-off/approvals', role, [pendingCountMock(3)]);
+      renderAt('/time-off/approvals', role, [], 3);
       expect(await screen.findByRole('link', { name: 'Approvals, 3 waiting' })).toHaveAttribute(
         'aria-current',
         'page',
       );
       expect(screen.getByText("Plan leave and review your team's requests")).toBeInTheDocument();
-      expect(screen.getByText('Requests waiting on you will show up here.')).toBeInTheDocument();
     },
   );
 
   it('leaves the count off when nothing is waiting', async () => {
-    const { operations } = renderAt('/time-off', 'MANAGER', [
-      pendingCountMock(0),
-      ...myTimeOffMocks(),
-    ]);
+    renderAt('/time-off', 'MANAGER', myTimeOffMocks());
+    // The tab only shows once the viewer (which carries the count) has loaded.
     const approvals = await screen.findByRole('link', { name: 'Approvals' });
-    // No count looks the same as a count still loading, so wait until the answer is in: the
-    // mocks answer within 50ms of the request.
-    await waitFor(() => expect(operations).toContain('PendingApprovalCount'));
-    await new Promise((resolve) => setTimeout(resolve, 100));
     expect(approvals).toHaveTextContent(/^Approvals$/);
   });
 });

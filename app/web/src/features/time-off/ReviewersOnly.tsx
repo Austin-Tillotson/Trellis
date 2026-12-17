@@ -1,8 +1,7 @@
 import { Outlet } from 'react-router';
-import { isVisibleTo } from '../viewer/roles';
+import { isVisibleTo, REVIEWER_ROLES } from '../viewer/roles';
 import { useViewer } from '../viewer/useViewer';
 import { NotFoundPage } from '../../pages/NotFoundPage';
-import { REVIEWER_ROLES } from './timeOffFormat';
 
 /**
  * Shows its child routes only to managers and admins, and the not-found page to everyone else,

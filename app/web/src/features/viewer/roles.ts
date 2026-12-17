@@ -11,6 +11,9 @@ export const ROLE_DISPLAY: Record<Role, { label: string; tone: PillTone }> = {
   ADMIN: { label: 'Admin', tone: 'success' },
 };
 
+/** Roles that may have requests waiting on them: they see the Approvals tab and its counts. */
+export const REVIEWER_ROLES: readonly Role[] = ['MANAGER', 'ADMIN'];
+
 /**
  * Whether something limited to `roles` is shown to a person with `role`. The one rule for every
  * role-gated thing (nav items, dashboard widgets...):
