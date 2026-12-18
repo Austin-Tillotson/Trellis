@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { config } from '../config';
+import { seedAnnouncements } from '../db/seed/data/announcements';
 import { seedLeaveStories } from '../db/seed/data/time-off';
 import { handler as migrate } from './migrate';
 import { handler as seed } from './seed';
@@ -20,6 +21,9 @@ describe.runIf(config.DATABASE_URL)('data Lambdas (against the local database)',
       allowances: 450,
       holidays: 36,
       leaveRequests: seedLeaveStories.length,
+      announcements: seedAnnouncements.length,
+      // Depends on the date: who has joined, and which recent posts the pattern marks as read.
+      announcementReads: expect.any(Number) as number,
       demoUsers: 'skipped',
     });
   });

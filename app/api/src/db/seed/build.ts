@@ -11,15 +11,26 @@ import {
   yearOf,
 } from '../../time-off/company-date';
 import { addWorkingDays, countHalfDays } from '../../time-off/working-days';
-import type {
-  departments,
-  employeeSkills,
-  employees,
-  holidays,
-  leaveAllowances,
-  leaveRequests,
-  skills,
+import {
+  MAX_ANNOUNCEMENT_BODY_LENGTH,
+  MAX_ANNOUNCEMENT_TITLE_LENGTH,
+  MAX_PINNED_ANNOUNCEMENTS,
+  type announcementReads,
+  type announcements,
+  type departments,
+  type employeeSkills,
+  type employees,
+  type holidays,
+  type leaveAllowances,
+  type leaveRequests,
+  type skills,
 } from '../schema';
+import {
+  DEMO_UNREAD,
+  READ_EVERYTHING_AFTER_DAYS,
+  type SeedAgo,
+  type SeedAnnouncement,
+} from './data/announcements';
 import type { SeedDepartment } from './data/departments';
 import type { SeedEmployee } from './data/employees';
 import type { HolidayRule } from './data/holidays';
@@ -32,6 +43,8 @@ type EmployeeSkillInsert = typeof employeeSkills.$inferInsert;
 type HolidayInsert = typeof holidays.$inferInsert;
 type AllowanceInsert = typeof leaveAllowances.$inferInsert;
 type LeaveRequestInsert = typeof leaveRequests.$inferInsert;
+type AnnouncementInsert = typeof announcements.$inferInsert;
+type AnnouncementReadInsert = typeof announcementReads.$inferInsert;
 
 /**
  * Derives a stable UUID from a name, in the UUID v5 format (SHA-1 based).
@@ -440,4 +453,233 @@ function checkBalances(
     }
     left.set(key, remaining);
   });
+}
+
+const HOUR_MS = 60 * 60_000;
+
+/**
+ * The base time for announcement offsets, in Denver time on the seed day: "hours ago" counts back
+ * from it ("4h" is 20:00 the day before), and every read happens before it. 00:00 is never later
+ * than the seed runs, so every post is in the past and the same day gives the same times.
+ */
+const ANNOUNCEMENT_BASE_TIME = { hour: 0, minute: 0 } as const;
+
+/** {@link ANNOUNCEMENT_BASE_TIME} on `today`. */
+function announcementBase(today: string): Date {
+  return atCompanyTime(today, ANNOUNCEMENT_BASE_TIME.hour, ANNOUNCEMENT_BASE_TIME.minute);
+}
+
+/**
+ * The instant a {@link SeedAgo} names, before `today`: a fixed Denver time on an earlier day, or
+ * whole hours before the start of the seed day.
+ *
+ * @throws Error on an offset that isn't a positive whole number, or a time of day outside 00:00 to
+ *   23:59, so nothing lands on or after the seed day.
+ */
+export function seedAgoTime(ago: SeedAgo, today: string): Date {
+  if ('hoursAgo' in ago) {
+    if (!Number.isInteger(ago.hoursAgo) || ago.hoursAgo < 1) {
+      throw new Error(`hoursAgo must be a whole number of at least 1, got ${ago.hoursAgo}`);
+    }
+    return new Date(announcementBase(today).getTime() - ago.hoursAgo * HOUR_MS);
+  }
+  const [hour, minute] = ago.at;
+  if (!Number.isInteger(ago.daysAgo) || ago.daysAgo < 1) {
+    throw new Error(`daysAgo must be a whole number of at least 1, got ${ago.daysAgo}`);
+  }
+  if (!Number.isInteger(hour) || hour < 0 || hour > 23 || !Number.isInteger(minute)) {
+    throw new Error(`invalid time of day ${hour}:${minute}`);
+  }
+  if (minute < 0 || minute > 59) throw new Error(`invalid time of day ${hour}:${minute}`);
+  return atCompanyTime(addDays(today, -ago.daysAgo), hour, minute);
+}
+
+/** Roles that may post announcements. */
+const POSTER_ROLES: ReadonlySet<string> = new Set(['MANAGER', 'ADMIN']);
+
+/**
+ * Announcement rows from the seed posts, with stable IDs (`seedId('announcement', key)`) and
+ * timestamps from {@link seedAgoTime}, so the same `today` always gives the same rows.
+ *
+ * - **Published posts** were created when published (unless `created` says otherwise) and last
+ *   saved at their latest change: publishing, pinning or editing.
+ * - **Drafts** have no publish, pin or edit time, and were last saved at `saved`.
+ *
+ * @param posts - The seed posts.
+ * @param employeeRows - The employee rows (from {@link buildEmployeeRows}), for the authors' roles.
+ * @param today - The company date the seed runs on.
+ * @throws Error naming the post on: a duplicate key; an unknown author, or one who isn't a manager
+ *   or an admin; a title or body that is empty, padded with spaces or over the limit; a draft
+ *   that is pinned or edited or has no `saved`; a published post with `saved`; a pin or edit
+ *   before publishing; a creation after publishing or saving. Also throws if more than
+ *   {@link MAX_PINNED_ANNOUNCEMENTS} posts are pinned.
+ */
+export function buildAnnouncementRows(
+  posts: readonly SeedAnnouncement[],
+  employeeRows: readonly Pick<EmployeeInsert, 'id' | 'role'>[],
+  today: string,
+): AnnouncementInsert[] {
+  const roles = new Map(employeeRows.map((row) => [row.id, row.role ?? 'EMPLOYEE']));
+  const keys = new Set<string>();
+  const at = (ago: SeedAgo | undefined) => (ago ? seedAgoTime(ago, today) : null);
+
+  const rows = posts.map((post): AnnouncementInsert => {
+    const fail = (problem: string) => new Error(`Announcement "${post.key}": ${problem}`);
+    if (keys.has(post.key)) throw fail('duplicate key');
+    keys.add(post.key);
+
+    const authorId = seedId('employee', post.author);
+    const role = roles.get(authorId);
+    if (role === undefined) throw fail(`unknown author "${post.author}"`);
+    if (!POSTER_ROLES.has(role)) throw fail(`${post.author} is ${role}, and can't post`);
+
+    // The same rules as the API's post input (trimmed, 1 to the limit, in characters).
+    const textProblem = (name: string, value: string, max: number) => {
+      if (value.trim() !== value) return `${name} has spaces at the ends`;
+      if (value.length === 0) return `${name} is empty`;
+      if ([...value].length > max) return `${name} is over ${max} characters`;
+      return null;
+    };
+    const problem =
+      textProblem('title', post.title, MAX_ANNOUNCEMENT_TITLE_LENGTH) ??
+      textProblem('body', post.body, MAX_ANNOUNCEMENT_BODY_LENGTH);
+    if (problem) throw fail(problem);
+
+    const publishedAt = at(post.published);
+    const pinnedAt = at(post.pinned);
+    const editedAt = at(post.edited);
+    if (publishedAt === null) {
+      if (pinnedAt || editedAt) throw fail("a draft can't be pinned or edited");
+      if (!post.saved) throw fail('a draft needs `saved`');
+    } else {
+      if (post.saved) throw fail('only a draft has `saved`');
+      if (pinnedAt && pinnedAt < publishedAt) throw fail('pinned before it was published');
+      if (editedAt && editedAt <= publishedAt) throw fail('edited before it was published');
+    }
+
+    const savedAt =
+      publishedAt === null
+        ? at(post.saved)!
+        : new Date(Math.max(...[publishedAt, pinnedAt, editedAt].map((t) => t?.getTime() ?? 0)));
+    const createdAt = at(post.created) ?? publishedAt ?? savedAt;
+    if (createdAt > (publishedAt ?? savedAt)) throw fail('created after it was published or saved');
+
+    return {
+      id: seedId('announcement', post.key),
+      authorId,
+      title: post.title,
+      body: post.body,
+      publishedAt,
+      editedAt,
+      pinnedAt,
+      createdAt,
+      updatedAt: savedAt,
+    };
+  });
+
+  const pinned = rows.filter((row) => row.pinnedAt);
+  if (pinned.length > MAX_PINNED_ANNOUNCEMENTS) {
+    throw new Error(
+      `${pinned.length} announcements are pinned; at most ${MAX_PINNED_ANNOUNCEMENTS} may be`,
+    );
+  }
+  return rows;
+}
+
+/**
+ * A number from 0 to 255 fixed by `parts`, for choices that should look random but never change
+ * between runs (who has read a post, and how soon).
+ */
+function seedHash(...parts: string[]): number {
+  return createHash('sha1')
+    .update(`trellis:${parts.join(':')}`)
+    .digest()[0]!;
+}
+
+/** What the read builder needs besides the posts. */
+export type AnnouncementReadContext = {
+  /** The company date the seed runs on. */
+  today: string;
+  /** Every employee: who could have read a post, and from when. */
+  employees: readonly Pick<SeedEmployee, 'key' | 'hireDate'>[];
+  /** The posts each demo user hasn't read (see {@link DEMO_UNREAD}). */
+  demoUnread?: Readonly<Record<string, readonly string[]>>;
+};
+
+/**
+ * Who has read which published post, as `announcement_reads` rows.
+ *
+ * - **Authors** have always read their own posts, which needs no row, so they get none.
+ * - **Demo users** (`demoUnread`) have read every published post but the ones listed.
+ * - **Everyone else** has read every post more than {@link READ_EVERYTHING_AFTER_DAYS} days old;
+ *   for newer ones, {@link seedHash} of the person and the post marks about half as read.
+ * - **When:** some hours after it was published (from the hash), but before the seed day starts,
+ *   and not before the reader's first day (09:00 Denver on their hire date). Someone who starts on
+ *   or after the seed day has read nothing yet.
+ *
+ * Drafts are never read.
+ *
+ * @param posts - The seed posts, in the same order as `rows`.
+ * @param rows - The announcement rows from {@link buildAnnouncementRows}.
+ * @throws Error on a demo user or a listed post that doesn't exist, a listed post that is a draft
+ *   or the demo user's own, or (as a check on this function) a read of a draft or one before the
+ *   post was published.
+ */
+export function buildAnnouncementReadRows(
+  posts: readonly SeedAnnouncement[],
+  rows: readonly AnnouncementInsert[],
+  { today, employees, demoUnread = DEMO_UNREAD }: AnnouncementReadContext,
+): AnnouncementReadInsert[] {
+  const dayStart = announcementBase(today).getTime();
+  const readAllBefore = dayStart - READ_EVERYTHING_AFTER_DAYS * 24 * HOUR_MS;
+  const byKey = new Map(posts.map((post, i) => [post.key, { post, row: rows[i]! }]));
+  const people = new Set(employees.map((employee) => employee.key));
+
+  for (const [person, keys] of Object.entries(demoUnread)) {
+    if (!people.has(person)) throw new Error(`Demo unread: unknown employee "${person}"`);
+    for (const key of keys) {
+      const entry = byKey.get(key);
+      if (!entry) throw new Error(`Demo unread for ${person}: unknown announcement "${key}"`);
+      if (!entry.row.publishedAt) throw new Error(`Demo unread for ${person}: "${key}" is a draft`);
+      if (entry.post.author === person) {
+        throw new Error(`Demo unread for ${person}: "${key}" is their own post`);
+      }
+    }
+  }
+
+  const reads: AnnouncementReadInsert[] = [];
+  for (const { post, row } of byKey.values()) {
+    if (!row.publishedAt) continue;
+    const published = row.publishedAt.getTime();
+    for (const employee of employees) {
+      if (employee.key === post.author) continue;
+      const hash = seedHash('announcement-read', employee.key, post.key);
+      const unread = demoUnread[employee.key];
+      const hasRead = unread
+        ? !unread.includes(post.key)
+        : published < readAllBefore || hash % 2 === 0;
+      if (!hasRead) continue;
+
+      // 1 to 48 hours later, but no later than halfway to the start of the seed day.
+      const lag = Math.min(((hash % 48) + 1) * HOUR_MS, (dayStart - published) / 2);
+      const firstDay = atCompanyTime(employee.hireDate, 9, 0).getTime();
+      const readAt = Math.max(published + lag, firstDay);
+      if (readAt >= dayStart) continue; // Not working here yet.
+      reads.push({
+        announcementId: row.id!,
+        employeeId: seedId('employee', employee.key),
+        readAt: new Date(readAt),
+      });
+    }
+  }
+
+  // The builder's own guarantees, checked so a later change can't quietly break them.
+  const published = new Map(rows.map((row) => [row.id, row.publishedAt]));
+  for (const read of reads) {
+    const at = published.get(read.announcementId);
+    if (!at) throw new Error(`Read of draft ${read.announcementId}`);
+    if (read.readAt! < at)
+      throw new Error(`Read of ${read.announcementId} before it was published`);
+  }
+  return reads;
 }

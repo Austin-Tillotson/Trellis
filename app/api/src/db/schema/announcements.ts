@@ -16,12 +16,19 @@ export const MAX_ANNOUNCEMENT_TITLE_LENGTH = 120;
 export const MAX_ANNOUNCEMENT_BODY_LENGTH = 10_000;
 
 /**
+ * The most posts pinned at once. The API checks it under an advisory lock (there's no constraint
+ * for it), and the seed checks its own posts against it.
+ */
+export const MAX_PINNED_ANNOUNCEMENTS = 3;
+
+/**
  * A company-wide post, written in Markdown by a manager or an admin.
  *
  * - **Draft or published:** a draft has no `published_at` and is only ever shown to its author.
  * - **Edited:** `edited_at` is the last change to the title or body after publishing.
  * - **Pinned:** `pinned_at` is when it was pinned; pinned posts show first, newest pin first. The
- *   limit of three pinned posts is the API's (checked under an advisory lock), not the database's.
+ *   limit of three pinned posts ({@link MAX_PINNED_ANNOUNCEMENTS}) is the API's, checked under an
+ *   advisory lock, not the database's.
  *
  * Drafts can't be pinned or edited, and the author has no cascade: a post outlives an author who
  * is deactivated (employees are deactivated, not deleted).
