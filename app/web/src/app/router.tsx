@@ -84,6 +84,15 @@ export const routes: RouteObject[] = [
               },
             ],
           },
+          // The feed, and the open post beside it (or on its own on a phone). One optional
+          // segment, so opening another post doesn't remount the page or its feed.
+          {
+            path: 'announcements/:announcementId?',
+            lazy: async () => ({
+              Component: (await import('../features/announcements/AnnouncementsPage'))
+                .AnnouncementsPage,
+            }),
+          },
         ],
       },
       { path: '*', element: <NotFoundPage /> },

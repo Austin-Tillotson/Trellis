@@ -42,14 +42,15 @@ export const VIEWERS = {
 
 /**
  * A mock answering the `me` query as the demo person for `role`, with `pendingApprovalCount`
- * requests waiting on them (0 by default, as for most people).
+ * requests waiting on them and `unreadAnnouncementCount` posts unread (both 0 by default).
  */
 export function viewerMock(
   role: Role = 'EMPLOYEE',
   pendingApprovalCount = 0,
+  unreadAnnouncementCount = 0,
 ): MockLink.MockedResponse {
   return {
     request: { query: ViewerQuery },
-    result: { data: { me: VIEWERS[role], pendingApprovalCount } },
+    result: { data: { me: VIEWERS[role], pendingApprovalCount, unreadAnnouncementCount } },
   };
 }

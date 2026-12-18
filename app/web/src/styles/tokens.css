@@ -98,6 +98,8 @@
   --topbar-height: 56px;
   /** The employee profile beside the directory on wide screens. */
   --profile-panel-width: 360px;
+  /** The announcement feed beside the open post, on wide screens. */
+  --announcement-feed-width: 420px;
 
   /* ---------- Org chart ---------- */
   /** One person's card, and the department colour bar down its left edge. */

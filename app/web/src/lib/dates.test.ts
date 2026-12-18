@@ -7,6 +7,7 @@ import {
   formatDateRange,
   formatDateTime,
   formatDays,
+  formatMomentDate,
   formatRelativeTime,
   isWithinDays,
 } from './dates';
@@ -110,6 +111,17 @@ describe('isWithinDays', () => {
     expect(isWithinDays('2026-12-29', 14, '2026-12-15')).toBe(true);
     expect(isWithinDays('2026-12-30', 14, '2026-12-15')).toBe(false);
     expect(isWithinDays('2026-12-14', 14, '2026-12-15')).toBe(false);
+  });
+});
+
+describe('formatMomentDate', () => {
+  const now = new Date('2026-12-18T19:00:00Z');
+
+  it('is the month and day in Denver, with the year only outside this one', () => {
+    expect(formatMomentDate('2026-11-29T17:00:00Z', now)).toBe('Nov 29');
+    // 02:00 UTC on Dec 1 is still Nov 30 in Denver.
+    expect(formatMomentDate('2026-12-01T02:00:00Z', now)).toBe('Nov 30');
+    expect(formatMomentDate('2025-11-29T17:00:00Z', now)).toBe('Nov 29, 2025');
   });
 });
 

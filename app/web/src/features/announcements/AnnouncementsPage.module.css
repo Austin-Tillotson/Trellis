@@ -1,0 +1,26 @@
+/* AnnouncementsPage block: the header, then the feed and the open post. */
+.announcements-page {
+  min-width: 0;
+}
+
+.announcements-page__split {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-4);
+  align-items: start;
+}
+
+/* The post column with nothing in it: the size and look of the post card. */
+.announcements-page__no-post {
+  min-height: 240px;
+  padding: var(--space-7);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--surface);
+}
+
+@media (min-width: 1100px) {
+  .announcements-page__split--two {
+    grid-template-columns: var(--announcement-feed-width) minmax(0, 1fr);
+  }
+}

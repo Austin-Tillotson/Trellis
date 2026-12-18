@@ -142,6 +142,24 @@ describe('AppShell', () => {
     expect(within(nav).getByRole('link', { name: 'Time off' })).toHaveTextContent(/^Time off$/);
   });
 
+  it('badges Announcements with the posts unread, named for screen readers', async () => {
+    renderShell([viewerMock('EMPLOYEE', 0, 3)]);
+    const nav = await screen.findByRole('navigation', { name: 'Main' });
+    const link = await within(nav).findByRole('link', { name: 'Announcements, 3 unread' });
+    expect(link).toHaveTextContent(/^Announcements3$/);
+    expect(link).toHaveAttribute('href', '/announcements');
+  });
+
+  it("refreshes an employee's unread count when the window comes back into view", async () => {
+    renderShell([viewerMock('EMPLOYEE', 0, 3), viewerMock('EMPLOYEE', 0, 5)]);
+    const nav = await screen.findByRole('navigation', { name: 'Main' });
+    await within(nav).findByRole('link', { name: 'Announcements, 3 unread' });
+    fireEvent(document, new Event('visibilitychange'));
+    expect(
+      await within(nav).findByRole('link', { name: 'Announcements, 5 unread' }),
+    ).toBeInTheDocument();
+  });
+
   it('asks for the count again when the window comes back into view', async () => {
     renderShell([viewerMock('MANAGER', 3), myTeamMock(), viewerMock('MANAGER', 1)]);
     const nav = await screen.findByRole('navigation', { name: 'Main' });

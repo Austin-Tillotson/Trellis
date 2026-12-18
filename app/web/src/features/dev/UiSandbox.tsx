@@ -1,6 +1,7 @@
 // Development-only page showing every shared UI component in its variants, for checking how they
 // look (http://localhost:5173/dev/ui). The router only includes it in development builds.
 import {
+  ArrowLeft,
   ArrowRight,
   Bold,
   Calendar,
@@ -8,6 +9,7 @@ import {
   CalendarPlus,
   CalendarX,
   Check,
+  CheckCheck,
   CircleCheck,
   ChevronDown,
   ChevronsDownUp,
@@ -31,6 +33,7 @@ import {
   Megaphone,
   Menu,
   Minus,
+  MousePointerClick,
   Network,
   Pencil,
   Phone,
@@ -112,6 +115,7 @@ const AVATAR_SIZES = ['xs', 'sm', 'md', 'lg', 'xl'] as const;
  * component's name (this page only runs in development, where names aren't minified).
  */
 const ICONS_IN_USE: readonly LucideIcon[] = [
+  ArrowLeft,
   ArrowRight,
   Bold,
   Calendar,
@@ -119,6 +123,7 @@ const ICONS_IN_USE: readonly LucideIcon[] = [
   CalendarPlus,
   CalendarX,
   Check,
+  CheckCheck,
   CircleCheck,
   ChevronDown,
   ChevronsDownUp,
@@ -142,6 +147,7 @@ const ICONS_IN_USE: readonly LucideIcon[] = [
   Megaphone,
   Menu,
   Minus,
+  MousePointerClick,
   Network,
   Pencil,
   Phone,

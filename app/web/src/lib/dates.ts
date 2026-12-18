@@ -189,6 +189,15 @@ export function formatRelativeTime(iso: string, now: Date = new Date()): string 
   const days = Math.floor(ago / DAY_MS);
   if (days < 7) return `${days}d`;
   if (days < 28) return `${Math.floor(days / 7)}w`;
+  return formatMomentDate(iso, now);
+}
+
+/**
+ * A moment's date, in the company's time zone: "Nov 29", or "Nov 29, 2025" outside the current
+ * year. For "Posted Nov 29 · Edited Nov 30".
+ */
+export function formatMomentDate(iso: string, now: Date = new Date()): string {
+  const then = new Date(iso);
   const sameYear = COMPANY_YEAR.format(then) === COMPANY_YEAR.format(now);
   return (sameYear ? COMPANY_MONTH_DAY : COMPANY_MONTH_DAY_YEAR).format(then);
 }

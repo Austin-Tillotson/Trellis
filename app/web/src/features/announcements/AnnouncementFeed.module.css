@@ -1,0 +1,57 @@
+/* AnnouncementFeed block: the filter, then the groups of posts, in a card. */
+.announcement-feed {
+  min-width: 0;
+  overflow: hidden;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--surface);
+}
+
+.announcement-feed__tools {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  align-items: center;
+  padding: var(--space-3);
+  border-bottom: 1px solid var(--border);
+}
+
+.announcement-feed__filter {
+  flex: 1;
+}
+
+.announcement-feed__group-label {
+  margin: 0;
+  padding: 10px var(--space-4) 6px;
+  border-bottom: 1px solid var(--border);
+  color: var(--text-3);
+  font-size: var(--text-xs);
+  font-weight: var(--weight-semibold);
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+.announcement-feed__list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.announcement-feed__more {
+  display: flex;
+  justify-content: center;
+  padding: var(--space-3);
+  border-bottom: 1px solid var(--border);
+}
+
+.announcement-feed__state {
+  padding: var(--space-6) var(--space-4);
+}
+
+.announcement-feed__skeleton {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  padding: 14px var(--space-4) 14px 34px;
+  border-bottom: 1px solid var(--border);
+}

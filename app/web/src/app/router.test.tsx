@@ -69,6 +69,16 @@ describe('routes', () => {
     expect(screen.queryByRole('table', { name: 'Employees' })).not.toBeInTheDocument();
   });
 
+  it('shows the Announcements page under its nav item', async () => {
+    signInForTest();
+    renderAt('/announcements');
+    expect(
+      await screen.findByRole('heading', { level: 1, name: 'Announcements' }),
+    ).toBeInTheDocument();
+    const nav = screen.getAllByRole('link', { name: 'Announcements' });
+    expect(nav.some((link) => link.getAttribute('aria-current') === 'page')).toBe(true);
+  });
+
   it('redirects /employees to /login when signed out', async () => {
     const router = renderAt('/employees');
     expect(await screen.findByRole('heading', { name: 'Pick a role to explore' })).toBeVisible();

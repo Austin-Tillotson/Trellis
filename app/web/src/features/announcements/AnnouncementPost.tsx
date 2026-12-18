@@ -1,0 +1,157 @@
+import { useQuery } from '@apollo/client/react';
+import { ArrowLeft, Megaphone } from 'lucide-react';
+import { useEffect, useId, useRef } from 'react';
+import { Link } from 'react-router';
+import { Avatar } from '../../components/ui/Avatar';
+import { ButtonLink } from '../../components/ui/ButtonLink';
+import { EmptyState } from '../../components/ui/EmptyState';
+import { ErrorState } from '../../components/ui/ErrorState';
+import { Icon } from '../../components/ui/Icon';
+import { MarkdownView } from '../../components/ui/MarkdownView';
+import { Pill } from '../../components/ui/Pill';
+import { Skeleton } from '../../components/ui/Skeleton';
+import { classNames } from '../../lib/classNames';
+import styles from './AnnouncementPost.module.css';
+import { type BackToFeedState, useOpenedFromFeed } from './feedFocus';
+import { postDateLine } from './postFormat';
+import { AnnouncementQuery } from './queries';
+import { useMarkRead } from './useMarkRead';
+
+type AnnouncementPostProps = {
+  id: string;
+  /**
+   * Shown beside the feed because nothing is open yet, not opened by the reader: it isn't
+   * marked read and has no back link.
+   */
+  preview?: boolean;
+  /** The feed's URL with its filter, for "← Announcements" (shown on narrow screens only). */
+  backHref: string;
+  /** The time the dates count back from. */
+  now: Date;
+  className?: string;
+};
+
+/**
+ * One post: its tags, title, author and dates, then the body rendered safely from Markdown.
+ * Opening it (not a preview) marks it read. Moving from one post to another puts focus on the
+ * new title, so screen reader and keyboard users land on what changed.
+ */
+export function AnnouncementPost({
+  id,
+  preview = false,
+  backHref,
+  now,
+  className,
+}: AnnouncementPostProps) {
+  const { data, loading, error, refetch } = useQuery(AnnouncementQuery, { variables: { id } });
+  const post = data?.announcement;
+  const titleId = useId();
+  const titleRef = useRef<HTMLHeadingElement>(null);
+
+  useMarkRead(preview ? undefined : (post ?? undefined));
+
+  // Focus the title, once loaded, when a post is opened in place of another (or of the preview),
+  // or opened from the feed on a narrow screen, where the post replaces the feed. Not on a direct
+  // load or reload, where focus belongs at the top of the page.
+  const openedFromFeed = useOpenedFromFeed();
+  const shown = post ? `${preview ? 'preview' : 'open'}:${post.id}` : undefined;
+  const lastShown = useRef<string | undefined>(undefined);
+  useEffect(() => {
+    if (!shown) return;
+    const moved = lastShown.current === undefined ? openedFromFeed : lastShown.current !== shown;
+    if (!preview && moved) titleRef.current?.focus();
+    lastShown.current = shown;
+  }, [shown, preview, openedFromFeed]);
+
+  const back = !preview && (
+    <Link
+      to={backHref}
+      state={{ returnTo: id } satisfies BackToFeedState}
+      className={styles['announcement-post__back']}
+    >
+      <Icon icon={ArrowLeft} size={14} />
+      Announcements
+    </Link>
+  );
+
+  if (post) {
+    return (
+      <article
+        aria-labelledby={titleId}
+        className={classNames(styles['announcement-post'], className)}
+      >
+        {back}
+        {(post.isPinned || post.isDraft) && (
+          <div className={styles['announcement-post__tags']}>
+            {post.isPinned && <Pill tone="warning">Pinned</Pill>}
+            {post.isDraft && <Pill>Draft</Pill>}
+          </div>
+        )}
+        <h2
+          id={titleId}
+          ref={titleRef}
+          tabIndex={-1}
+          className={styles['announcement-post__title']}
+        >
+          {post.title}
+        </h2>
+        <div className={styles['announcement-post__author']}>
+          <Avatar initials={post.author.initials} color={post.author.avatarColor} />
+          <div>
+            <Link
+              to={`/employees/${encodeURIComponent(post.author.id)}`}
+              className={styles['announcement-post__author-name']}
+            >
+              {post.author.displayName}
+            </Link>
+            <span className={styles['announcement-post__author-meta']}>
+              {post.author.jobTitle} · {postDateLine(post, now)}
+            </span>
+          </div>
+        </div>
+        <MarkdownView markdown={post.body} className={styles['announcement-post__body']} />
+      </article>
+    );
+  }
+
+  return (
+    <div className={classNames(styles['announcement-post'], className)}>
+      {back}
+      {loading ? (
+        <PostSkeleton />
+      ) : error ? (
+        <ErrorState
+          title="Couldn't load this post"
+          onRetry={() => void refetch().catch(() => undefined)}
+        />
+      ) : (
+        <EmptyState
+          icon={Megaphone}
+          title="This post doesn't exist or was deleted"
+          action={
+            <ButtonLink to={backHref} size="sm">
+              Back to Announcements
+            </ButtonLink>
+          }
+        />
+      )}
+    </div>
+  );
+}
+
+/** The post's shape while it loads. */
+function PostSkeleton() {
+  return (
+    <div className={styles['announcement-post__skeleton']}>
+      <span className="visually-hidden">Loading the post</span>
+      <Skeleton width="70%" height={28} />
+      <div className={styles['announcement-post__author']}>
+        <Skeleton shape="circle" width={32} />
+        <Skeleton width={180} />
+      </div>
+      <Skeleton />
+      <Skeleton />
+      <Skeleton width="60%" />
+    </div>
+  );
+}
