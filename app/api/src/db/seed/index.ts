@@ -3,6 +3,8 @@ import { type DemoUserSync, prepareDemoUsers } from '../../auth/ensure-demo-user
 import { today as companyToday } from '../../time-off/company-date';
 import type { Db } from '../client';
 import {
+  announcementReads,
+  announcements,
   departments,
   employeeSkills,
   employees,
@@ -106,9 +108,10 @@ export async function seed(
 
   await db.transaction(async (tx) => {
     // CASCADE also empties tables that reference these, such as employee_skills. The time off
-    // tables are named anyway: holidays reference nothing, and naming the others says they reset.
+    // and announcement tables are named anyway: holidays reference nothing, and naming the others
+    // says they reset.
     await tx.execute(
-      sql`truncate table ${employees}, ${departments}, ${skills}, ${leaveAllowances}, ${leaveRequests}, ${holidays} cascade`,
+      sql`truncate table ${employees}, ${departments}, ${skills}, ${leaveAllowances}, ${leaveRequests}, ${holidays}, ${announcements}, ${announcementReads} cascade`,
     );
     await tx.insert(departments).values(departmentRows);
     await tx.insert(employees).values(employeeRows);
