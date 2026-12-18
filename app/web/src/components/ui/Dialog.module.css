@@ -20,6 +20,10 @@
   border-radius: var(--radius-lg);
 }
 
+.dialog--wide {
+  max-width: var(--dialog-width-wide);
+}
+
 .dialog--centred[open] {
   animation: dialog-in var(--duration) var(--ease);
 }

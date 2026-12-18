@@ -28,6 +28,11 @@ export type DialogProps = {
   footer?: ReactNode;
   /** Leaves out the body's padding, for content with its own, such as an employee profile. */
   flush?: boolean;
+  /**
+   * `wide` for roomier content, such as composing a post (`--dialog-width-wide`). On a small
+   * screen either size is the screen's width less the margins.
+   */
+  size?: 'default' | 'wide';
   /** Replaces the centred placement (used by `Drawer`). */
   placementClassName?: string;
 };
@@ -48,6 +53,7 @@ export function Dialog({
   children,
   footer,
   flush = false,
+  size = 'default',
   placementClassName,
 }: DialogProps) {
   const dialogRef = useRef<HTMLDialogElement>(null);
@@ -140,7 +146,11 @@ export function Dialog({
   return (
     <dialog
       ref={dialogRef}
-      className={classNames(styles['dialog'], placementClassName ?? styles['dialog--centred'])}
+      className={classNames(
+        styles['dialog'],
+        placementClassName ?? styles['dialog--centred'],
+        !placementClassName && size === 'wide' && styles['dialog--wide'],
+      )}
       aria-labelledby={titleId}
       onCancel={handleCancel}
       onClose={handleClose}

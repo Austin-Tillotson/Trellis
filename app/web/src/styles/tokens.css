@@ -127,8 +127,28 @@
   --org-canvas-dot: #24242b;
   --org-canvas-dot-spacing: 20px;
 
+  /* ---------- Prose (Markdown posts) ---------- */
+  /** Post text: a little softer than headings, with room between lines for reading. */
+  --prose-text: #d4d4d8;
+  --leading-prose: 1.7;
+  /** The longest comfortable line for a post. */
+  --prose-max-width: 680px;
+
+  /* ---------- Markdown editor ---------- */
+  /** The editor's writing area grows with the text between these heights, then scrolls. */
+  --markdown-editor-min-height: 200px;
+  --markdown-editor-max-height: 420px;
+
+  /* ---------- Switch ---------- */
+  /** The track of a Switch, and the round thumb that slides along it. */
+  --switch-width: 34px;
+  --switch-height: 20px;
+  --switch-thumb-size: 16px;
+
   /* ---------- Overlays ---------- */
   --dialog-width: 520px;
+  /** For roomier dialogs, such as composing a post. */
+  --dialog-width-wide: 720px;
   --drawer-width: 400px;
   /** The most of the screen's height a drawer from the bottom may take. */
   --drawer-max-height: 85dvh;

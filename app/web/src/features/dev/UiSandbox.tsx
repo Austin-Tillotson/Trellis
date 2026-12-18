@@ -2,6 +2,7 @@
 // look (http://localhost:5173/dev/ui). The router only includes it in development builds.
 import {
   ArrowRight,
+  Bold,
   Calendar,
   CalendarDays,
   CalendarPlus,
@@ -15,11 +16,15 @@ import {
   Clock,
   Code,
   Crosshair,
+  Heading2,
   House,
   Inbox,
   Info,
+  Italic,
   Leaf,
+  Link,
   List,
+  ListOrdered,
   LogOut,
   Mail,
   MapPin,
@@ -59,6 +64,7 @@ import { Skeleton } from '../../components/ui/Skeleton';
 import { Spinner } from '../../components/ui/Spinner';
 import { Tabs } from '../../components/ui/Tabs';
 import { FormSamples } from './FormSamples';
+import { MarkdownSamples } from './MarkdownSamples';
 import { OverlaySamples } from './OverlaySamples';
 import { TimeOffSamples } from './TimeOffSamples';
 import { classNames } from '../../lib/classNames';
@@ -107,6 +113,7 @@ const AVATAR_SIZES = ['xs', 'sm', 'md', 'lg', 'xl'] as const;
  */
 const ICONS_IN_USE: readonly LucideIcon[] = [
   ArrowRight,
+  Bold,
   Calendar,
   CalendarDays,
   CalendarPlus,
@@ -120,11 +127,15 @@ const ICONS_IN_USE: readonly LucideIcon[] = [
   Clock,
   Code,
   Crosshair,
+  Heading2,
   House,
   Inbox,
   Info,
+  Italic,
   Leaf,
+  Link,
   List,
+  ListOrdered,
   LogOut,
   Mail,
   MapPin,
@@ -246,7 +257,11 @@ export function UiSandbox() {
         <TimeOffSamples />
       </Card>
 
-      <Card title="Dialog and Drawer">
+      <Card title="MarkdownEditor, MarkdownView and Switch">
+        <MarkdownSamples />
+      </Card>
+
+      <Card title="Dialog, ConfirmDialog and Drawer">
         <OverlaySamples />
       </Card>
 
