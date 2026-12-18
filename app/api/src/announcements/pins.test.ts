@@ -9,6 +9,7 @@ import { config } from '../config';
 import { createDb, getDb, type Db } from '../db/client';
 import { announcements, type AnnouncementRow } from '../db/schema';
 import { seedId } from '../db/seed/build';
+import { waitUntilBlockedBy } from '../test/locks';
 import { describeOutcomes } from '../test/race-outcome';
 import { findFeedPage, listPinned } from './feed';
 import { DRAFT_CANT_BE_PINNED } from './input';
@@ -216,22 +217,10 @@ describe.runIf(config.DATABASE_URL)('setAnnouncementPinned (integration)', () =>
         // The first pin's transaction is still open and holds the lock.
         second = setAnnouncementPinned(b.db, jordan, post('gateway-migration'), true);
         second.catch(() => {}); // Checked below; don't count it as unhandled meanwhile.
-        await waitForLockWaiter();
+        await waitUntilBlockedBy(tx, 'The second pin');
       });
       await expect(second).rejects.toMatchObject(rejection('CONFLICT', PINS_FULL));
       expect(await pinnedCount()).toBe(3);
     });
-
-    /** Waits until some session is waiting for an advisory lock (up to 5 seconds). */
-    async function waitForLockWaiter() {
-      for (let i = 0; i < 100; i++) {
-        const { rows } = await getDb().execute<{ waiting: string }>(
-          `select count(*) as waiting from pg_locks where locktype = 'advisory' and not granted`,
-        );
-        if (Number(rows[0]?.waiting) > 0) return;
-        await new Promise((resolve) => setTimeout(resolve, 50));
-      }
-      throw new Error('The second pin never waited on the pin lock');
-    }
   });
 });

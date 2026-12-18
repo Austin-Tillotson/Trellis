@@ -7,6 +7,7 @@ import { config } from '../config';
 import { createDb, getDb, type Db } from '../db/client';
 import { announcementReads, announcements } from '../db/schema';
 import { seedId } from '../db/seed/build';
+import { waitUntilBlockedBy } from '../test/locks';
 import { countUnread } from './feed';
 import { NOT_FOUND } from './posts';
 import { markAllAnnouncementsRead, markAnnouncementRead } from './reads';
@@ -159,18 +160,6 @@ describe.runIf(config.DATABASE_URL)('markAllAnnouncementsRead, racing a delete',
     await b.pool.end();
   });
 
-  /** Waits until some session is blocked waiting on a lock (up to 5 seconds). */
-  async function waitForLockWaiter() {
-    for (let i = 0; i < 100; i++) {
-      const { rows } = await getDb().execute<{ waiting: string }>(
-        `select count(*) as waiting from pg_locks where not granted`,
-      );
-      if (Number(rows[0]?.waiting) > 0) return;
-      await new Promise((resolve) => setTimeout(resolve, 50));
-    }
-    throw new Error('Mark all read never waited on the deleted post');
-  }
-
   it('skips a post deleted while it runs, with no error', async () => {
     samReadsBefore = (
       await getDb()
@@ -196,7 +185,7 @@ describe.runIf(config.DATABASE_URL)('markAllAnnouncementsRead, racing a delete',
       // The delete holds the row; mark all read must wait for it, not read past it.
       marking = markAllAnnouncementsRead(b.db, sam);
       marking.catch(() => {}); // Checked below; don't count it as unhandled meanwhile.
-      await waitForLockWaiter();
+      await waitUntilBlockedBy(tx, 'Mark all read');
     });
 
     // The delete committed: the post is skipped, so only the 3 seeded unread posts count.
