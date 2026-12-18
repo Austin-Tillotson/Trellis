@@ -22,12 +22,16 @@ export const FeedItemFields = graphql(`
   }
 `);
 
-/** What the post view shows: the feed item's fields plus the body and the author's block. */
+/**
+ * What the post view shows: the feed item's fields plus the body and the author's block, and
+ * whether the viewer may edit it (the compose dialog's edit mode).
+ */
 export const PostFields = graphql(`
   fragment PostFields on Announcement {
     ...FeedItemFields
     body
     editedAt
+    canEdit
     author {
       id
       initials
@@ -92,5 +96,41 @@ export const MarkAnnouncementReadMutation = graphql(`
 export const MarkAllAnnouncementsReadMutation = graphql(`
   mutation MarkAllAnnouncementsRead {
     markAllAnnouncementsRead
+  }
+`);
+
+/** Pinned posts under All, for the compose dialog's pin limit (at most 3). */
+export const PinnedAnnouncementIdsQuery = graphql(`
+  query PinnedAnnouncementIds {
+    pinnedAnnouncements {
+      id
+    }
+  }
+`);
+
+/** Creates a post: a draft, or published (and optionally pinned) at once. */
+export const CreateAnnouncementMutation = graphql(`
+  mutation CreateAnnouncement($input: AnnouncementInput!, $publish: Boolean!, $pinned: Boolean!) {
+    createAnnouncement(input: $input, publish: $publish, pinned: $pinned) {
+      ...PostFields
+    }
+  }
+`);
+
+/** Saves a draft's or a published post's title and body. */
+export const UpdateAnnouncementMutation = graphql(`
+  mutation UpdateAnnouncement($id: ID!, $input: AnnouncementInput!) {
+    updateAnnouncement(id: $id, input: $input) {
+      ...PostFields
+    }
+  }
+`);
+
+/** Publishes a draft with the form's title and body, in one call. */
+export const PublishAnnouncementMutation = graphql(`
+  mutation PublishAnnouncement($id: ID!, $input: AnnouncementInput!, $pinned: Boolean!) {
+    publishAnnouncement(id: $id, input: $input, pinned: $pinned) {
+      ...PostFields
+    }
   }
 `);

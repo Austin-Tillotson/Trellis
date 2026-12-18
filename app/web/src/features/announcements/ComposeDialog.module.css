@@ -1,0 +1,33 @@
+/* ComposeDialog block: the note, the error banner and the fields, inside the wide dialog. */
+.compose-dialog {
+  display: grid;
+  gap: var(--space-4);
+}
+
+.compose-dialog__note {
+  margin: 0;
+  color: var(--text-3);
+  font-size: var(--text-sm);
+}
+
+.compose-dialog__banner {
+  display: flex;
+  gap: var(--space-2);
+  align-items: flex-start;
+  margin: 0;
+  padding: 10px var(--space-3);
+  border: 1px solid var(--danger-border);
+  border-radius: var(--radius-control);
+  background: var(--danger-soft);
+  color: var(--danger-text);
+}
+
+/* The title in larger text, as in the mockup. */
+.compose-dialog__title input {
+  font-size: var(--text-lg);
+}
+
+/* Save draft sits at the left of the footer, apart from Cancel and the main action. */
+.compose-dialog__save-draft {
+  margin-right: auto;
+}

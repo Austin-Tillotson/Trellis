@@ -27,6 +27,11 @@
   border-color: var(--border);
 }
 
+.switch--invalid,
+.switch--invalid:hover {
+  border-color: var(--danger-border);
+}
+
 .switch__text {
   display: flex;
   flex-direction: column;
@@ -42,6 +47,11 @@
 
 .switch__description {
   color: var(--text-3);
+  font-size: var(--text-sm);
+}
+
+.switch__error {
+  color: var(--danger-text);
   font-size: var(--text-sm);
 }
 

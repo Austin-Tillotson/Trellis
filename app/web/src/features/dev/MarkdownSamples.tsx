@@ -65,6 +65,13 @@ export function MarkdownSamples() {
         onChange={() => undefined}
         disabled
       />
+      <Switch
+        label="With an error"
+        description="Stays first until unpinned"
+        checked
+        onChange={() => undefined}
+        error="Drafts can't be pinned. Publish it to pin it."
+      />
       <MarkdownView markdown={SAMPLE_POST} />
     </div>
   );

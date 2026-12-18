@@ -12,7 +12,7 @@ import { Pill } from '../../components/ui/Pill';
 import { Skeleton } from '../../components/ui/Skeleton';
 import { classNames } from '../../lib/classNames';
 import styles from './AnnouncementPost.module.css';
-import { type BackToFeedState, useOpenedFromFeed } from './feedFocus';
+import { type BackToFeedState, useOpenedFromFeed, useSaveKey } from './feedFocus';
 import { postDateLine } from './postFormat';
 import { AnnouncementQuery } from './queries';
 import { useMarkRead } from './useMarkRead';
@@ -51,17 +51,27 @@ export function AnnouncementPost({
   useMarkRead(preview ? undefined : (post ?? undefined));
 
   // Focus the title, once loaded, when a post is opened in place of another (or of the preview),
-  // or opened from the feed on a narrow screen, where the post replaces the feed. Not on a direct
-  // load or reload, where focus belongs at the top of the page.
+  // opened from the feed on a narrow screen (where the post replaces the feed), or just saved in
+  // the compose dialog, even if it's the post already open. Not on a direct load or reload,
+  // where focus belongs at the top of the page.
   const openedFromFeed = useOpenedFromFeed();
+  const saveKey = useSaveKey();
   const shown = post ? `${preview ? 'preview' : 'open'}:${post.id}` : undefined;
   const lastShown = useRef<string | undefined>(undefined);
+  const lastSaveKey = useRef<string | undefined>(undefined);
   useEffect(() => {
     if (!shown) return;
-    const moved = lastShown.current === undefined ? openedFromFeed : lastShown.current !== shown;
-    if (!preview && moved) titleRef.current?.focus();
+    const justSaved = saveKey !== undefined && saveKey !== lastSaveKey.current;
+    const moved =
+      justSaved || (lastShown.current === undefined ? openedFromFeed : lastShown.current !== shown);
     lastShown.current = shown;
-  }, [shown, preview, openedFromFeed]);
+    lastSaveKey.current = saveKey;
+    if (preview || !moved) return;
+    // After this commit's other effects: a dialog closing in it (the compose dialog, after a
+    // save) puts focus back where it was, and the title must win.
+    const timer = setTimeout(() => titleRef.current?.focus());
+    return () => clearTimeout(timer);
+  }, [shown, preview, openedFromFeed, saveKey]);
 
   const back = !preview && (
     <Link

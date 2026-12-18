@@ -4,10 +4,14 @@ import type { MockLink } from '@apollo/client/testing';
 import {
   AnnouncementFeedQuery,
   AnnouncementQuery,
+  CreateAnnouncementMutation,
   MarkAllAnnouncementsReadMutation,
   MarkAnnouncementReadMutation,
+  PinnedAnnouncementIdsQuery,
+  PublishAnnouncementMutation,
+  UpdateAnnouncementMutation,
 } from '../features/announcements/queries';
-import type { AnnouncementFilter } from '../gql/graphql';
+import type { AnnouncementFilter, AnnouncementInput } from '../gql/graphql';
 
 const PRIYA = {
   __typename: 'Employee',
@@ -49,12 +53,13 @@ export function post(id: string, overrides: Partial<Record<string, unknown>> = {
     title: `Post ${id}`,
     excerpt: `The start of post ${id}.`,
     body: `The body of post ${id}.`,
-    publishedAt: '2026-12-15T15:00:00.000000Z',
+    publishedAt: '2026-12-15T15:00:00.000000Z' as string | null,
     editedAt: null as string | null,
     updatedAt: '2026-12-15T15:00:00.000000Z',
     isPinned: false,
     isDraft: false,
     isRead: false,
+    canEdit: false,
     author: MARCUS as typeof MARCUS | typeof PRIYA | typeof JORDAN_AUTHOR,
     ...overrides,
   };
@@ -146,5 +151,61 @@ export function markAllMock(count: number): MockLink.MockedResponse {
   return {
     request: { query: MarkAllAnnouncementsReadMutation },
     result: { data: { markAllAnnouncementsRead: count } },
+  };
+}
+
+/** A mock for the pin-limit check: `count` posts pinned. */
+export function pinnedIdsMock(count: number): MockLink.MockedResponse {
+  return {
+    request: { query: PinnedAnnouncementIdsQuery },
+    result: {
+      data: {
+        pinnedAnnouncements: Array.from({ length: count }, (_, index) => ({
+          __typename: 'Announcement',
+          id: `pin-${index}`,
+        })),
+      },
+    },
+  };
+}
+
+/** The GraphQL error a mutation mock answers with. */
+type MockError = { message: string; extensions: Record<string, unknown> };
+
+/** The answer to a save: the post, or a GraphQL error. */
+function saveResult(field: string, result: Post | MockError) {
+  return 'message' in result ? { errors: [result] } : { data: { [field]: result } };
+}
+
+/** A mock for creating a post. */
+export function createMock(
+  variables: { input: AnnouncementInput; publish: boolean; pinned: boolean },
+  result: Post | MockError,
+): MockLink.MockedResponse {
+  return {
+    request: { query: CreateAnnouncementMutation, variables },
+    result: saveResult('createAnnouncement', result),
+  };
+}
+
+/** A mock for saving a post's title and body. */
+export function updateMock(
+  variables: { id: string; input: AnnouncementInput },
+  result: Post | MockError,
+): MockLink.MockedResponse {
+  return {
+    request: { query: UpdateAnnouncementMutation, variables },
+    result: saveResult('updateAnnouncement', result),
+  };
+}
+
+/** A mock for publishing a draft. */
+export function publishMock(
+  variables: { id: string; input: AnnouncementInput; pinned: boolean },
+  result: Post | MockError,
+): MockLink.MockedResponse {
+  return {
+    request: { query: PublishAnnouncementMutation, variables },
+    result: saveResult('publishAnnouncement', result),
   };
 }

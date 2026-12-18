@@ -7,6 +7,25 @@ import { ConfirmDialog } from './ConfirmDialog';
 import { Switch } from './Switch';
 
 describe('Switch', () => {
+  it('shows a problem under the description, marked invalid, and takes a given ID', () => {
+    render(
+      <Switch
+        id="pin"
+        label="Pin to top"
+        description="Stays first until unpinned"
+        error="Drafts can't be pinned."
+        checked
+        onChange={() => undefined}
+      />,
+    );
+    const toggle = screen.getByRole('switch', { name: 'Pin to top' });
+    expect(toggle).toHaveAttribute('id', 'pin');
+    expect(toggle).toHaveAttribute('aria-invalid', 'true');
+    expect(toggle).toHaveAccessibleDescription(
+      "Stays first until unpinned Drafts can't be pinned.",
+    );
+  });
+
   function Example({ disabled = false }: { disabled?: boolean }) {
     const [on, setOn] = useState(false);
     return (
