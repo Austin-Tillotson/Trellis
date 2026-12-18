@@ -261,6 +261,20 @@ describe.runIf(config.DATABASE_URL)("who's out (integration)", () => {
       expect(withAbsences.queries).toBe(plain.queries + 2);
     });
 
+    it('adds one query for currentAbsence to a directory page, whatever its size', async () => {
+      const page = (first: number, fields: string) =>
+        run('demo-employee', `{ employees(first: ${first}) { edges { node { id ${fields} } } } }`);
+      const absence = 'currentAbsence { id startDate endDate }';
+      const plain = await page(50, '');
+      const small = await page(5, absence);
+      const large = await page(50, absence);
+      expect(large.result.errors).toBeUndefined();
+      const edges = (large.result.data as { employees: { edges: unknown[] } }).employees.edges;
+      expect(edges).toHaveLength(Math.min(50, seedEmployees.length));
+      expect(large.queries).toBe(plain.queries + 1);
+      expect(small.queries).toBe(large.queries);
+    });
+
     it.each<[string, number]>([
       ['demo-manager', 3],
       ['demo-admin', 1],

@@ -49,6 +49,12 @@ const MONTH_DAY = new Intl.DateTimeFormat('en-US', {
 });
 const DAY = new Intl.DateTimeFormat('en-US', { timeZone: 'UTC', day: 'numeric' });
 const WEEKDAY = new Intl.DateTimeFormat('en-US', { timeZone: 'UTC', weekday: 'short' });
+const WEEKDAY_LONG = new Intl.DateTimeFormat('en-US', { timeZone: 'UTC', weekday: 'long' });
+const MONTH_DAY_LONG = new Intl.DateTimeFormat('en-US', {
+  timeZone: 'UTC',
+  month: 'long',
+  day: 'numeric',
+});
 
 /** "Dec 22", or "Dec 22, 2027" with the year. */
 function monthDay(iso: string, withYear: boolean): string {
@@ -96,20 +102,35 @@ function nextWeekday(iso: string): string {
  * - "Out until Dec 29": ends later ("Out until Jan 4, 2027" in another year).
  *
  * Half days don't change the wording. Holidays aren't known here, so "Back" skips weekends only.
+ * `long` writes days and months in full ("Out until Friday", "Out until December 29"), for text
+ * that is read out rather than seen, such as an accessible name.
  *
  * @param absence - Its first and last days (ISO); it should cover `today`.
  * @param today - Today's company date.
+ * @param options.long - Full weekday and month names.
  */
 export function absenceLabel(
   absence: { startDate: string; endDate: string },
   today: string = companyToday(),
+  { long = false }: { long?: boolean } = {},
 ): string {
   const { startDate, endDate } = absence;
+  const weekday = (iso: string) => (long ? WEEKDAY_LONG : WEEKDAY).format(toUtc(iso));
   if (endDate === today) {
-    return startDate === endDate
-      ? 'Out today'
-      : `Back ${WEEKDAY.format(toUtc(nextWeekday(today)))}`;
+    return startDate === endDate ? 'Out today' : `Back ${weekday(nextWeekday(today))}`;
   }
-  if (daysBetween(today, endDate) <= 6) return `Out until ${WEEKDAY.format(toUtc(endDate))}`;
-  return `Out until ${monthDay(endDate, yearOf(endDate) !== yearOf(today))}`;
+  if (daysBetween(today, endDate) <= 6) return `Out until ${weekday(endDate)}`;
+  const withYear = yearOf(endDate) !== yearOf(today);
+  if (!long) return `Out until ${monthDay(endDate, withYear)}`;
+  const text = MONTH_DAY_LONG.format(toUtc(endDate));
+  return `Out until ${withYear ? `${text}, ${yearOf(endDate)}` : text}`;
+}
+
+/**
+ * Whether a day falls within the next `days` days from `today` (today included), e.g. to show an
+ * upcoming absence only when it's close.
+ */
+export function isWithinDays(iso: string, days: number, today: string = companyToday()): boolean {
+  const ahead = daysBetween(today, iso);
+  return ahead >= 0 && ahead <= days;
 }

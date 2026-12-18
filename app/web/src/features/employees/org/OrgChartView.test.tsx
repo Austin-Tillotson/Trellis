@@ -5,7 +5,15 @@ import { createMemoryRouter, RouterProvider } from 'react-router';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { Role } from '../../../gql/graphql';
 import { createCache } from '../../../lib/apollo';
-import { orgChartErrorMock, orgChartMock, orgPersonMocks, ORG_CHART } from '../../../test/orgChart';
+import { addDays, companyToday } from '../../../lib/dates';
+import { absenceDates } from '../../../test/employees';
+import {
+  orgChartErrorMock,
+  orgChartMock,
+  orgPersonMocks,
+  ORG_CHART,
+  withAbsences,
+} from '../../../test/orgChart';
 import { viewerMock } from '../../../test/viewer';
 import { OrgChartView } from './OrgChartView';
 
@@ -31,15 +39,7 @@ function renderAt(
 
 /** The tree items showing, by name (the viewer's has " You" at the end). */
 function visibleNames(): string[] {
-  return screen
-    .getAllByRole('treeitem')
-    .map((item) => item.getAttribute('aria-labelledby') ?? '')
-    .map((ids) =>
-      ids
-        .split(' ')
-        .map((id) => document.getElementById(id)?.textContent)
-        .join(' '),
-    );
+  return screen.getAllByRole('treeitem').map((item) => item.getAttribute('aria-label') ?? '');
 }
 
 const item = (name: string) => screen.getByRole('treeitem', { name });
@@ -463,6 +463,7 @@ describe('OrgChartView person card', () => {
     expect(await within(helen).findByText('New York')).toBeInTheDocument();
     expect(factsOf(helen)).toEqual([
       'Department: Executive',
+      'Status: Available',
       'Location: New York',
       'Team: Leads 8 (3 direct)',
     ]);
@@ -475,6 +476,7 @@ describe('OrgChartView person card', () => {
     await within(jordan).findByText('Denver');
     expect(factsOf(jordan)).toEqual([
       'Department: Engineering',
+      'Status: Available',
       'Location: Denver',
       'Manager: Marcus Lee',
       'Team: Leads 2',
@@ -641,4 +643,70 @@ describe('OrgChartView from My team', () => {
       }
     },
   );
+});
+
+describe('OrgChartView out status', () => {
+  afterEach(() => {
+    vi.useRealTimers();
+    vi.restoreAllMocks();
+  });
+
+  // Out from yesterday until two days from now: "Out until <weekday>" whatever day tests run.
+  const today = companyToday();
+  const endDate = addDays(today, 2);
+  const weekday = (style: 'short' | 'long') =>
+    new Intl.DateTimeFormat('en-US', { timeZone: 'UTC', weekday: style }).format(
+      new Date(`${endDate}T00:00:00Z`),
+    );
+  const OUT = withAbsences({
+    'e-sam': absenceDates(addDays(today, -1), endDate),
+    ruby: absenceDates(today, today),
+  });
+
+  it('marks the people out today with a dot and in their name, and nobody else', async () => {
+    wideScreen();
+    renderAt('/employees/org/ruby', { mocks: [orgChartMock(OUT)] });
+    await screen.findByRole('tree');
+
+    const sam = item(`Sam Chen You, out until ${weekday('long')}`);
+    const samDot = sam.querySelector('[class*="org-node__away"]');
+    expect(samDot).toHaveAttribute('title', `Out until ${weekday('short')}`);
+    expect(item('Ruby Hughes, out today')).toBeInTheDocument();
+
+    const dots = document.querySelectorAll('[class*="org-node__away"]');
+    expect(dots).toHaveLength(2);
+    expect(item('Nina Alvarez').querySelector('[class*="org-node__away"]')).toBeNull();
+  });
+
+  it('shows the Status row in the person card: the pill when out, else "Available"', async () => {
+    wideScreen();
+    const router = renderAt('/employees/org/ruby', { mocks: [orgChartMock(OUT)] });
+    const ruby = await screen.findByRole('region', { name: 'Ruby Hughes' });
+    expect(factsOf(ruby)).toContain('Status: Out today');
+
+    await act(() => router.navigate('/employees/org/nina'));
+    const nina = await screen.findByRole('region', { name: 'Nina Alvarez' });
+    expect(factsOf(nina)).toContain('Status: Available');
+  });
+
+  it('reads every out status from one company date, and keeps long titles clear of the dot', async () => {
+    // Noon on Tue Dec 15, 2026 in Denver. Only Date is faked, so Apollo and React run as usual.
+    vi.useFakeTimers({ toFake: ['Date'] });
+    vi.setSystemTime(new Date('2026-12-15T19:00:00Z'));
+    wideScreen();
+    renderAt('/employees/org/e-sam', {
+      mocks: [orgChartMock(withAbsences({ 'e-sam': absenceDates('2026-12-14', '2026-12-18') }))],
+    });
+
+    const sam = await screen.findByRole('region', { name: 'Sam Chen' });
+    expect(factsOf(sam)).toContain('Status: Out until Fri');
+    const samCard = item('Sam Chen You, out until Friday').firstElementChild!;
+    expect(samCard.querySelector('[class*="org-node__away"]')).toHaveAttribute(
+      'title',
+      'Out until Fri',
+    );
+    // The modifier reserves room on the right for the dot; cards of people who are in don't get it.
+    expect(samCard).toHaveClass(/org-node--away/);
+    expect(item('Nina Alvarez').firstElementChild).not.toHaveClass(/org-node--away/);
+  });
 });

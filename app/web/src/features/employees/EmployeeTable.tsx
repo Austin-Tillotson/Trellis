@@ -6,6 +6,7 @@ import { EmptyState } from '../../components/ui/EmptyState';
 import { ErrorState } from '../../components/ui/ErrorState';
 import { Skeleton } from '../../components/ui/Skeleton';
 import { classNames } from '../../lib/classNames';
+import { companyToday } from '../../lib/dates';
 import { EmployeeRow } from './EmployeeRow';
 import styles from './EmployeeTable.module.css';
 import type { EmployeeDirectory } from './useEmployeeDirectory';
@@ -65,6 +66,7 @@ export function EmployeeTable({
   }
 
   const busy = directory.loading || directory.refreshing;
+  const today = companyToday();
   return (
     <>
       <Card flush>
@@ -109,6 +111,15 @@ export function EmployeeTable({
               >
                 Manager
               </th>
+              <th
+                scope="col"
+                className={classNames(
+                  table['data-table__head'],
+                  table['data-table__cell--hide-md'],
+                )}
+              >
+                Status
+              </th>
             </tr>
           </thead>
           <tbody>
@@ -120,6 +131,7 @@ export function EmployeeTable({
                     employee={employee}
                     to={`/employees/${employee.id}${search}`}
                     selected={employee.id === selectedId}
+                    today={today}
                   />
                 ))}
           </tbody>
@@ -163,6 +175,9 @@ function SkeletonRow() {
       </td>
       <td className={hideMd}>
         <Skeleton width={104} height={12} />
+      </td>
+      <td className={hideMd}>
+        <Skeleton width={88} height={12} />
       </td>
     </tr>
   );

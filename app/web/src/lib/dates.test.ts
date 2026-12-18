@@ -6,6 +6,7 @@ import {
   dayOfWeek,
   formatDateRange,
   formatDays,
+  isWithinDays,
 } from './dates';
 
 describe('companyToday', () => {
@@ -88,5 +89,24 @@ describe('absenceLabel', () => {
     // A morning-only last day, or an afternoon-only single day, still read by their dates.
     expect(absenceLabel({ startDate: TUESDAY, endDate: TUESDAY }, TUESDAY)).toBe('Out today');
     expect(absenceLabel({ startDate: '2026-12-14', endDate: TUESDAY }, TUESDAY)).toBe('Back Wed');
+  });
+
+  it.each<[string, string, string, string]>([
+    ['a single day today', TUESDAY, TUESDAY, 'Out today'],
+    ['a longer absence ending today', '2026-12-11', TUESDAY, 'Back Wednesday'],
+    ['ending later this week', '2026-12-14', FRIDAY, 'Out until Friday'],
+    ['ending a week from now', TUESDAY, '2026-12-22', 'Out until December 22'],
+    ['ending next year', '2026-12-14', '2027-01-04', 'Out until January 4, 2027'],
+  ])('reads %s in full with `long`', (_name, startDate, endDate, text) => {
+    expect(absenceLabel({ startDate, endDate }, TUESDAY, { long: true })).toBe(text);
+  });
+});
+
+describe('isWithinDays', () => {
+  it('counts from today, both ends included, and never the past', () => {
+    expect(isWithinDays('2026-12-15', 14, '2026-12-15')).toBe(true);
+    expect(isWithinDays('2026-12-29', 14, '2026-12-15')).toBe(true);
+    expect(isWithinDays('2026-12-30', 14, '2026-12-15')).toBe(false);
+    expect(isWithinDays('2026-12-14', 14, '2026-12-15')).toBe(false);
   });
 });

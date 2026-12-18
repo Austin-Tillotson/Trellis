@@ -12,6 +12,7 @@ import {
 import { Drawer } from '../../../components/ui/Drawer';
 import { EmptyState } from '../../../components/ui/EmptyState';
 import { ErrorState } from '../../../components/ui/ErrorState';
+import { companyToday } from '../../../lib/dates';
 import { useMediaQuery } from '../../../lib/useMediaQuery';
 import { useViewer } from '../../viewer/useViewer';
 import { parseDirectoryParams } from '../useDirectoryParams';
@@ -90,6 +91,8 @@ function OrgChart({ people, tree, viewerId }: OrgChartProps) {
   const canvasRef = useRef<HTMLDivElement>(null);
   const treeRef = useRef<OrgTreeHandle>(null);
   const view = useCanvasView(canvasRef);
+  // One company date for the whole chart, so the cards' dots and the person card always agree.
+  const today = companyToday();
 
   // A selection the visitor didn't make in the chart is centred, at once (its path is already
   // open): one in the URL when the chart first shows (a bookmark, or a link from a profile or the
@@ -197,6 +200,7 @@ function OrgChart({ people, tree, viewerId }: OrgChartProps) {
         onClose={clearSelection}
         onSelectManager={selectManager}
         onFocus={() => focusPerson(selected.id)}
+        today={today}
       />
     );
   }
@@ -245,6 +249,7 @@ function OrgChart({ people, tree, viewerId }: OrgChartProps) {
           zoom={view.zoom}
           onSelect={select}
           onClearSelection={clearSelection}
+          today={today}
         />
       </OrgChartCanvas>
       {!wide && (

@@ -103,6 +103,9 @@
   /** One person's card, and the department colour bar down its left edge. */
   --org-node-width: 176px;
   --org-node-bar-width: 3px;
+  /** The amber "out today" dot in a card's bottom-right corner, and its distance from the edges. */
+  --org-node-away-size: 8px;
+  --org-node-away-inset: 8px;
   /** Space on each side of a card, so neighbours are twice this apart. */
   --org-node-gap: 6px;
   /** The connector lines between a manager and their team, and their rounded corners. */

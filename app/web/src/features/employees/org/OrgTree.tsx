@@ -20,6 +20,8 @@ type OrgTreeProps = {
   onSelect: (id: string) => void;
   /** Escape in the tree, while someone is selected. */
   onClearSelection?: () => void;
+  /** Today's company date, for who's out ("Out until Fri"). */
+  today: string;
   /** For moving focus into the tree from outside it, e.g. after Find someone. */
   ref?: Ref<OrgTreeHandle>;
 };
@@ -44,6 +46,7 @@ export function OrgTree({
   zoom = 1,
   onSelect,
   onClearSelection,
+  today,
   ref,
 }: OrgTreeProps) {
   const visible = useMemo(() => visibleNodes(tree, expansion.expanded), [tree, expansion.expanded]);
@@ -73,6 +76,7 @@ export function OrgTree({
       expansion.toggle(id);
     },
     itemRef: keyboard.itemRef,
+    today,
   };
 
   return (
