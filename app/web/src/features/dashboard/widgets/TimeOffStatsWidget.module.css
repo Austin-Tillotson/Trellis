@@ -1,0 +1,23 @@
+/* Time-off-stats block: three tiles in the dashboard's stats row. The widget takes three of the
+   row's columns and lines its tiles up on the row's own grid (subgrid), so they're the same size
+   as any other tile in the row. Below 1100px the row has two columns: the tiles wrap onto it. */
+.time-off-stats {
+  display: grid;
+  grid-column: span 3;
+  grid-template-columns: subgrid;
+  row-gap: var(--space-3);
+}
+
+/* An error takes the widget's whole width, in a tile's frame. */
+.time-off-stats__error {
+  grid-column: 1 / -1;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--surface);
+}
+
+@media (max-width: 1100px) {
+  .time-off-stats {
+    grid-column: 1 / -1;
+  }
+}

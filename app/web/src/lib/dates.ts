@@ -18,6 +18,17 @@ export function companyToday(now: Date = new Date()): string {
   return COMPANY_DAY.format(now);
 }
 
+const COMPANY_HOUR = new Intl.DateTimeFormat('en-US', {
+  timeZone: COMPANY_TIME_ZONE,
+  hour: 'numeric',
+  hourCycle: 'h23',
+});
+
+/** The hour of the day at the company (America/Denver), 0 to 23. */
+export function companyHour(now: Date = new Date()): number {
+  return Number(COMPANY_HOUR.format(now));
+}
+
 function toUtc(iso: string): Date {
   return new Date(`${iso}T00:00:00Z`);
 }

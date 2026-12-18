@@ -1,0 +1,28 @@
+/* Whos-out block: the dashboard card's rows (who, then the days they're out) and "+N more". */
+.whos-out__list {
+  display: grid;
+  gap: 10px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.whos-out__row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  min-width: 0;
+}
+
+.whos-out__more {
+  margin: var(--space-3) 0 0;
+  color: var(--text-3);
+  font-size: var(--text-sm);
+}
+
+.whos-out__skeleton-person {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
