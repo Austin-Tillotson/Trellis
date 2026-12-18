@@ -26,6 +26,20 @@ type Query {
   whosOut(from: Date!, to: Date!, scope: AbsenceScope = COMPANY): [Absence!]!
   "Pending requests waiting on the signed-in employee. For the nav badge; 0 for most people."
   pendingApprovalCount: Int!
+  "Pinned posts matching the filter, newest pin first. At most 3."
+  pinnedAnnouncements(filter: AnnouncementFilter = ALL): [Announcement!]!
+  "Published posts that aren't pinned, matching the filter, newest first. first: 1 to 50, default 20; BAD_USER_INPUT outside that or for a malformed cursor."
+  announcements(
+    filter: AnnouncementFilter = ALL
+    first: Int = 20
+    after: String
+  ): AnnouncementConnection!
+  "The signed-in employee's drafts, most recently saved first. Nobody sees anyone else's drafts."
+  myAnnouncementDrafts: [Announcement!]!
+  "One post. Null if it doesn't exist, or it's someone else's draft."
+  announcement(id: ID!): Announcement
+  "Published posts by others that the signed-in employee hasn't opened. For the nav badge and the Unread filter."
+  unreadAnnouncementCount: Int!
 }
 
 enum AbsenceScope {
@@ -339,4 +353,55 @@ type Absence {
   startsMidday: Boolean!
   "The last day is the morning only."
   endsMidday: Boolean!
+}
+
+"""
+Which published posts a list shows. ALL: every one. UNREAD: by someone else and not opened by the
+viewer. MINE: by the viewer (empty for employees, who can't post).
+"""
+enum AnnouncementFilter {
+  ALL
+  UNREAD
+  MINE
+}
+
+"A company-wide post, written in Markdown by a manager or an admin. Drafts are only ever shown to their author."
+type Announcement {
+  id: ID!
+  "1 to 120 characters."
+  title: String!
+  "Markdown. Render it safely; never as raw HTML."
+  body: String!
+  "The body as plain text, at most 160 characters, cut at a word, with an ellipsis if cut."
+  excerpt: String!
+  "Never null: a deactivated author's posts still show with their name."
+  author: Employee!
+  "ISO 8601. Null for a draft."
+  publishedAt: String
+  "ISO 8601. When the title or body last changed after publishing; null if never."
+  editedAt: String
+  "ISO 8601. When it was last saved: a draft's \"last saved\" time."
+  updatedAt: String!
+  isPinned: Boolean!
+  isDraft: Boolean!
+  "True for the viewer's own posts, and for posts they've opened."
+  isRead: Boolean!
+  "The author, for any of their posts; an admin, for a published post."
+  canEdit: Boolean!
+  "The same as canEdit, and only for published posts."
+  canPin: Boolean!
+  "The same as canEdit."
+  canDelete: Boolean!
+}
+
+"One page of the announcement feed (a Relay-style connection)."
+type AnnouncementConnection {
+  edges: [AnnouncementEdge!]!
+  pageInfo: PageInfo!
+}
+
+type AnnouncementEdge {
+  "Opaque. Pass it as `after` to get the posts that follow this one."
+  cursor: String!
+  node: Announcement!
 }

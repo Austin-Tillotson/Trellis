@@ -23,6 +23,8 @@ const config: CodegenConfig = {
           LeaveRequest: '../db/schema#LeaveRequestRow',
           LeaveRequestPreview: '../time-off/requests#RequestPreview',
           Absence: '../time-off/absences#AbsenceRow',
+          Announcement: '../db/schema#AnnouncementRow',
+          AnnouncementConnection: '../announcements/feed#AnnouncementPage',
         },
       },
     },

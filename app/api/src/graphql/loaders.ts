@@ -4,6 +4,7 @@ import DataLoader from 'dataloader';
 import { and, asc, eq, inArray } from 'drizzle-orm';
 import type { Db } from '../db/client';
 import {
+  announcementReads,
   departments,
   employeeSkills,
   employees,
@@ -37,8 +38,9 @@ function groupBy<T>(keys: readonly string[], rows: readonly T[], keyOf: (row: T)
  * requests or users.
  *
  * @param db - The database to load from.
+ * @param viewerId - The signed-in employee, for loaders that answer for them (what they've read).
  */
-export function createLoaders(db: Db) {
+export function createLoaders(db: Db, viewerId: string) {
   /**
    * Active employees by ID. A missing or deactivated ID gives `null`, not an error, so
    * `employee(id)` and `manager` can return `null` cleanly. IDs must be valid UUIDs: callers
@@ -49,6 +51,19 @@ export function createLoaders(db: Db) {
       .select()
       .from(employees)
       .where(and(inArray(employees.id, [...ids]), eq(employees.isActive, true)));
+    const byId = new Map(rows.map((row) => [row.id, row]));
+    return ids.map((id) => byId.get(id) ?? null);
+  });
+
+  /**
+   * Employees by ID, deactivated ones included, for records that outlive someone leaving (an
+   * announcement's author). A missing ID gives `null`. IDs must be valid UUIDs.
+   */
+  const anyEmployeeById = new DataLoader<string, EmployeeRow | null>(async (ids) => {
+    const rows = await db
+      .select()
+      .from(employees)
+      .where(inArray(employees.id, [...ids]));
     const byId = new Map(rows.map((row) => [row.id, row]));
     return ids.map((id) => byId.get(id) ?? null);
   });
@@ -69,6 +84,26 @@ export function createLoaders(db: Db) {
     }),
 
     employeeById,
+
+    anyEmployeeById,
+
+    /**
+     * Whether the viewer has a read row for each announcement ID: one query for every post a
+     * request lists. Their own posts count as read without one (see `Announcement.isRead`).
+     */
+    readAnnouncementIdsForViewer: new DataLoader<string, boolean>(async (announcementIds) => {
+      const rows = await db
+        .select({ id: announcementReads.announcementId })
+        .from(announcementReads)
+        .where(
+          and(
+            eq(announcementReads.employeeId, viewerId),
+            inArray(announcementReads.announcementId, [...announcementIds]),
+          ),
+        );
+      const read = new Set(rows.map((row) => row.id));
+      return announcementIds.map((id) => read.has(id));
+    }),
 
     /** Each manager's active direct reports, sorted by last name, first name, then ID. */
     directReportsByManagerId: new DataLoader<string, EmployeeRow[]>(async (managerIds) => {

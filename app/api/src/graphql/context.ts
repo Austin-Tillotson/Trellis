@@ -43,9 +43,10 @@ export async function buildContext(claims: Claims | null, db?: Db): Promise<Grap
     .from(employees)
     .where(and(eq(employees.authUsername, claims.username), eq(employees.isActive, true)));
   if (!viewer) throw unauthenticated();
-  const loaders = createLoaders(db);
+  const loaders = createLoaders(db, viewer.id);
   // Already loaded, so a request that reaches the viewer through a relationship (a report's
-  // manager, say) doesn't fetch the row again.
+  // manager, or the author of their own post) doesn't fetch the row again.
   loaders.employeeById.prime(viewer.id, viewer);
+  loaders.anyEmployeeById.prime(viewer.id, viewer);
   return { db, viewer, loaders };
 }

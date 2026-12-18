@@ -88,7 +88,7 @@ describe.runIf(config.DATABASE_URL)('computeImpacts (integration)', () => {
   it("gives Jordan's queue its impact, with Nina's request overlapping Jordan's pending leave", async () => {
     const db = getDb();
     const queue = await listApprovalQueue(db, jordan);
-    const impacts = await createLoaders(db).approvalImpactByRequest.loadMany(queue);
+    const impacts = await createLoaders(db, jordan).approvalImpactByRequest.loadMany(queue);
     const byKey = new Map(queue.map((row, i) => [row.id, impacts[i]]));
 
     const [jordanLeave] = await db

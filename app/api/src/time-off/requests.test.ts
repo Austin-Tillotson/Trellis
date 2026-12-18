@@ -107,7 +107,7 @@ describe.runIf(config.DATABASE_URL)('requests (integration)', () => {
   /** The working day `n` working days from today. 100+ is past every seeded story. */
   let workday: (n: number) => string;
   const loadHolidays = (from: string, to: string) =>
-    createLoaders(getDb()).holidaysForRequest(from, to);
+    createLoaders(getDb(), seedId('employee', 'sam')).holidaysForRequest(from, to);
 
   beforeAll(async () => {
     const rows = await getDb().select({ date: holidays.date }).from(holidays);
