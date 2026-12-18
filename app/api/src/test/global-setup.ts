@@ -14,7 +14,7 @@ export default async function globalSetup(): Promise<void> {
     const { db, pool } = createDb(url);
     try {
       // Never touch a real Cognito user pool from tests, even if .env sets AUTH_MODE=cognito.
-      await seed(db, () => Promise.resolve(null));
+      await seed(db, { prepare: () => Promise.resolve(null) });
     } finally {
       await pool.end();
     }

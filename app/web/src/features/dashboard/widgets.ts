@@ -4,7 +4,10 @@
 import type { ComponentType } from 'react';
 import type { Role } from '../../gql/graphql';
 import { isVisibleTo } from '../viewer/roles';
+import { ApprovalsWidget } from './widgets/ApprovalsWidget';
 import { MyTeamWidget } from './widgets/MyTeamWidget';
+import { TimeOffStatsWidget } from './widgets/TimeOffStatsWidget';
+import { WhosOutWidget } from './widgets/WhosOutWidget';
 
 export type DashboardWidget = {
   /** Unique and stable, e.g. 'leave-balance'. Used as the React key. */
@@ -21,6 +24,16 @@ export type DashboardWidget = {
 
 /** Every dashboard widget. */
 export const DASHBOARD_WIDGETS: readonly DashboardWidget[] = [
+  { id: 'time-off-stats', area: 'stats', order: 10, component: TimeOffStatsWidget },
+  { id: 'whos-out', area: 'main', order: 20, component: WhosOutWidget },
+  // Above My team, for the people who decide requests.
+  {
+    id: 'approvals',
+    area: 'side',
+    order: 5,
+    roles: ['MANAGER', 'ADMIN'],
+    component: ApprovalsWidget,
+  },
   // Everyone has a manager or a team (the CEO, both), so no role limit.
   { id: 'my-team', area: 'side', order: 10, component: MyTeamWidget },
 ];

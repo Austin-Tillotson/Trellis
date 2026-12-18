@@ -3,6 +3,11 @@
 import {
   ArrowRight,
   Calendar,
+  CalendarDays,
+  CalendarPlus,
+  CalendarX,
+  Check,
+  CircleCheck,
   ChevronDown,
   ChevronsDownUp,
   ChevronsUpDown,
@@ -30,6 +35,7 @@ import {
   SearchX,
   Sprout,
   Target,
+  TriangleAlert,
   User,
   Users,
   UserX,
@@ -54,6 +60,7 @@ import { Spinner } from '../../components/ui/Spinner';
 import { Tabs } from '../../components/ui/Tabs';
 import { FormSamples } from './FormSamples';
 import { OverlaySamples } from './OverlaySamples';
+import { TimeOffSamples } from './TimeOffSamples';
 import { classNames } from '../../lib/classNames';
 import styles from './UiSandbox.module.css';
 
@@ -101,6 +108,11 @@ const AVATAR_SIZES = ['xs', 'sm', 'md', 'lg', 'xl'] as const;
 const ICONS_IN_USE: readonly LucideIcon[] = [
   ArrowRight,
   Calendar,
+  CalendarDays,
+  CalendarPlus,
+  CalendarX,
+  Check,
+  CircleCheck,
   ChevronDown,
   ChevronsDownUp,
   ChevronsUpDown,
@@ -128,6 +140,7 @@ const ICONS_IN_USE: readonly LucideIcon[] = [
   SearchX,
   Sprout,
   Target,
+  TriangleAlert,
   User,
   Users,
   UserX,
@@ -227,6 +240,10 @@ export function UiSandbox() {
 
       <Card title="TextField, SearchField, Select and Tag">
         <FormSamples />
+      </Card>
+
+      <Card title="DateField, RadioCards, Checkbox, SegmentedControl, Meter and time off labels">
+        <TimeOffSamples />
       </Card>
 
       <Card title="Dialog and Drawer">

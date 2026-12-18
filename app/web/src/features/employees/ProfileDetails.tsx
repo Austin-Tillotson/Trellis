@@ -2,12 +2,14 @@ import { Clock, Mail, MapPin, Network, Pencil, Phone, X, type LucideIcon } from 
 import { useId, type ReactNode, type Ref } from 'react';
 import { Link } from 'react-router';
 import { PersonSummary } from '../../components/employee/PersonSummary';
+import { AbsencePill } from '../../components/time-off/AbsencePill';
 import { Avatar } from '../../components/ui/Avatar';
 import { Button } from '../../components/ui/Button';
 import { ButtonLink } from '../../components/ui/ButtonLink';
 import { Icon } from '../../components/ui/Icon';
 import { Tag } from '../../components/ui/Tag';
 import type { ProfileFieldsFragment } from '../../gql/graphql';
+import { companyToday, formatDateRange, isWithinDays } from '../../lib/dates';
 import { formatJoined, telHref } from './profileFormat';
 import styles from './ProfileDetails.module.css';
 
@@ -27,7 +29,12 @@ type ProfileDetailsProps = {
   headingId?: string;
   /** The name heading, e.g. to move focus to it when another person is shown. */
   headingRef?: Ref<HTMLHeadingElement>;
+  /** Today's company date, for the out status; defaults to now. */
+  today?: string;
 };
+
+/** How far ahead an upcoming absence is mentioned ("Away Dec 22 – Jan 2"). */
+const UPCOMING_ABSENCE_DAYS = 14;
 
 /**
  * One employee's profile, top to bottom: name and title, actions, contact facts, their reporting
@@ -44,8 +51,14 @@ export function ProfileDetails({
   onEdit,
   headingId,
   headingRef,
+  today = companyToday(),
 }: ProfileDetailsProps) {
   const reports = profile.directReports;
+  const { currentAbsence, nextAbsence } = profile;
+  const upcoming =
+    nextAbsence && isWithinDays(nextAbsence.startDate, UPCOMING_ABSENCE_DAYS, today)
+      ? nextAbsence
+      : null;
   // The API gives the chain nearest first; the reporting line reads from the CEO down.
   const reportingLine = [...profile.reportingChain].reverse();
   return (
@@ -85,6 +98,18 @@ export function ProfileDetails({
             </>
           )}
         </p>
+        {currentAbsence && (
+          <AbsencePill
+            absence={currentAbsence}
+            today={today}
+            className={styles['profile-details__status']}
+          />
+        )}
+        {upcoming && (
+          <p className={styles['profile-details__away']}>
+            Away {formatDateRange(upcoming.startDate, upcoming.endDate, today)}
+          </p>
+        )}
       </div>
 
       <div className={styles['profile-details__actions']}>

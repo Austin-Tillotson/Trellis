@@ -2,6 +2,7 @@ import { useQuery } from '@apollo/client/react';
 import { Target, User, X } from 'lucide-react';
 import { useId, type ReactNode } from 'react';
 import { DepartmentLabel } from '../../../components/employee/DepartmentLabel';
+import { AbsencePill } from '../../../components/time-off/AbsencePill';
 import { Avatar } from '../../../components/ui/Avatar';
 import { Button } from '../../../components/ui/Button';
 import { ButtonLink } from '../../../components/ui/ButtonLink';
@@ -28,12 +29,14 @@ type OrgPersonCardProps = {
   onSelectManager: (id: string) => void;
   /** Opens the path to this person and their own team, and centres them. */
   onFocus: () => void;
+  /** Today's company date, for the Status row ("Out until Fri"). */
+  today: string;
 };
 
 /**
- * The selected person's summary: who they are, their department, location, manager and team,
- * with Full profile and Focus. Name, title, department and manager come from the chart; location
- * and team size load separately (`OrgPersonQuery`), with small placeholders meanwhile.
+ * The selected person's summary: who they are, their department, status, location, manager and
+ * team, with Full profile and Focus. Name, title, department, status and manager come from the
+ * chart; location and team size load separately (`OrgPersonQuery`), with small placeholders meanwhile.
  */
 export function OrgPersonCard({
   person,
@@ -42,6 +45,7 @@ export function OrgPersonCard({
   onClose,
   onSelectManager,
   onFocus,
+  today,
 }: OrgPersonCardProps) {
   const headingId = useId();
   const { data, error } = useQuery(OrgPersonQuery, { variables: { id: person.id } });
@@ -76,6 +80,14 @@ export function OrgPersonCard({
         <dt>Department</dt>
         <dd>
           <DepartmentLabel name={person.department.name} color={person.department.color} />
+        </dd>
+        <dt>Status</dt>
+        <dd>
+          {person.currentAbsence ? (
+            <AbsencePill absence={person.currentAbsence} today={today} />
+          ) : (
+            'Available'
+          )}
         </dd>
         <dt>Location</dt>
         <dd>{loaded((d) => d.location)}</dd>

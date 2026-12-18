@@ -63,10 +63,11 @@ function person(
     avatarColor: '#a78bfa',
     jobTitle,
     department,
+    currentAbsence: null,
   } as OrgChartPerson;
 }
 
-/** Sorted by last name, as the API returns them. */
+/** Sorted by last name, as the API returns them. Nobody is out (see `withAbsences`). */
 export const ORG_CHART: OrgChartPerson[] = [
   person('nina', 'Nina Alvarez', 'e-jordan', 'Senior Software Engineer', ENGINEERING),
   person('e-sam', 'Sam Chen', 'e-jordan', 'Software Engineer', ENGINEERING),
@@ -78,6 +79,15 @@ export const ORG_CHART: OrgChartPerson[] = [
   person('e-priya', 'Priya Shah', 'helen', 'Head of People', PEOPLE_OPS),
   person('helen', 'Helen Ward', null, 'Chief Executive Officer', EXECUTIVE),
 ];
+
+/** The fixture with `currentAbsence` set for the people in `absences`, by ID. */
+export function withAbsences(
+  absences: Record<string, OrgChartPerson['currentAbsence']>,
+): OrgChartPerson[] {
+  return ORG_CHART.map((p) =>
+    p.id in absences ? { ...p, currentAbsence: absences[p.id] ?? null } : p,
+  );
+}
 
 /** A mock answering the `orgChart` query with `people` (the fixture above by default). */
 export function orgChartMock(people: OrgChartPerson[] = ORG_CHART): MockLink.MockedResponse {

@@ -56,6 +56,34 @@ export const routes: RouteObject[] = [
               },
             ],
           },
+          // My time off, and Approvals for managers and admins (others get the not-found page).
+          {
+            path: 'time-off',
+            lazy: async () => ({
+              Component: (await import('../features/time-off/TimeOffLayout')).TimeOffLayout,
+            }),
+            children: [
+              {
+                index: true,
+                lazy: async () => ({
+                  Component: (await import('../features/time-off/MyTimeOffView')).MyTimeOffView,
+                }),
+              },
+              {
+                lazy: async () => ({
+                  Component: (await import('../features/time-off/ReviewersOnly')).ReviewersOnly,
+                }),
+                children: [
+                  {
+                    path: 'approvals',
+                    lazy: async () => ({
+                      Component: (await import('../features/time-off/ApprovalsView')).ApprovalsView,
+                    }),
+                  },
+                ],
+              },
+            ],
+          },
         ],
       },
       { path: '*', element: <NotFoundPage /> },

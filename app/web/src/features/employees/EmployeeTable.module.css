@@ -5,6 +5,19 @@
   cursor: pointer;
 }
 
+/* Out today, under the name: only below 1100px, where the Status column is hidden. */
+.employee-table__status-under-name {
+  display: none;
+}
+
+@media (max-width: 1100px) {
+  .employee-table__status-under-name {
+    display: inline-flex;
+    align-self: flex-start;
+    margin-top: var(--space-1);
+  }
+}
+
 /* The previous results, while the ones for a changed filter load. */
 .employee-table--refreshing tbody {
   opacity: 0.55;
@@ -36,8 +49,8 @@
   font-size: var(--text-sm);
 }
 
-/* Small screens: the table reads as a list of people (Location and Manager are already hidden
-   below 1100px), so the column headings are kept for screen readers only. A fixed layout keeps
+/* Small screens: the table reads as a list of people (Location, Manager and Status are already
+   hidden below 1100px), so the column headings are kept for screen readers only. A fixed layout keeps
    it inside the screen: long names and titles are cut with an ellipsis instead of widening it.
    The headings are out of the layout, so the first row's cells set the column widths. */
 @media (max-width: 640px) {

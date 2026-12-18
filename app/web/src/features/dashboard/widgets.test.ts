@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { arrangeWidgets, type DashboardWidget } from './widgets';
+import { arrangeWidgets, DASHBOARD_WIDGETS, type DashboardWidget } from './widgets';
 
 const Empty = () => null;
 const widget = (
@@ -36,5 +36,24 @@ describe('arrangeWidgets', () => {
 
   it('gives empty areas when there are no widgets', () => {
     expect(arrangeWidgets([], 'ADMIN')).toEqual({ stats: [], main: [], side: [] });
+  });
+});
+
+describe('DASHBOARD_WIDGETS', () => {
+  const layoutFor = (role: Parameters<typeof arrangeWidgets>[1]) => {
+    const layout = arrangeWidgets(DASHBOARD_WIDGETS, role);
+    return { stats: ids(layout.stats), main: ids(layout.main), side: ids(layout.side) };
+  };
+
+  it('gives employees time off stats, who is out and their team', () => {
+    expect(layoutFor('EMPLOYEE')).toEqual({
+      stats: ['time-off-stats'],
+      main: ['whos-out'],
+      side: ['my-team'],
+    });
+  });
+
+  it.each(['MANAGER', 'ADMIN'] as const)('adds Approvals above My team for %s', (role) => {
+    expect(layoutFor(role).side).toEqual(['approvals', 'my-team']);
   });
 });

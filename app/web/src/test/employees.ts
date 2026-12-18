@@ -54,7 +54,12 @@ export const FILTER_OPTIONS = {
   skills: [{ __typename: 'SkillOption', count: 6, skill: GRAPHQL_SKILL }],
 };
 
-/** A directory row for employee number `n`, with a stable ID and name. */
+/** An approved absence's days, as `AbsenceDatesFields` gives them. */
+export function absenceDates(startDate: string, endDate: string, id = `absence-${startDate}`) {
+  return { __typename: 'Absence', id, startDate, endDate } as const;
+}
+
+/** A directory row for employee number `n`, with a stable ID and name. Nobody is out. */
 export function employeeRow(
   n: number,
   overrides: Partial<EmployeeRowFieldsFragment> = {},
@@ -71,6 +76,7 @@ export function employeeRow(
     location: 'Denver',
     department: ENGINEERING,
     manager: { __typename: 'Employee', id: 'manager-1', displayName: 'Jordan Reyes' },
+    currentAbsence: null,
   };
   return { ...row, ...overrides };
 }
@@ -147,7 +153,7 @@ export function personSummary(
   return person;
 }
 
-/** Nina Alvarez's profile, as the API returns it. Override any field. */
+/** Nina Alvarez's profile, as the API returns it, with no absences. Override any field. */
 export function profile(overrides: Partial<ProfileFieldsFragment> = {}): ProfileFieldsFragment {
   // Built first and spread, since the generated type has no `__typename` (see FILTER_OPTIONS).
   const base = {
@@ -165,6 +171,8 @@ export function profile(overrides: Partial<ProfileFieldsFragment> = {}): Profile
     hireDate: '2021-03-15',
     bio: 'Platform team. Ask me about caching.',
     isViewer: false,
+    currentAbsence: null,
+    nextAbsence: null,
     skills: [{ __typename: 'Skill', id: GRAPHQL_SKILL.id, name: 'GraphQL' }],
     manager: personSummary(JORDAN_ID, 'Jordan Reyes', 'Engineering Manager'),
     directReports: [],

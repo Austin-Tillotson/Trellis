@@ -59,6 +59,10 @@ export const employeeResolvers = {
   },
 
   Employee: {
+    // Absences, never the leave type: anyone may see that someone is out, and when.
+    currentAbsence: (employee, _args, ctx) =>
+      ctx.loaders.currentAbsenceByEmployeeId.load(employee.id),
+    nextAbsence: (employee, _args, ctx) => ctx.loaders.nextAbsenceByEmployeeId.load(employee.id),
     preferredFirstName: (employee) => getPreferredFirstName(employee),
     displayName: (employee) => getDisplayName(employee),
     initials: (employee) => getInitials(employee),

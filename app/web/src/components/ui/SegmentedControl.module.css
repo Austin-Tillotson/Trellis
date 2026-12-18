@@ -1,0 +1,40 @@
+/* Segmented block: options side by side in a rounded track; the chosen one is raised. */
+.segmented {
+  display: inline-flex;
+  padding: 3px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-control);
+  background: var(--surface);
+}
+
+.segmented__option {
+  /* Holds the visually hidden input, so focusing it never scrolls the page. */
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  padding: 5px 10px;
+  border-radius: var(--radius-sm);
+  color: var(--text-2);
+  font-size: var(--text-sm);
+  font-weight: var(--weight-medium);
+  white-space: nowrap;
+  cursor: pointer;
+  transition:
+    color var(--duration-fast) var(--ease),
+    background-color var(--duration-fast) var(--ease);
+}
+
+.segmented__option:hover {
+  color: var(--text);
+}
+
+.segmented__option--checked {
+  background: var(--surface-3);
+  color: var(--text);
+}
+
+/* The radio is hidden, so its option shows the keyboard focus. */
+.segmented__option:has(.segmented__input:focus-visible) {
+  outline: 2px solid var(--accent);
+  outline-offset: 1px;
+}

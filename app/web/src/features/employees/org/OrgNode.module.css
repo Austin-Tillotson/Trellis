@@ -107,6 +107,23 @@
   line-height: var(--leading-tight);
 }
 
+/* Out today: an amber dot in the bottom-right corner (the top-right has the "You" badge), with
+   "Out until Fri" as its tooltip. The card's own name says it in full for screen readers. */
+.org-node__away {
+  position: absolute;
+  right: var(--org-node-away-inset);
+  bottom: var(--org-node-away-inset);
+  width: var(--org-node-away-size);
+  height: var(--org-node-away-size);
+  border-radius: var(--radius-full);
+  background: var(--warning);
+}
+
+/* Room for the dot on the right, so a long job title's ellipsis stops before it. */
+.org-node--away {
+  padding-right: calc(var(--org-node-away-inset) + var(--org-node-away-size) + var(--space-2));
+}
+
 .org-node--selected {
   border-color: var(--text-2);
   box-shadow: 0 0 0 1px var(--text-2);

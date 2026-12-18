@@ -33,3 +33,27 @@ export function parseInput<S extends z.ZodType>(schema: S, input: unknown): z.ou
   }
   throw badUserInput(result.error.issues[0]?.message ?? 'Invalid input.', fieldErrors);
 }
+
+/**
+ * A `NOT_FOUND` error: there's nothing with that ID that the viewer may act on. Also used when
+ * something exists but isn't the viewer's, so the error never reveals that it exists.
+ */
+export function notFound(message: string): GraphQLError {
+  return new GraphQLError(message, { extensions: { code: 'NOT_FOUND' } });
+}
+
+/**
+ * A `FORBIDDEN` error: the viewer is signed in but may not see or do this. Used where hiding the
+ * thing behind `null` isn't possible (a non-null field).
+ */
+export function forbidden(message: string): GraphQLError {
+  return new GraphQLError(message, { extensions: { code: 'FORBIDDEN' } });
+}
+
+/**
+ * A `CONFLICT` error: the request was valid, but the thing has changed since the viewer saw it
+ * (it was already decided, say). Refetching shows the current state.
+ */
+export function conflict(message: string): GraphQLError {
+  return new GraphQLError(message, { extensions: { code: 'CONFLICT' } });
+}

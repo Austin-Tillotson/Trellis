@@ -1,0 +1,10 @@
+/* Cancel-request block: the dialog's question, and the API's message when it can't be done. */
+.cancel-request__question {
+  margin: 0;
+  color: var(--text-2);
+}
+
+.cancel-request__problem {
+  margin: var(--space-3) 0 0;
+  color: var(--danger-text);
+}

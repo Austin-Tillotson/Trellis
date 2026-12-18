@@ -1,3 +1,4 @@
+import type { ReactNode } from 'react';
 import { Link } from 'react-router';
 import { classNames } from '../../lib/classNames';
 import { Avatar } from '../ui/Avatar';
@@ -19,6 +20,8 @@ type PersonSummaryProps = {
   current?: boolean;
   /** `sm` for lists and table rows (28px avatar), `md` (default, 32px) elsewhere. */
   size?: 'sm' | 'md';
+  /** Shown under the job title, e.g. a status pill. */
+  children?: ReactNode;
   className?: string;
 };
 
@@ -31,6 +34,7 @@ export function PersonSummary({
   to,
   current = false,
   size = 'md',
+  children,
   className,
 }: PersonSummaryProps) {
   return (
@@ -54,6 +58,7 @@ export function PersonSummary({
         {person.jobTitle && (
           <span className={styles['person-summary__title']}>{person.jobTitle}</span>
         )}
+        {children}
       </span>
     </span>
   );

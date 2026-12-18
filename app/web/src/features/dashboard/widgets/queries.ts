@@ -21,3 +21,23 @@ export const MyTeamQuery = graphql(`
     }
   }
 `);
+
+/**
+ * Approved absences overlapping `from` to `to`, for Who's out: one per request, with who it is.
+ * No leave type: the API keeps that private.
+ */
+export const WhosOutQuery = graphql(`
+  query WhosOut($from: Date!, $to: Date!, $scope: AbsenceScope!) {
+    whosOut(from: $from, to: $to, scope: $scope) {
+      id
+      startDate
+      endDate
+      employee {
+        id
+        displayName
+        initials
+        avatarColor
+      }
+    }
+  }
+`);

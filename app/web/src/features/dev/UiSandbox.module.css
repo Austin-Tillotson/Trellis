@@ -70,3 +70,14 @@
   margin: 0;
   color: var(--text-2);
 }
+
+/* A column of samples with room between them. */
+.sandbox__samples {
+  display: grid;
+  gap: var(--space-4);
+}
+
+/* The column's gap spaces its rows already. */
+.sandbox__samples > .sandbox__row {
+  margin-top: 0;
+}

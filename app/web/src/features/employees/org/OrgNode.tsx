@@ -1,6 +1,7 @@
 import { useId } from 'react';
 import { Avatar } from '../../../components/ui/Avatar';
 import { classNames } from '../../../lib/classNames';
+import { absenceLabel } from '../../../lib/dates';
 import styles from './OrgNode.module.css';
 import { childrenOf, hiddenCount, type OrgTree } from './orgTreeModel';
 import type { OrgChartPerson } from './queries';
@@ -19,6 +20,8 @@ export type OrgNodeContext = {
   onSelect: (id: string) => void;
   onToggle: (id: string) => void;
   itemRef: (id: string) => (element: HTMLElement | null) => void;
+  /** Today's company date, for "Out until Fri". */
+  today: string;
 };
 
 type OrgNodeProps = {
@@ -31,6 +34,11 @@ type OrgNodeProps = {
   context: OrgNodeContext;
 };
 
+/** "Out until Friday" → "out until Friday", to follow a comma. */
+function lowerFirst(text: string): string {
+  return text.charAt(0).toLowerCase() + text.slice(1);
+}
+
 /** "6 people" / "1 person". */
 function people(count: number): string {
   return count === 1 ? '1 person' : `${count} people`;
@@ -40,13 +48,13 @@ function people(count: number): string {
  * One person in the org chart: a tree item holding their card, the toggle that opens or closes
  * their team ("−" or "+N", the people it hides), and, when open, their team as a nested group.
  *
- * The item is named by the card's name (and "You"), not its whole content, so a screen reader
- * announces "Jordan Reyes, expanded, level 3" rather than reading out the team below.
+ * The item is named by the person's name (and "You", and ", out until Friday" for someone out
+ * today), not the card's whole content, so a screen reader announces "Jordan Reyes, expanded,
+ * level 3" rather than reading out the team below. Out today shows as an amber dot, with the
+ * short label ("Out until Fri") as its tooltip.
  */
 export function OrgNode({ id, level, position, setSize, context }: OrgNodeProps) {
   const { tree, expanded, viewerId, selectedId, focusedId } = context;
-  const nameId = useId();
-  const badgeId = useId();
   const titleId = useId();
   const person = tree.byId.get(id);
   if (!person) return null;
@@ -61,6 +69,10 @@ export function OrgNode({ id, level, position, setSize, context }: OrgNodeProps)
     context.highlightedDepartment !== undefined &&
     person.department.slug !== context.highlightedDepartment;
   const hidden = hiddenCount(tree, id, expanded);
+  const absence = person.currentAbsence;
+  const name = `${person.displayName}${isViewer ? ' You' : ''}${
+    absence ? `, ${lowerFirst(absenceLabel(absence, context.today, { long: true }))}` : ''
+  }`;
 
   return (
     <li
@@ -72,7 +84,7 @@ export function OrgNode({ id, level, position, setSize, context }: OrgNodeProps)
       aria-setsize={setSize}
       aria-expanded={hasTeam ? isOpen : undefined}
       aria-selected={isSelected}
-      aria-labelledby={isViewer ? `${nameId} ${badgeId}` : nameId}
+      aria-label={name}
       aria-describedby={titleId}
       tabIndex={id === focusedId ? 0 : -1}
       className={styles['org-node__item']}
@@ -84,6 +96,7 @@ export function OrgNode({ id, level, position, setSize, context }: OrgNodeProps)
           isViewer && styles['org-node--viewer'],
           isSelected && styles['org-node--selected'],
           isDimmed && styles['org-node--dimmed'],
+          absence && styles['org-node--away'],
         )}
         onClick={() => context.onSelect(id)}
       >
@@ -94,17 +107,18 @@ export function OrgNode({ id, level, position, setSize, context }: OrgNodeProps)
         />
         <Avatar initials={person.initials} color={person.avatarColor} size="sm" />
         <span className={styles['org-node__text']}>
-          <span id={nameId} className={styles['org-node__name']}>
-            {person.displayName}
-          </span>
+          <span className={styles['org-node__name']}>{person.displayName}</span>
           <span id={titleId} className={styles['org-node__title']} title={person.jobTitle}>
             {person.jobTitle}
           </span>
         </span>
-        {isViewer && (
-          <span id={badgeId} className={styles['org-node__badge']}>
-            You
-          </span>
+        {isViewer && <span className={styles['org-node__badge']}>You</span>}
+        {absence && (
+          <span
+            className={styles['org-node__away']}
+            title={absenceLabel(absence, context.today)}
+            aria-hidden="true"
+          />
         )}
       </div>
       {hasTeam && (

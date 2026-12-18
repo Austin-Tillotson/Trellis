@@ -57,7 +57,15 @@ describe.runIf(config.DATABASE_URL)('database (integration)', () => {
           where table_schema = 'public' order by table_name`,
     );
     expect(result.rows.map((r) => r.table_name)).toEqual(
-      expect.arrayContaining(['departments', 'employee_skills', 'employees', 'skills']),
+      expect.arrayContaining([
+        'departments',
+        'employee_skills',
+        'employees',
+        'holidays',
+        'leave_allowances',
+        'leave_requests',
+        'skills',
+      ]),
     );
   });
 

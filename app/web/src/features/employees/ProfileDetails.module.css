@@ -38,6 +38,18 @@
   color: var(--text-3);
 }
 
+/* Out today ("Out until Fri"); never the leave type. */
+.profile-details__status {
+  margin-top: var(--space-3);
+}
+
+/* An approved absence starting in the next two weeks. */
+.profile-details__away {
+  margin: var(--space-2) 0 0;
+  color: var(--text-3);
+  font-size: var(--text-sm);
+}
+
 /* One button fills the row; with Edit profile, the two share it. */
 .profile-details__actions {
   display: grid;

@@ -3,6 +3,7 @@ import { MemoryRouter } from 'react-router';
 import { describe, expect, it, vi } from 'vitest';
 import type { ProfileFieldsFragment } from '../../gql/graphql';
 import {
+  absenceDates,
   GRAPHQL_SKILL,
   HELEN_ID,
   JORDAN_ID,
@@ -13,6 +14,7 @@ import {
 import { ProfileDetails } from './ProfileDetails';
 
 type Options = {
+  today?: string;
   orgChartHref?: string;
   onClose?: () => void;
   onEdit?: () => void;
@@ -173,5 +175,50 @@ describe('ProfileDetails', () => {
     renderDetails(profile(), { onClose });
     fireEvent.click(screen.getByRole('button', { name: 'Close profile' }));
     expect(onClose).toHaveBeenCalledOnce();
+  });
+});
+
+describe('ProfileDetails out status', () => {
+  // Tue Dec 15, 2026.
+  const TODAY = '2026-12-15';
+  const top = () => screen.getByRole('heading', { level: 2 }).parentElement!;
+
+  it('shows nothing for someone who is in and has no leave coming up', () => {
+    renderDetails(profile(), { today: TODAY });
+    expect(top()).not.toHaveTextContent(/Out|Back|Away/);
+  });
+
+  it('shows "Out until Fri" under the title for someone out today, never the leave type', () => {
+    renderDetails(profile({ currentAbsence: absenceDates('2026-12-14', '2026-12-18') }), {
+      today: TODAY,
+    });
+    expect(within(top()).getByText('Out until Fri')).toBeInTheDocument();
+    expect(top()).not.toHaveTextContent(/vacation|sick|personal/i);
+  });
+
+  it('mentions leave starting within 14 days, and not leave further off', () => {
+    const { unmount } = renderDetails(
+      profile({ nextAbsence: absenceDates('2026-12-22', '2027-01-02') }),
+      { today: TODAY },
+    );
+    expect(within(top()).getByText('Away Dec 22, 2026 – Jan 2, 2027')).toBeInTheDocument();
+    unmount();
+
+    renderDetails(profile({ nextAbsence: absenceDates('2026-12-30', '2027-01-02') }), {
+      today: TODAY,
+    });
+    expect(top()).not.toHaveTextContent('Away');
+  });
+
+  it('shows both when someone is out now and away again soon', () => {
+    renderDetails(
+      profile({
+        currentAbsence: absenceDates(TODAY, TODAY),
+        nextAbsence: absenceDates('2026-12-21', '2026-12-23'),
+      }),
+      { today: TODAY },
+    );
+    expect(within(top()).getByText('Out today')).toBeInTheDocument();
+    expect(within(top()).getByText('Away Dec 21 – 23')).toBeInTheDocument();
   });
 });

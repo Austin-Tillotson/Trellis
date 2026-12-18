@@ -1,0 +1,59 @@
+/* Date-field block: label, the native date input, then hint and error. Matches TextField. */
+.date-field {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.date-field__label {
+  color: var(--text-2);
+  font-size: var(--text-sm);
+  font-weight: var(--weight-semibold);
+}
+
+.date-field__control {
+  width: 100%;
+  height: var(--control-height-lg);
+  padding: 0 10px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-control);
+  background: var(--surface);
+  color: var(--text);
+  font-size: var(--text-md);
+  font-variant-numeric: tabular-nums;
+  /* The browser's calendar popup and its icon follow the dark theme. */
+  color-scheme: dark;
+  transition: border-color var(--duration-fast) var(--ease);
+}
+
+.date-field__control:hover {
+  border-color: var(--border-hover);
+}
+
+.date-field__control:disabled {
+  color: var(--text-3);
+  cursor: not-allowed;
+}
+
+.date-field__control[aria-invalid='true'] {
+  border-color: var(--danger);
+}
+
+.date-field__control::-webkit-calendar-picker-indicator {
+  cursor: pointer;
+  opacity: 0.7;
+}
+
+.date-field__hint,
+.date-field__error {
+  margin: 0;
+  font-size: var(--text-sm);
+}
+
+.date-field__hint {
+  color: var(--text-3);
+}
+
+.date-field__error {
+  color: var(--danger-text);
+}

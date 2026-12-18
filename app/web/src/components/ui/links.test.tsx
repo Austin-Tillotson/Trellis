@@ -160,6 +160,32 @@ describe('Tabs', () => {
     expect(nav.querySelectorAll('svg[aria-hidden="true"]')).toHaveLength(2);
   });
 
+  it('shows a count after the label above zero, with words for screen readers', () => {
+    render(
+      <MemoryRouter initialEntries={['/time-off']}>
+        <Tabs
+          label="Time off views"
+          items={[
+            {
+              label: 'My time off',
+              to: '/time-off',
+              end: true,
+              count: { value: 0, label: 'none' },
+            },
+            {
+              label: 'Approvals',
+              to: '/time-off/approvals',
+              count: { value: 3, label: '3 waiting' },
+            },
+          ]}
+        />
+      </MemoryRouter>,
+    );
+    expect(screen.getByRole('link', { name: 'My time off' })).toHaveTextContent(/^My time off$/);
+    const approvals = screen.getByRole('link', { name: 'Approvals, 3 waiting' });
+    expect(approvals.querySelector('[aria-hidden="true"]')).toHaveTextContent('3');
+  });
+
   it('marks only the active tab, on paths below it too', () => {
     renderTabs('/employees/org/1234');
     expect(screen.getByRole('link', { name: 'Org chart' })).toHaveAttribute('aria-current', 'page');

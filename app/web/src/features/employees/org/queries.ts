@@ -3,7 +3,8 @@ import type { OrgChartQuery as OrgChartQueryResult } from '../../../gql/graphql'
 
 /**
  * Every active employee with just enough to draw their card; the tree is built in the browser
- * from `managerId` (see `buildOrgTree`). The API answers it with two SQL queries.
+ * from `managerId` (see `buildOrgTree`), and who's out today (`currentAbsence`, one batched SQL
+ * query). The API answers it with three SQL queries.
  */
 export const OrgChartQuery = graphql(`
   query OrgChart {
@@ -19,6 +20,9 @@ export const OrgChartQuery = graphql(`
         name
         slug
         color
+      }
+      currentAbsence {
+        ...AbsenceDatesFields
       }
     }
   }

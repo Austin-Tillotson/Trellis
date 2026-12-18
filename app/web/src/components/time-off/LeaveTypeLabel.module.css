@@ -1,0 +1,25 @@
+/* Leave-type-label block: a small dot in the type's colour, then its name. */
+.leave-type-label {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.leave-type-label__dot {
+  flex: none;
+  width: 8px;
+  height: 8px;
+  border-radius: var(--radius-full);
+}
+
+.leave-type-label__dot--accent {
+  background: var(--accent);
+}
+
+.leave-type-label__dot--danger {
+  background: var(--danger);
+}
+
+.leave-type-label__dot--success {
+  background: var(--success);
+}

@@ -1,0 +1,56 @@
+/* Approvals-widget block: the dashboard card's count, its rows (avatar, who and when, leave type)
+   and the Review link in the header. */
+.approvals-widget__count {
+  margin: 0 0 var(--space-3);
+  color: var(--text-2);
+  font-size: var(--text-md);
+}
+
+.approvals-widget__list {
+  display: grid;
+  gap: 10px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.approvals-widget__row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+}
+
+.approvals-widget__who {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.approvals-widget__name {
+  overflow: hidden;
+  font-size: var(--text-md);
+  font-weight: var(--weight-semibold);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.approvals-widget__when {
+  overflow: hidden;
+  color: var(--text-3);
+  font-size: var(--text-sm);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.approvals-widget__review {
+  font-size: var(--text-sm);
+  font-weight: var(--weight-medium);
+  text-decoration: none;
+}
+
+.approvals-widget__review:hover {
+  text-decoration: underline;
+}

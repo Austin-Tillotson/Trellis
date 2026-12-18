@@ -1,5 +1,14 @@
 import { graphql } from '../../gql';
 
+/** The days of an absence, enough for `AbsencePill` and "Away Dec 22 – Jan 2". */
+export const AbsenceDatesFields = graphql(`
+  fragment AbsenceDatesFields on Absence {
+    id
+    startDate
+    endDate
+  }
+`);
+
 /** What one row of the directory table shows. */
 export const EmployeeRowFields = graphql(`
   fragment EmployeeRowFields on Employee {
@@ -17,6 +26,9 @@ export const EmployeeRowFields = graphql(`
     manager {
       id
       displayName
+    }
+    currentAbsence {
+      ...AbsenceDatesFields
     }
   }
 `);
@@ -48,6 +60,12 @@ export const ProfileFields = graphql(`
     hireDate
     bio
     isViewer
+    currentAbsence {
+      ...AbsenceDatesFields
+    }
+    nextAbsence {
+      ...AbsenceDatesFields
+    }
     skills {
       id
       name

@@ -5,7 +5,9 @@ import { fireEvent, render, screen, waitFor, within } from '@testing-library/rea
 import { createMemoryRouter, RouterProvider } from 'react-router';
 import { describe, expect, it } from 'vitest';
 import { createCache } from '../../lib/apollo';
+import { companyToday } from '../../lib/dates';
 import {
+  absenceDates,
   ENGINEERING,
   employeeRow,
   employeeRows,
@@ -67,6 +69,34 @@ describe('Employees page, Directory tab', () => {
     expect(row.getByText('Engineering')).toBeInTheDocument();
     expect(row.getByText('Remote · Austin')).toBeInTheDocument();
     expect(row.getByText('No manager')).toHaveClass('visually-hidden');
+  });
+
+  it('shows "Out today" for people out today, in the Status column and under the name', async () => {
+    const today = companyToday();
+    renderPage('/employees', [
+      filterOptionsMock(),
+      employeesMock({
+        rows: [employeeRow(1, { currentAbsence: absenceDates(today, today) }), employeeRow(2)],
+      }),
+    ]);
+    await screen.findByRole('link', { name: 'Person 1' });
+    const headings = screen.getAllByRole('columnheader').map((th) => th.textContent);
+    expect(headings).toEqual(['Name', 'Department', 'Location', 'Manager', 'Status']);
+
+    const cells = (name: string) => [
+      ...screen.getByRole('link', { name }).closest('tr')!.querySelectorAll('td'),
+    ];
+    const [nameCell, , , , statusCell] = cells('Person 1');
+    // The Status column is hidden below 1100px, where the copy under the name shows instead.
+    expect(statusCell).toHaveTextContent('Out today');
+    expect(statusCell).toHaveClass(/data-table__cell--hide-md/);
+    const underName = within(nameCell!).getByText('Out today');
+    expect(underName).toHaveClass(/employee-table__status-under-name/);
+
+    // Nobody else is marked, and nothing says "In office".
+    const others = cells('Person 2');
+    expect(others[4]).toBeEmptyDOMElement();
+    expect(others[0]).not.toHaveTextContent(/Out|Back|office/);
   });
 
   it('links each row to its profile with the filters kept, and marks the open one', async () => {

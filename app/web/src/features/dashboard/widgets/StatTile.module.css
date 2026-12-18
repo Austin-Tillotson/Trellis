@@ -1,0 +1,52 @@
+/* Stat-tile block: one tile in the dashboard's stats row, a link as a whole. The highlight
+   modifier marks the tile that starts something (Request time off). */
+.stat-tile {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  min-width: 0;
+  padding: var(--space-4);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--surface);
+  color: var(--text);
+  text-decoration: none;
+  transition: border-color var(--duration-fast) var(--ease);
+}
+
+a.stat-tile:hover {
+  border-color: var(--border-hover);
+}
+
+.stat-tile--highlight {
+  border-color: color-mix(in srgb, var(--accent) 35%, transparent);
+  background: linear-gradient(180deg, var(--accent-soft), transparent 70%), var(--surface);
+}
+
+.stat-tile__label {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--text-2);
+  font-size: var(--text-sm);
+}
+
+.stat-tile__value {
+  font-size: var(--text-2xl);
+  font-weight: var(--weight-semibold);
+  letter-spacing: -0.02em;
+  line-height: var(--leading-tight);
+}
+
+/* The unit after the number: "of 20 days". */
+.stat-tile__value small {
+  color: var(--text-3);
+  font-size: var(--text-md);
+  font-weight: var(--weight-medium);
+  letter-spacing: 0;
+}
+
+.stat-tile__meta {
+  color: var(--text-3);
+  font-size: var(--text-sm);
+}

@@ -30,3 +30,13 @@
   border-bottom-color: var(--accent);
   color: var(--text);
 }
+
+/* A small count after the label, like the sidebar's badges. */
+.tabs__count {
+  padding: 1px 7px;
+  border-radius: var(--radius-full);
+  background: var(--accent-soft);
+  color: var(--accent-text);
+  font-size: var(--text-xs);
+  font-weight: var(--weight-semibold);
+}

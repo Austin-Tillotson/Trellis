@@ -1,6 +1,6 @@
 // The sidebar's navigation, in one place. Adding a page to the nav means adding one entry here;
 // which roles see it is decided here too (see navForRole and isVisibleTo).
-import { House, Users, type LucideIcon } from 'lucide-react';
+import { CalendarDays, House, Users, type LucideIcon } from 'lucide-react';
 import type { Role } from '../../gql/graphql';
 import { isVisibleTo } from '../../features/viewer/roles';
 
@@ -11,8 +11,19 @@ export type NavItem = {
   icon: LucideIcon;
   /** Only these roles see the item. Leave out for everyone. */
   roles?: readonly Role[];
-  /** A count shown at the right of the item, e.g. requests waiting for approval. */
-  badge?: number;
+  /**
+   * Which count to show at the right of the item, when it's above zero. The sidebar looks it up
+   * in the viewer's data (see `NavBadgeKey`).
+   */
+  badgeKey?: NavBadgeKey;
+};
+
+/** The counts a nav item can show. `pendingApprovals`: requests waiting on the viewer. */
+export type NavBadgeKey = 'pendingApprovals';
+
+/** What a badge's count means, for its link's accessible name: "Time off, 3 waiting for approval". */
+export const BADGE_TEXT: Readonly<Record<NavBadgeKey, (count: number) => string>> = {
+  pendingApprovals: (count) => `${count} waiting for approval`,
 };
 
 export type NavSection = {
@@ -32,6 +43,7 @@ export const NAV_SECTIONS: readonly NavSection[] = [
     items: [
       { label: 'Home', path: '/', icon: House },
       { label: 'Employees', path: '/employees', icon: Users },
+      { label: 'Time off', path: '/time-off', icon: CalendarDays, badgeKey: 'pendingApprovals' },
     ],
   },
   { id: 'manage', label: 'Manage', items: [] },
