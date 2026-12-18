@@ -1,5 +1,5 @@
-// Announcement queries: thin wrappers over announcements/feed.ts, plus the fields that need the
-// viewer (isRead and the permissions) or a loader (author).
+// Announcements: thin wrappers over announcements/feed.ts (reading) and posts.ts (writing), plus
+// the fields that need the viewer (isRead and the permissions) or a loader (author).
 import { z } from 'zod';
 import {
   countUnread,
@@ -12,11 +12,24 @@ import {
 } from '../../announcements/feed';
 import { canDelete, canEdit, canPin } from '../../announcements/permissions';
 import { excerpt } from '../../announcements/plain-text';
+import {
+  createAnnouncement,
+  deleteAnnouncement,
+  NOT_FOUND,
+  publishAnnouncement,
+  updateAnnouncement,
+} from '../../announcements/posts';
 import type { Resolvers } from '../../generated/resolvers-types';
-import { parseInput } from '../errors';
+import { notFound, parseInput } from '../errors';
 
 /** Any UUID-shaped ID. Checked before querying, so Postgres never sees (and rejects) a bad UUID. */
 const idSchema = z.guid();
+
+/** The ID of a post to change. One that isn't a UUID can't be a post: `NOT_FOUND`. */
+function postId(id: string): string {
+  if (!idSchema.safeParse(id).success) throw notFound(NOT_FOUND);
+  return id;
+}
 
 export const announcementResolvers = {
   Query: {
@@ -34,6 +47,18 @@ export const announcementResolvers = {
     announcement: (_parent, { id }, ctx) =>
       idSchema.safeParse(id).success ? findAnnouncement(ctx.db, ctx.viewer, id) : null,
     unreadAnnouncementCount: (_parent, _args, ctx) => countUnread(ctx.db, ctx.viewer.id),
+  },
+
+  Mutation: {
+    // posts.ts checks in the design's order (the role, NOT_FOUND, FORBIDDEN, CONFLICT, then the
+    // input), so the input goes in as sent.
+    createAnnouncement: (_parent, args, ctx) => createAnnouncement(ctx.db, ctx.viewer, args),
+    updateAnnouncement: (_parent, { id, input }, ctx) =>
+      updateAnnouncement(ctx.db, ctx.viewer, postId(id), input),
+    publishAnnouncement: (_parent, { id, input, pinned }, ctx) =>
+      publishAnnouncement(ctx.db, ctx.viewer, postId(id), { input, pinned }),
+    deleteAnnouncement: (_parent, { id }, ctx) =>
+      deleteAnnouncement(ctx.db, ctx.viewer, postId(id)),
   },
 
   Announcement: {

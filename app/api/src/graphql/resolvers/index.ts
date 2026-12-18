@@ -21,6 +21,7 @@ export const resolvers: Resolvers = {
   Mutation: {
     ...profileResolvers.Mutation,
     ...timeOffResolvers.Mutation,
+    ...announcementResolvers.Mutation,
   },
   EmployeeConnection: employeeResolvers.EmployeeConnection,
   Employee: employeeResolvers.Employee,

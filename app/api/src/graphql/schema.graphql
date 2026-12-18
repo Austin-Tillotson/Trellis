@@ -70,6 +70,41 @@ type Mutation {
   approveTimeOffRequest(id: ID!, note: String): LeaveRequest!
   "Only the request's approver, while it's pending (NOT_FOUND / CONFLICT otherwise). A reason, 1 to 500 characters, is required."
   denyTimeOffRequest(id: ID!, reason: String!): LeaveRequest!
+  """
+  Managers and admins (FORBIDDEN for employees, checked first). publish: false saves a draft;
+  pinned needs publish: true. CONFLICT if publishing pinned with three posts already pinned; then
+  invalid input gives BAD_USER_INPUT with extensions.fieldErrors on title, body or pinned. Nothing
+  is created on any error.
+  """
+  createAnnouncement(
+    input: AnnouncementInput!
+    publish: Boolean!
+    pinned: Boolean = false
+  ): Announcement!
+  """
+  The author (any of their posts) or an admin (published posts only). NOT_FOUND for a missing post
+  or someone else's draft; FORBIDDEN for someone else's published post; then BAD_USER_INPUT for
+  the input. On a published post it sets editedAt; the publish time and the pin don't change.
+  """
+  updateAnnouncement(id: ID!, input: AnnouncementInput!): Announcement!
+  """
+  The author only, for their own draft. With input, saves the title and body and publishes in one
+  transaction (all or nothing); without it, publishes as saved. pinned: true pins it as it's
+  published. NOT_FOUND for a missing post or someone else's draft; FORBIDDEN for someone else's
+  published post; CONFLICT if it's already published or three posts are pinned; then
+  BAD_USER_INPUT for the input. Nothing changes on any error.
+  """
+  publishAnnouncement(id: ID!, input: AnnouncementInput, pinned: Boolean = false): Announcement!
+  "The author or an admin, as for editing (NOT_FOUND / FORBIDDEN otherwise). Everyone's reads go with it. Returns the deleted ID."
+  deleteAnnouncement(id: ID!): ID!
+}
+
+"A post's text. The same limits as the database; each problem is reported against its field."
+input AnnouncementInput {
+  "1 to 120 characters, trimmed."
+  title: String!
+  "Markdown, 1 to 10,000 characters, trimmed at the ends."
+  body: String!
 }
 
 "The \"about me\" fields an employee may edit. Name, title, department and manager are HR's."
