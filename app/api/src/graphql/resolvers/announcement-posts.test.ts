@@ -373,4 +373,125 @@ describe.runIf(config.DATABASE_URL)('announcement mutations (against the local d
         }
       }));
   });
+
+  describe('pinning and reading', () => {
+    const PIN = `mutation ($id: ID!, $pinned: Boolean!) {
+      setAnnouncementPinned(id: $id, pinned: $pinned) { ${FIELDS} }
+    }`;
+    const READ = `mutation ($id: ID!) { markAnnouncementRead(id: $id) { id isRead } }`;
+    const COUNT = `{ unreadAnnouncementCount }`;
+
+    it('pins and unpins; a fourth pin is CONFLICT', () =>
+      withRollback(async (db) => {
+        const pinned = await ok<{ setAnnouncementPinned: Post }>(db, JORDAN, PIN, {
+          id: post('gateway-migration'),
+          pinned: true,
+        });
+        expect(pinned.setAnnouncementPinned).toMatchObject({ isPinned: true, editedAt: null });
+        expect(
+          await failure(db, PRIYA, PIN, { id: post('q1-planning'), pinned: true }),
+        ).toMatchObject({
+          message: 'Three posts are already pinned. Unpin one first.',
+          extensions: { code: 'CONFLICT' },
+        });
+        const unpinned = await ok<{ setAnnouncementPinned: Post }>(db, PRIYA, PIN, {
+          id: post('gateway-migration'),
+          pinned: false,
+        });
+        expect(unpinned.setAnnouncementPinned.isPinned).toBe(false);
+      }));
+
+    it.each([
+      ['a missing post', SAM, seedId('announcement', 'nothing'), 'NOT_FOUND'],
+      ['an ID that is not a UUID', PRIYA, 'nope', 'NOT_FOUND'],
+      ["someone else's draft", PRIYA, post('offsite-draft'), 'NOT_FOUND'],
+      ["someone else's post, as a non-admin", SAM, post('gateway-migration'), 'FORBIDDEN'],
+      ['your own draft', JORDAN, post('offsite-draft'), 'CONFLICT'],
+    ])('pinning %s: %s', (_name, username, id, code) =>
+      withRollback(async (db) => {
+        expect(await failure(db, username, PIN, { id, pinned: true })).toMatchObject({
+          extensions: { code },
+        });
+      }),
+    );
+
+    it('marks everything read: the unread count, then 0; every isRead is true', () =>
+      withRollback(async (db) => {
+        const ALL = `mutation { markAllAnnouncementsRead }`;
+        expect(await ok(db, SAM, ALL)).toEqual({ markAllAnnouncementsRead: 3 });
+        expect(await ok(db, SAM, COUNT)).toEqual({ unreadAnnouncementCount: 0 });
+        const feed = await ok<{
+          pinnedAnnouncements: { isRead: boolean }[];
+          announcements: { edges: { node: { isRead: boolean } }[] };
+        }>(
+          db,
+          SAM,
+          `{ pinnedAnnouncements { isRead } announcements(first: 50) { edges { node { isRead } } } }`,
+        );
+        const flags = [
+          ...feed.pinnedAnnouncements,
+          ...feed.announcements.edges.map((edge) => edge.node),
+        ].map((post) => post.isRead);
+        expect(flags).toHaveLength(12);
+        expect(flags.every(Boolean)).toBe(true);
+        expect(await ok(db, SAM, ALL)).toEqual({ markAllAnnouncementsRead: 0 });
+        expect(await ok(db, JORDAN, ALL)).toEqual({ markAllAnnouncementsRead: 2 });
+        expect(await ok(db, PRIYA, ALL)).toEqual({ markAllAnnouncementsRead: 1 });
+      }));
+
+    it('unpinning your own draft succeeds without change', () =>
+      withRollback(async (db) => {
+        const before = await ok(db, JORDAN, ONE, { id: post('offsite-draft') });
+        const result = await ok<{ setAnnouncementPinned: Post }>(db, JORDAN, PIN, {
+          id: post('offsite-draft'),
+          pinned: false,
+        });
+        expect(result.setAnnouncementPinned).toMatchObject({ isDraft: true, isPinned: false });
+        expect(await ok(db, JORDAN, ONE, { id: post('offsite-draft') })).toEqual(before);
+      }));
+
+    it('marks a post read: isRead is true in the response and the count drops by one', () =>
+      withRollback(async (db) => {
+        const result = await ok<{ markAnnouncementRead: { id: string; isRead: boolean } }>(
+          db,
+          SAM,
+          READ,
+          { id: post('q1-planning') },
+        );
+        expect(result.markAnnouncementRead).toEqual({ id: post('q1-planning'), isRead: true });
+
+        // Priya hasn't read Q1 planning. In one request, a no-op unpin loads her isRead (false)
+        // first; marking it read must not leave that value stale.
+        const both = await ok<{ before: { isRead: boolean }; after: { isRead: boolean } }>(
+          db,
+          PRIYA,
+          `mutation ($id: ID!) {
+            before: setAnnouncementPinned(id: $id, pinned: false) { isRead }
+            after: markAnnouncementRead(id: $id) { isRead }
+          }`,
+          { id: post('q1-planning') },
+        );
+        expect(both).toEqual({ before: { isRead: false }, after: { isRead: true } });
+        expect(await ok(db, SAM, COUNT)).toEqual({ unreadAnnouncementCount: 2 });
+        await ok(db, SAM, READ, { id: post('q1-planning') });
+        expect(await ok(db, SAM, COUNT)).toEqual({ unreadAnnouncementCount: 2 });
+        const one = await ok<{ announcement: Post }>(db, SAM, ONE, { id: post('q1-planning') });
+        expect(one.announcement.isRead).toBe(true);
+      }));
+
+    it.each([
+      ['a missing post', seedId('announcement', 'nothing')],
+      ['an ID that is not a UUID', 'nope'],
+      ['a draft, even your own', post('offsite-draft')],
+    ])('marking %s read: NOT_FOUND', (_name, id) =>
+      withRollback(async (db) => {
+        for (const username of [SAM, JORDAN]) {
+          expect(await failure(db, username, READ, { id })).toMatchObject({
+            message: "We couldn't find that post.",
+            extensions: { code: 'NOT_FOUND' },
+          });
+        }
+      }),
+    );
+  });
 });

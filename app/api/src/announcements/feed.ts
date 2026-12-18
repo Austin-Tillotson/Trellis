@@ -71,7 +71,7 @@ export const feedArgsSchema = z.object({
 });
 
 /** Published posts the viewer didn't write and has no read row for. */
-function unreadBy(viewerId: string): SQL {
+export function unreadBy(viewerId: string): SQL {
   return and(
     isNotNull(announcements.publishedAt),
     ne(announcements.authorId, viewerId),

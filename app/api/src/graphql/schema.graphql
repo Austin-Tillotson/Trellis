@@ -95,6 +95,17 @@ type Mutation {
   BAD_USER_INPUT for the input. Nothing changes on any error.
   """
   publishAnnouncement(id: ID!, input: AnnouncementInput, pinned: Boolean = false): Announcement!
+  """
+  Pins or unpins a published post. Same permissions as editing: NOT_FOUND for a missing post or
+  someone else's draft, FORBIDDEN for someone else's published post (unless an admin). CONFLICT for
+  pinning your own draft, or pinning with three posts already pinned. Pinning a pinned post, or
+  unpinning an unpinned one (your own draft included), succeeds without change.
+  """
+  setAnnouncementPinned(id: ID!, pinned: Boolean!): Announcement!
+  "Marks a published post as read for the viewer. Safe to repeat. NOT_FOUND for a missing post or any draft."
+  markAnnouncementRead(id: ID!): Announcement!
+  "Marks every published post by someone else as read for the viewer. Returns how many were newly marked: the unread count before the call."
+  markAllAnnouncementsRead: Int!
   "The author or an admin, as for editing (NOT_FOUND / FORBIDDEN otherwise). Everyone's reads go with it. Returns the deleted ID."
   deleteAnnouncement(id: ID!): ID!
 }

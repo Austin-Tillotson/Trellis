@@ -1,4 +1,4 @@
-// Writing announcements: create, edit, publish and delete. No GraphQL types here; the resolvers
+// Writing announcements: create, edit, publish, pin and delete. No GraphQL types here; the resolvers
 // pass the arguments as sent. Each change runs in one transaction that locks the post's row, so
 // two changes to one post run one after the other.
 //
@@ -10,7 +10,7 @@ import { count, eq, isNotNull, sql } from 'drizzle-orm';
 import type { Db } from '../db/client';
 import { announcements, MAX_PINNED_ANNOUNCEMENTS, type AnnouncementRow } from '../db/schema';
 import { conflict, forbidden, notFound, parseInput } from '../graphql/errors';
-import { announcementInputSchema, createAnnouncementSchema } from './input';
+import { announcementInputSchema, createAnnouncementSchema, DRAFT_CANT_BE_PINNED } from './input';
 import { canCreate, canEdit, canSee, type AnnouncementViewer } from './permissions';
 
 export const CANT_POST = 'Only managers and admins can post announcements.';
@@ -182,6 +182,38 @@ export async function publishAnnouncement(
     const [row] = await tx
       .update(announcements)
       .set({ ...text, publishedAt: now, pinnedAt: pinned ? now : null, updatedAt: now })
+      .where(eq(announcements.id, id))
+      .returning();
+    return row!;
+  });
+}
+
+/**
+ * Pins or unpins a post. Pinning an already-pinned post, or unpinning an unpinned one (your own
+ * draft included), returns it unchanged, without touching `updated_at`. A real change bumps
+ * `updated_at` but isn't an edit (`edited_at` stays), and unpinning returns the post to the feed
+ * at its publish time.
+ *
+ * @throws `NOT_FOUND`, then `FORBIDDEN`, as for {@link updateAnnouncement}; then `CONFLICT` for
+ *   pinning your own draft (only published posts are pinned), or pinning with three pinned.
+ */
+export async function setAnnouncementPinned(
+  db: Db,
+  viewer: AnnouncementViewer,
+  id: string,
+  pinned: boolean,
+): Promise<AnnouncementRow> {
+  return db.transaction(async (tx) => {
+    const post = await lockForChange(tx, viewer, id);
+    // Already as asked: nothing changes, not even updated_at. A draft is never pinned, so
+    // unpinning one lands here too.
+    if ((post.pinnedAt !== null) === pinned) return post;
+    if (!post.publishedAt) throw conflict(DRAFT_CANT_BE_PINNED);
+    if (pinned) await lockPinSlot(tx);
+    const now = new Date();
+    const [row] = await tx
+      .update(announcements)
+      .set({ pinnedAt: pinned ? now : null, updatedAt: now })
       .where(eq(announcements.id, id))
       .returning();
     return row!;

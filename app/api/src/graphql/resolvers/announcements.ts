@@ -17,8 +17,10 @@ import {
   deleteAnnouncement,
   NOT_FOUND,
   publishAnnouncement,
+  setAnnouncementPinned,
   updateAnnouncement,
 } from '../../announcements/posts';
+import { markAllAnnouncementsRead, markAnnouncementRead } from '../../announcements/reads';
 import type { Resolvers } from '../../generated/resolvers-types';
 import { notFound, parseInput } from '../errors';
 
@@ -57,6 +59,19 @@ export const announcementResolvers = {
       updateAnnouncement(ctx.db, ctx.viewer, postId(id), input),
     publishAnnouncement: (_parent, { id, input, pinned }, ctx) =>
       publishAnnouncement(ctx.db, ctx.viewer, postId(id), { input, pinned }),
+    setAnnouncementPinned: (_parent, { id, pinned }, ctx) =>
+      setAnnouncementPinned(ctx.db, ctx.viewer, postId(id), pinned),
+    markAnnouncementRead: async (_parent, { id }, ctx) => {
+      const post = await markAnnouncementRead(ctx.db, ctx.viewer.id, postId(id));
+      // isRead in this response must see the new row.
+      ctx.loaders.readAnnouncementIdsForViewer.clear(post.id).prime(post.id, true);
+      return post;
+    },
+    markAllAnnouncementsRead: async (_parent, _args, ctx) => {
+      const marked = await markAllAnnouncementsRead(ctx.db, ctx.viewer.id);
+      ctx.loaders.readAnnouncementIdsForViewer.clearAll();
+      return marked;
+    },
     deleteAnnouncement: (_parent, { id }, ctx) =>
       deleteAnnouncement(ctx.db, ctx.viewer, postId(id)),
   },
