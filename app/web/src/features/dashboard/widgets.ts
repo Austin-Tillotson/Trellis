@@ -5,8 +5,10 @@ import type { ComponentType } from 'react';
 import type { Role } from '../../gql/graphql';
 import { isVisibleTo } from '../viewer/roles';
 import { ApprovalsWidget } from './widgets/ApprovalsWidget';
+import { LatestAnnouncementsWidget } from './widgets/LatestAnnouncementsWidget';
 import { MyTeamWidget } from './widgets/MyTeamWidget';
 import { TimeOffStatsWidget } from './widgets/TimeOffStatsWidget';
+import { UnreadAnnouncementsWidget } from './widgets/UnreadAnnouncementsWidget';
 import { WhosOutWidget } from './widgets/WhosOutWidget';
 
 export type DashboardWidget = {
@@ -25,6 +27,15 @@ export type DashboardWidget = {
 /** Every dashboard widget. */
 export const DASHBOARD_WIDGETS: readonly DashboardWidget[] = [
   { id: 'time-off-stats', area: 'stats', order: 10, component: TimeOffStatsWidget },
+  // The stats row's fourth column, after Time off's three tiles.
+  {
+    id: 'unread-announcements',
+    area: 'stats',
+    order: 40,
+    component: UnreadAnnouncementsWidget,
+  },
+  // Above Who's out.
+  { id: 'latest-announcements', area: 'main', order: 10, component: LatestAnnouncementsWidget },
   { id: 'whos-out', area: 'main', order: 20, component: WhosOutWidget },
   // Above My team, for the people who decide requests.
   {

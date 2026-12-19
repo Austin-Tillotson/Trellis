@@ -52,9 +52,10 @@ function clearCacheOnSessionChange(client: ApolloClient): void {
 /**
  * The app's cache. Exported so tests can use the same rules with a mocked link.
  *
- * `Query.employees` is a Relay-style connection: pages loaded with "Load more" (`fetchMore` with
- * `after`) are appended to the list already cached for the same `filter`. A different filter is
- * cached as a separate list, so it starts again from the first page.
+ * `Query.employees` and `Query.announcements` are Relay-style connections: pages loaded with
+ * "Load more" (`fetchMore` with `after`) are appended to the list already cached for the same
+ * `filter`. A different filter is cached as a separate list, so it starts again from the first
+ * page.
  */
 export function createCache(): InMemoryCache {
   return new InMemoryCache({
@@ -62,6 +63,7 @@ export function createCache(): InMemoryCache {
       Query: {
         fields: {
           employees: relayStylePagination(['filter']),
+          announcements: relayStylePagination(['filter']),
         },
       },
     },

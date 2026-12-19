@@ -1,12 +1,15 @@
 // Development-only page showing every shared UI component in its variants, for checking how they
 // look (http://localhost:5173/dev/ui). The router only includes it in development builds.
 import {
+  ArrowLeft,
   ArrowRight,
+  Bold,
   Calendar,
   CalendarDays,
   CalendarPlus,
   CalendarX,
   Check,
+  CheckCheck,
   CircleCheck,
   ChevronDown,
   ChevronsDownUp,
@@ -15,26 +18,34 @@ import {
   Clock,
   Code,
   Crosshair,
+  Heading2,
   House,
   Inbox,
   Info,
+  Italic,
   Leaf,
+  Link,
   List,
+  ListOrdered,
   LogOut,
   Mail,
   MapPin,
   Megaphone,
   Menu,
   Minus,
+  MousePointerClick,
   Network,
   Pencil,
   Phone,
+  Pin,
+  PinOff,
   Plus,
   RefreshCw,
   Search,
   SearchX,
   Sprout,
   Target,
+  Trash2,
   TriangleAlert,
   User,
   Users,
@@ -59,6 +70,7 @@ import { Skeleton } from '../../components/ui/Skeleton';
 import { Spinner } from '../../components/ui/Spinner';
 import { Tabs } from '../../components/ui/Tabs';
 import { FormSamples } from './FormSamples';
+import { MarkdownSamples } from './MarkdownSamples';
 import { OverlaySamples } from './OverlaySamples';
 import { TimeOffSamples } from './TimeOffSamples';
 import { classNames } from '../../lib/classNames';
@@ -106,12 +118,15 @@ const AVATAR_SIZES = ['xs', 'sm', 'md', 'lg', 'xl'] as const;
  * component's name (this page only runs in development, where names aren't minified).
  */
 const ICONS_IN_USE: readonly LucideIcon[] = [
+  ArrowLeft,
   ArrowRight,
+  Bold,
   Calendar,
   CalendarDays,
   CalendarPlus,
   CalendarX,
   Check,
+  CheckCheck,
   CircleCheck,
   ChevronDown,
   ChevronsDownUp,
@@ -120,26 +135,34 @@ const ICONS_IN_USE: readonly LucideIcon[] = [
   Clock,
   Code,
   Crosshair,
+  Heading2,
   House,
   Inbox,
   Info,
+  Italic,
   Leaf,
+  Link,
   List,
+  ListOrdered,
   LogOut,
   Mail,
   MapPin,
   Megaphone,
   Menu,
   Minus,
+  MousePointerClick,
   Network,
   Pencil,
   Phone,
+  Pin,
+  PinOff,
   Plus,
   RefreshCw,
   Search,
   SearchX,
   Sprout,
   Target,
+  Trash2,
   TriangleAlert,
   User,
   Users,
@@ -246,7 +269,11 @@ export function UiSandbox() {
         <TimeOffSamples />
       </Card>
 
-      <Card title="Dialog and Drawer">
+      <Card title="MarkdownEditor, MarkdownView and Switch">
+        <MarkdownSamples />
+      </Card>
+
+      <Card title="Dialog, ConfirmDialog and Drawer">
         <OverlaySamples />
       </Card>
 

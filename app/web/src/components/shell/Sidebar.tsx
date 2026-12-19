@@ -21,6 +21,7 @@ export function Sidebar({ viewerState, onNavigate }: SidebarProps) {
   const sections = navForRole(viewerState.viewer?.role);
   const counts: Record<NavBadgeKey, number> = {
     pendingApprovals: viewerState.pendingApprovalCount,
+    unreadAnnouncements: viewerState.unreadAnnouncementCount,
   };
   return (
     <div className={styles['sidebar']}>

@@ -1,6 +1,6 @@
 // The sidebar's navigation, in one place. Adding a page to the nav means adding one entry here;
 // which roles see it is decided here too (see navForRole and isVisibleTo).
-import { CalendarDays, House, Users, type LucideIcon } from 'lucide-react';
+import { CalendarDays, House, Megaphone, Users, type LucideIcon } from 'lucide-react';
 import type { Role } from '../../gql/graphql';
 import { isVisibleTo } from '../../features/viewer/roles';
 
@@ -18,12 +18,16 @@ export type NavItem = {
   badgeKey?: NavBadgeKey;
 };
 
-/** The counts a nav item can show. `pendingApprovals`: requests waiting on the viewer. */
-export type NavBadgeKey = 'pendingApprovals';
+/**
+ * The counts a nav item can show. `pendingApprovals`: requests waiting on the viewer.
+ * `unreadAnnouncements`: posts by others the viewer hasn't opened.
+ */
+export type NavBadgeKey = 'pendingApprovals' | 'unreadAnnouncements';
 
 /** What a badge's count means, for its link's accessible name: "Time off, 3 waiting for approval". */
 export const BADGE_TEXT: Readonly<Record<NavBadgeKey, (count: number) => string>> = {
   pendingApprovals: (count) => `${count} waiting for approval`,
+  unreadAnnouncements: (count) => `${count} unread`,
 };
 
 export type NavSection = {
@@ -34,8 +38,8 @@ export type NavSection = {
 };
 
 /**
- * Every nav item, by section. Phase 2 adds Employees now, then Time off and Announcements to the
- * main section, and fills Manage and Admin. Empty sections aren't shown.
+ * Every nav item, by section. Phase 2 adds Employees, Time off and Announcements to the main
+ * section, and later fills Manage and Admin. Empty sections aren't shown.
  */
 export const NAV_SECTIONS: readonly NavSection[] = [
   {
@@ -44,6 +48,12 @@ export const NAV_SECTIONS: readonly NavSection[] = [
       { label: 'Home', path: '/', icon: House },
       { label: 'Employees', path: '/employees', icon: Users },
       { label: 'Time off', path: '/time-off', icon: CalendarDays, badgeKey: 'pendingApprovals' },
+      {
+        label: 'Announcements',
+        path: '/announcements',
+        icon: Megaphone,
+        badgeKey: 'unreadAnnouncements',
+      },
     ],
   },
   { id: 'manage', label: 'Manage', items: [] },

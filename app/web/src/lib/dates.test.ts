@@ -5,7 +5,10 @@ import {
   companyToday,
   dayOfWeek,
   formatDateRange,
+  formatDateTime,
   formatDays,
+  formatMomentDate,
+  formatRelativeTime,
   isWithinDays,
 } from './dates';
 
@@ -108,5 +111,63 @@ describe('isWithinDays', () => {
     expect(isWithinDays('2026-12-29', 14, '2026-12-15')).toBe(true);
     expect(isWithinDays('2026-12-30', 14, '2026-12-15')).toBe(false);
     expect(isWithinDays('2026-12-14', 14, '2026-12-15')).toBe(false);
+  });
+});
+
+describe('formatMomentDate', () => {
+  const now = new Date('2026-12-18T19:00:00Z');
+
+  it('is the month and day in Denver, with the year only outside this one', () => {
+    expect(formatMomentDate('2026-11-29T17:00:00Z', now)).toBe('Nov 29');
+    // 02:00 UTC on Dec 1 is still Nov 30 in Denver.
+    expect(formatMomentDate('2026-12-01T02:00:00Z', now)).toBe('Nov 30');
+    expect(formatMomentDate('2025-11-29T17:00:00Z', now)).toBe('Nov 29, 2025');
+  });
+});
+
+describe('formatRelativeTime', () => {
+  // Noon in Denver on Dec 18, 2026.
+  const now = new Date('2026-12-18T19:00:00Z');
+  const ago = (ms: number) => new Date(now.getTime() - ms).toISOString();
+  const minutes = (n: number) => n * 60_000;
+  const hours = (n: number) => minutes(n * 60);
+  const days = (n: number) => hours(n * 24);
+
+  it.each([
+    ['just now', 0, 'now'],
+    ['59 seconds', 59_000, 'now'],
+    ['a minute', minutes(1), '1m'],
+    ['59 minutes', minutes(59) + 59_000, '59m'],
+    ['an hour', hours(1), '1h'],
+    ['23 hours', hours(23) + minutes(59), '23h'],
+    ['a day', days(1), '1d'],
+    ['6 days', days(6) + hours(23), '6d'],
+    ['7 days', days(7), '1w'],
+    ['13 days', days(13), '1w'],
+    ['14 days', days(14), '2w'],
+    ['27 days', days(27) + hours(23), '3w'],
+  ])('%s ago is "%s"', (_name, ms, expected) => {
+    expect(formatRelativeTime(ago(ms), now)).toBe(expected);
+  });
+
+  it('shows the date from 28 days, without the year in this year', () => {
+    expect(formatRelativeTime(ago(days(28)), now)).toBe('Nov 20');
+    expect(formatRelativeTime('2026-01-02T17:00:00Z', now)).toBe('Jan 2');
+  });
+
+  it('adds the year for an earlier year, judged in the company time zone', () => {
+    expect(formatRelativeTime('2025-11-03T17:00:00Z', now)).toBe('Nov 3, 2025');
+    // 2 a.m. UTC on Jan 1 is still Dec 31 in Denver.
+    expect(formatRelativeTime('2026-01-01T02:00:00Z', now)).toBe('Dec 31, 2025');
+  });
+
+  it('treats a moment slightly in the future as now', () => {
+    expect(formatRelativeTime(new Date(now.getTime() + 30_000).toISOString(), now)).toBe('now');
+  });
+});
+
+describe('formatDateTime', () => {
+  it('shows the full date and time in the company time zone', () => {
+    expect(formatDateTime('2026-12-13T17:00:00Z')).toBe('Dec 13, 2026, 10:00 AM');
   });
 });

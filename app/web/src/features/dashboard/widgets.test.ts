@@ -45,12 +45,17 @@ describe('DASHBOARD_WIDGETS', () => {
     return { stats: ids(layout.stats), main: ids(layout.main), side: ids(layout.side) };
   };
 
-  it('gives employees time off stats, who is out and their team', () => {
-    expect(layoutFor('EMPLOYEE')).toEqual({
-      stats: ['time-off-stats'],
-      main: ['whos-out'],
-      side: ['my-team'],
-    });
+  it.each(['EMPLOYEE', 'MANAGER', 'ADMIN'] as const)(
+    'gives %s time off stats and unread announcements, then announcements above who is out',
+    (role) => {
+      const layout = layoutFor(role);
+      expect(layout.stats).toEqual(['time-off-stats', 'unread-announcements']);
+      expect(layout.main).toEqual(['latest-announcements', 'whos-out']);
+    },
+  );
+
+  it('gives employees their team, and no approvals', () => {
+    expect(layoutFor('EMPLOYEE').side).toEqual(['my-team']);
   });
 
   it.each(['MANAGER', 'ADMIN'] as const)('adds Approvals above My team for %s', (role) => {

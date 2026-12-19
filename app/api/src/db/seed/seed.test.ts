@@ -4,6 +4,7 @@ import { sql } from 'drizzle-orm';
 import { beforeAll, describe, expect, it, vi } from 'vitest';
 import { config } from '../../config';
 import { type Db, getDb } from '../client';
+import { seedAnnouncements } from './data/announcements';
 import { seedLeaveStories } from './data/time-off';
 import { seed } from './index';
 
@@ -31,6 +32,11 @@ async function snapshot() {
         order by id`,
   );
   const holidays = await getDb().execute(sql`select id, date, name from holidays order by id`);
+  // Every column: post and read times come from the seed date too.
+  const announcements = await getDb().execute(sql`select * from announcements order by id`);
+  const reads = await getDb().execute(
+    sql`select * from announcement_reads order by announcement_id, employee_id`,
+  );
   return {
     people: people.rows,
     skills: skills.rows,
@@ -38,6 +44,8 @@ async function snapshot() {
     leave: leave.rows,
     allowances: allowances.rows,
     holidays: holidays.rows,
+    announcements: announcements.rows,
+    reads: reads.rows,
   };
 }
 
@@ -71,6 +79,32 @@ describe.runIf(config.DATABASE_URL)('seed (integration)', () => {
       { auth_username: 'demo-employee', name: 'Sam Chen', role: 'EMPLOYEE' },
       { auth_username: 'demo-manager', name: 'Jordan Reyes', role: 'MANAGER' },
     ]);
+  });
+
+  it('leaves the demo users 3, 2 and 1 unread announcements, and posts by posters only', async () => {
+    // Unread: published, by someone else, with no read row.
+    const unread = await getDb().execute<{ auth_username: string; unread: number }>(sql`
+      select e.auth_username, count(a.id)::int as unread
+      from employees e
+      left join announcements a on a.published_at is not null and a.author_id <> e.id
+        and not exists (select 1 from announcement_reads r
+                        where r.announcement_id = a.id and r.employee_id = e.id)
+      where e.auth_username is not null
+      group by e.auth_username order by e.auth_username`);
+    expect(unread.rows).toEqual([
+      { auth_username: 'demo-admin', unread: 1 },
+      { auth_username: 'demo-employee', unread: 3 },
+      { auth_username: 'demo-manager', unread: 2 },
+    ]);
+    const problems = await getDb().execute<{ n: number }>(sql`
+      select (select count(*) from announcements a join employees e on e.id = a.author_id
+              where e.role = 'EMPLOYEE')
+           + (select count(*) from announcement_reads r join announcements a
+              on a.id = r.announcement_id
+              where a.published_at is null or r.read_at < a.published_at)
+           + (select greatest(count(*) - 3, 0) from announcements where pinned_at is not null)
+           as n`);
+    expect(Number(problems.rows[0]?.n)).toBe(0);
   });
 
   it('gives everyone a bio and 2 to 6 skills', async () => {
@@ -111,6 +145,9 @@ describe.runIf(config.DATABASE_URL)('seed (integration)', () => {
       allowances: 450,
       holidays: 36,
       leaveRequests: seedLeaveStories.length,
+      announcements: seedAnnouncements.length,
+      // Depends on the date: who has joined, and which recent posts the pattern marks as read.
+      announcementReads: expect.any(Number) as number,
       demoUsers: 'skipped',
     });
     expect(await snapshot()).toEqual(before);

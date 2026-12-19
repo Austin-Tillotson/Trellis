@@ -1,0 +1,24 @@
+.post-actions {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: var(--space-1);
+  margin-left: auto;
+}
+
+.post-actions__buttons {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: var(--space-1);
+}
+
+.post-actions__problem {
+  color: var(--danger-text);
+  font-size: var(--text-sm);
+  text-align: right;
+}
+
+.post-actions__problem:empty {
+  display: none;
+}

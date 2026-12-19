@@ -1,6 +1,6 @@
 import { type MouseEvent, useCallback, useId, useRef, useState } from 'react';
 import { Outlet } from 'react-router';
-import { useRefreshApprovalsWhenVisible, useViewer } from '../../features/viewer/useViewer';
+import { useRefreshCountsWhenVisible, useViewer } from '../../features/viewer/useViewer';
 import styles from './AppShell.module.css';
 import { MobileNavDrawer } from './MobileNavDrawer';
 import { Sidebar } from './Sidebar';
@@ -9,12 +9,13 @@ import { Topbar } from './Topbar';
 /**
  * The layout around every signed-in page: sidebar, sticky top bar, and the page in `<main>`.
  * Loads the signed-in person (the `me` query) once, for the sidebar and the account menu, and
- * asks again when the window comes back into view, so a manager's approvals badge stays current.
+ * asks again when the window comes back into view, so the nav badges (approvals, unread posts)
+ * stay current.
  * Below 760px the sidebar moves into a drawer opened from the top bar.
  */
 export function AppShell() {
   const viewerState = useViewer();
-  useRefreshApprovalsWhenVisible(viewerState);
+  useRefreshCountsWhenVisible(viewerState);
   const [navOpen, setNavOpen] = useState(false);
   const closeNav = useCallback(() => setNavOpen(false), []);
   const drawerId = useId();

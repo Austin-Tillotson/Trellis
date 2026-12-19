@@ -3,6 +3,8 @@ import { type DemoUserSync, prepareDemoUsers } from '../../auth/ensure-demo-user
 import { today as companyToday } from '../../time-off/company-date';
 import type { Db } from '../client';
 import {
+  announcementReads,
+  announcements,
   departments,
   employeeSkills,
   employees,
@@ -13,6 +15,8 @@ import {
 } from '../schema';
 import {
   buildAllowanceRows,
+  buildAnnouncementReadRows,
+  buildAnnouncementRows,
   buildDepartmentRows,
   buildEmployeeRows,
   buildEmployeeSkillRows,
@@ -21,6 +25,7 @@ import {
   buildSkillRows,
   seedYears,
 } from './build';
+import { seedAnnouncements } from './data/announcements';
 import { seedDepartments } from './data/departments';
 import { seedEmployees } from './data/employees';
 import { seedHolidayRules } from './data/holidays';
@@ -35,6 +40,10 @@ export type SeedSummary = {
   allowances: number;
   holidays: number;
   leaveRequests: number;
+  /** Published posts and drafts together. */
+  announcements: number;
+  /** Who has opened which post (authors' own posts need none). */
+  announcementReads: number;
   /** Whether the Cognito demo users were created/reset, or skipped (`AUTH_MODE=local`). */
   demoUsers: 'synced' | 'skipped';
 };
@@ -44,14 +53,15 @@ export function formatSeedSummary(summary: SeedSummary): string {
   return (
     `Seeded ${summary.departments} departments, ${summary.employees} employees, ` +
     `${summary.skills} skills, ${summary.allowances} leave allowances, ${summary.holidays} ` +
-    `holidays and ${summary.leaveRequests} leave requests; demo users ${summary.demoUsers}.`
+    `holidays, ${summary.leaveRequests} leave requests, ${summary.announcements} announcements ` +
+    `and ${summary.announcementReads} announcement reads; demo users ${summary.demoUsers}.`
   );
 }
 
 export type SeedOptions = {
   /**
-   * The company date to seed for: leave stories are placed relative to it, and allowances and
-   * holidays cover the year before it, its year and the next. Defaults to today in Denver; tests
+   * The company date to seed for: leave stories and announcements are placed relative to it, and
+   * allowances and holidays cover the year before it, its year and the next. Defaults to today in Denver; tests
    * pass a fixed date.
    */
   today?: string;
@@ -76,10 +86,12 @@ export type SeedOptions = {
  *
  * Order matters: departments first, then employees top-down, so every `manager_id` points at a
  * row that already exists, then skills, then who has which skill, then time off (allowances,
- * holidays and requests, whose employees and approvers then exist).
+ * holidays and requests, whose employees and approvers then exist), then announcements and who
+ * has read them.
  *
- * The leave requests depend on the date: the same `today` always gives the same data, and each
- * day's run gives a fresh picture (people out this week, requests waiting on Jordan).
+ * The leave requests and announcements depend on the date: the same `today` always gives the same
+ * data, and each day's run gives a fresh picture (people out this week, requests waiting on
+ * Jordan, a few posts from the last day or so).
  *
  * @param db - The database to seed.
  * @param options - The date to seed for and the Cognito step; see {@link SeedOptions}.
@@ -102,13 +114,19 @@ export async function seed(
     holidayDates: new Set(holidayRows.map((row) => row.date)),
     allowances: allowanceRows,
   });
+  const announcementRows = buildAnnouncementRows(seedAnnouncements, employeeRows, today);
+  const announcementReadRows = buildAnnouncementReadRows(seedAnnouncements, announcementRows, {
+    today,
+    employees: seedEmployees,
+  });
   const syncDemoUsers = await prepare();
 
   await db.transaction(async (tx) => {
     // CASCADE also empties tables that reference these, such as employee_skills. The time off
-    // tables are named anyway: holidays reference nothing, and naming the others says they reset.
+    // and announcement tables are named anyway: holidays reference nothing, and naming the others
+    // says they reset.
     await tx.execute(
-      sql`truncate table ${employees}, ${departments}, ${skills}, ${leaveAllowances}, ${leaveRequests}, ${holidays} cascade`,
+      sql`truncate table ${employees}, ${departments}, ${skills}, ${leaveAllowances}, ${leaveRequests}, ${holidays}, ${announcements}, ${announcementReads} cascade`,
     );
     await tx.insert(departments).values(departmentRows);
     await tx.insert(employees).values(employeeRows);
@@ -117,6 +135,8 @@ export async function seed(
     await tx.insert(leaveAllowances).values(allowanceRows);
     await tx.insert(holidays).values(holidayRows);
     await tx.insert(leaveRequests).values(leaveRequestRows);
+    await tx.insert(announcements).values(announcementRows);
+    await tx.insert(announcementReads).values(announcementReadRows);
   });
 
   await syncDemoUsers?.();
@@ -128,6 +148,8 @@ export async function seed(
     allowances: allowanceRows.length,
     holidays: holidayRows.length,
     leaveRequests: leaveRequestRows.length,
+    announcements: announcementRows.length,
+    announcementReads: announcementReadRows.length,
     demoUsers: syncDemoUsers ? 'synced' : 'skipped',
   };
 }

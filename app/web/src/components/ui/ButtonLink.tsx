@@ -15,11 +15,14 @@ type ButtonLinkProps = Omit<AnchorHTMLAttributes<HTMLAnchorElement>, 'href'> & {
         /** A page outside the app (`mailto:`, `tel:`, another site): a plain `<a>`. */
         href: string;
         to?: never;
+        state?: never;
       }
     | {
         /** A page in the app, such as `/employees/:id`: a router `Link`, so the app doesn't reload. */
         to: string;
         href?: never;
+        /** Router state for the page, e.g. what should take focus there. */
+        state?: unknown;
       }
   );
 
@@ -36,6 +39,7 @@ export function ButtonLink({
   children,
   href,
   to,
+  state,
   ...rest
 }: ButtonLinkProps) {
   const classes = classNames(
@@ -52,7 +56,7 @@ export function ButtonLink({
   );
   if (to !== undefined) {
     return (
-      <Link to={to} className={classes} {...rest}>
+      <Link to={to} state={state} className={classes} {...rest}>
         {content}
       </Link>
     );

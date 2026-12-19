@@ -145,3 +145,64 @@ export function isWithinDays(iso: string, days: number, today: string = companyT
   const ahead = daysBetween(today, iso);
   return ahead >= 0 && ahead <= days;
 }
+
+const MINUTE = 60_000;
+const HOUR = 60 * MINUTE;
+const DAY_MS = 24 * HOUR;
+
+const COMPANY_MONTH_DAY = new Intl.DateTimeFormat('en-US', {
+  timeZone: COMPANY_TIME_ZONE,
+  month: 'short',
+  day: 'numeric',
+});
+const COMPANY_MONTH_DAY_YEAR = new Intl.DateTimeFormat('en-US', {
+  timeZone: COMPANY_TIME_ZONE,
+  month: 'short',
+  day: 'numeric',
+  year: 'numeric',
+});
+const COMPANY_YEAR = new Intl.DateTimeFormat('en-US', {
+  timeZone: COMPANY_TIME_ZONE,
+  year: 'numeric',
+});
+const COMPANY_DATE_TIME = new Intl.DateTimeFormat('en-US', {
+  timeZone: COMPANY_TIME_ZONE,
+  dateStyle: 'medium',
+  timeStyle: 'short',
+});
+
+/**
+ * How long ago a moment was, as short as a feed needs: "now" (under a minute), "5m", "4h",
+ * "2d", "1w" (7 to 27 days, in whole weeks), then the date ("Nov 3", or "Nov 3, 2025" outside the
+ * current year). Dates are in the company's time zone. A moment in the future (a clock a little
+ * ahead) is "now". Show {@link formatDateTime} beside it, in a `<time>` element's `title`.
+ *
+ * @param iso - An ISO 8601 timestamp, e.g. a post's `publishedAt`.
+ * @param now - The current time.
+ */
+export function formatRelativeTime(iso: string, now: Date = new Date()): string {
+  const then = new Date(iso);
+  const ago = now.getTime() - then.getTime();
+  if (ago < MINUTE) return 'now';
+  if (ago < HOUR) return `${Math.floor(ago / MINUTE)}m`;
+  if (ago < DAY_MS) return `${Math.floor(ago / HOUR)}h`;
+  const days = Math.floor(ago / DAY_MS);
+  if (days < 7) return `${days}d`;
+  if (days < 28) return `${Math.floor(days / 7)}w`;
+  return formatMomentDate(iso, now);
+}
+
+/**
+ * A moment's date, in the company's time zone: "Nov 29", or "Nov 29, 2025" outside the current
+ * year. For "Posted Nov 29 · Edited Nov 30".
+ */
+export function formatMomentDate(iso: string, now: Date = new Date()): string {
+  const then = new Date(iso);
+  const sameYear = COMPANY_YEAR.format(then) === COMPANY_YEAR.format(now);
+  return (sameYear ? COMPANY_MONTH_DAY : COMPANY_MONTH_DAY_YEAR).format(then);
+}
+
+/** A moment in full, in the company's time zone: "Dec 13, 2026, 10:00 AM". */
+export function formatDateTime(iso: string): string {
+  return COMPANY_DATE_TIME.format(new Date(iso));
+}

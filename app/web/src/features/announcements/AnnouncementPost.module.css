@@ -1,0 +1,88 @@
+/* AnnouncementPost block: one post, in a card beside the feed (or on its own on a phone). */
+.announcement-post {
+  min-width: 0;
+  padding: 28px var(--space-7);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--surface);
+}
+
+/* "← Announcements": only where the post is shown without the feed (narrow screens). */
+.announcement-post__back {
+  display: none;
+  gap: var(--space-1);
+  align-items: center;
+  margin-bottom: var(--space-4);
+  color: var(--text-2);
+  font-size: var(--text-md);
+  text-decoration: none;
+}
+
+.announcement-post__back:hover {
+  color: var(--text);
+}
+
+.announcement-post__top {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  gap: var(--space-2);
+  margin-bottom: 14px;
+}
+
+.announcement-post__title {
+  margin: 0 0 14px;
+  font-size: var(--text-2xl);
+  font-weight: var(--weight-bold);
+  line-height: var(--leading-tight);
+  letter-spacing: -0.02em;
+}
+
+.announcement-post__title:focus-visible {
+  outline-offset: 4px;
+}
+
+.announcement-post__author {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  padding-bottom: var(--space-5);
+  margin-bottom: var(--space-5);
+  border-bottom: 1px solid var(--border);
+}
+
+.announcement-post__author-name {
+  display: block;
+  color: var(--text);
+  font-weight: var(--weight-semibold);
+  text-decoration: none;
+}
+
+.announcement-post__author-name:hover {
+  text-decoration: underline;
+}
+
+.announcement-post__author-meta {
+  color: var(--text-3);
+  font-size: var(--text-md);
+}
+
+.announcement-post__body {
+  max-width: var(--prose-max-width);
+}
+
+.announcement-post__skeleton {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+
+@media (max-width: 1099px) {
+  .announcement-post {
+    padding: var(--space-5);
+  }
+
+  .announcement-post__back {
+    display: inline-flex;
+  }
+}

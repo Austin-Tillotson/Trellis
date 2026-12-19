@@ -26,6 +26,20 @@ type Query {
   whosOut(from: Date!, to: Date!, scope: AbsenceScope = COMPANY): [Absence!]!
   "Pending requests waiting on the signed-in employee. For the nav badge; 0 for most people."
   pendingApprovalCount: Int!
+  "Pinned posts matching the filter, newest pin first. At most 3."
+  pinnedAnnouncements(filter: AnnouncementFilter = ALL): [Announcement!]!
+  "Published posts that aren't pinned, matching the filter, newest first. first: 1 to 50, default 20; BAD_USER_INPUT outside that or for a malformed cursor."
+  announcements(
+    filter: AnnouncementFilter = ALL
+    first: Int = 20
+    after: String
+  ): AnnouncementConnection!
+  "The signed-in employee's drafts, most recently saved first. Nobody sees anyone else's drafts."
+  myAnnouncementDrafts: [Announcement!]!
+  "One post. Null if it doesn't exist, or it's someone else's draft."
+  announcement(id: ID!): Announcement
+  "Published posts by others that the signed-in employee hasn't opened. For the nav badge and the Unread filter."
+  unreadAnnouncementCount: Int!
 }
 
 enum AbsenceScope {
@@ -56,6 +70,52 @@ type Mutation {
   approveTimeOffRequest(id: ID!, note: String): LeaveRequest!
   "Only the request's approver, while it's pending (NOT_FOUND / CONFLICT otherwise). A reason, 1 to 500 characters, is required."
   denyTimeOffRequest(id: ID!, reason: String!): LeaveRequest!
+  """
+  Managers and admins (FORBIDDEN for employees, checked first). publish: false saves a draft;
+  pinned needs publish: true. CONFLICT if publishing pinned with three posts already pinned; then
+  invalid input gives BAD_USER_INPUT with extensions.fieldErrors on title, body or pinned. Nothing
+  is created on any error.
+  """
+  createAnnouncement(
+    input: AnnouncementInput!
+    publish: Boolean!
+    pinned: Boolean = false
+  ): Announcement!
+  """
+  The author (any of their posts) or an admin (published posts only). NOT_FOUND for a missing post
+  or someone else's draft; FORBIDDEN for someone else's published post; then BAD_USER_INPUT for
+  the input. On a published post it sets editedAt; the publish time and the pin don't change.
+  """
+  updateAnnouncement(id: ID!, input: AnnouncementInput!): Announcement!
+  """
+  The author only, for their own draft. With input, saves the title and body and publishes in one
+  transaction (all or nothing); without it, publishes as saved. pinned: true pins it as it's
+  published. NOT_FOUND for a missing post or someone else's draft; FORBIDDEN for someone else's
+  published post; CONFLICT if it's already published or three posts are pinned; then
+  BAD_USER_INPUT for the input. Nothing changes on any error.
+  """
+  publishAnnouncement(id: ID!, input: AnnouncementInput, pinned: Boolean = false): Announcement!
+  """
+  Pins or unpins a published post. Same permissions as editing: NOT_FOUND for a missing post or
+  someone else's draft, FORBIDDEN for someone else's published post (unless an admin). CONFLICT for
+  pinning your own draft, or pinning with three posts already pinned. Pinning a pinned post, or
+  unpinning an unpinned one (your own draft included), succeeds without change.
+  """
+  setAnnouncementPinned(id: ID!, pinned: Boolean!): Announcement!
+  "Marks a published post as read for the viewer. Safe to repeat. NOT_FOUND for a missing post or any draft."
+  markAnnouncementRead(id: ID!): Announcement!
+  "Marks every published post by someone else as read for the viewer. Returns how many were newly marked: the unread count before the call."
+  markAllAnnouncementsRead: Int!
+  "The author or an admin, as for editing (NOT_FOUND / FORBIDDEN otherwise). Everyone's reads go with it. Returns the deleted ID."
+  deleteAnnouncement(id: ID!): ID!
+}
+
+"A post's text. The same limits as the database; each problem is reported against its field."
+input AnnouncementInput {
+  "1 to 120 characters, trimmed."
+  title: String!
+  "Markdown, 1 to 10,000 characters, trimmed at the ends."
+  body: String!
 }
 
 "The \"about me\" fields an employee may edit. Name, title, department and manager are HR's."
@@ -339,4 +399,55 @@ type Absence {
   startsMidday: Boolean!
   "The last day is the morning only."
   endsMidday: Boolean!
+}
+
+"""
+Which published posts a list shows. ALL: every one. UNREAD: by someone else and not opened by the
+viewer. MINE: by the viewer (empty for employees, who can't post).
+"""
+enum AnnouncementFilter {
+  ALL
+  UNREAD
+  MINE
+}
+
+"A company-wide post, written in Markdown by a manager or an admin. Drafts are only ever shown to their author."
+type Announcement {
+  id: ID!
+  "1 to 120 characters."
+  title: String!
+  "Markdown. Render it safely; never as raw HTML."
+  body: String!
+  "The body as plain text, at most 160 characters, cut at a word, with an ellipsis if cut."
+  excerpt: String!
+  "Never null: a deactivated author's posts still show with their name."
+  author: Employee!
+  "ISO 8601. Null for a draft."
+  publishedAt: String
+  "ISO 8601. When the title or body last changed after publishing; null if never."
+  editedAt: String
+  "ISO 8601. When it was last saved: a draft's \"last saved\" time."
+  updatedAt: String!
+  isPinned: Boolean!
+  isDraft: Boolean!
+  "True for the viewer's own posts, and for posts they've opened."
+  isRead: Boolean!
+  "The author, for any of their posts; an admin, for a published post."
+  canEdit: Boolean!
+  "The same as canEdit, and only for published posts."
+  canPin: Boolean!
+  "The same as canEdit."
+  canDelete: Boolean!
+}
+
+"One page of the announcement feed (a Relay-style connection)."
+type AnnouncementConnection {
+  edges: [AnnouncementEdge!]!
+  pageInfo: PageInfo!
+}
+
+type AnnouncementEdge {
+  "Opaque. Pass it as `after` to get the posts that follow this one."
+  cursor: String!
+  node: Announcement!
 }

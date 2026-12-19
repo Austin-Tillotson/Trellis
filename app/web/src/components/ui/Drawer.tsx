@@ -2,7 +2,7 @@ import { classNames } from '../../lib/classNames';
 import { Dialog, type DialogProps } from './Dialog';
 import styles from './Drawer.module.css';
 
-type DrawerProps = Omit<DialogProps, 'placementClassName'> & {
+type DrawerProps = Omit<DialogProps, 'placementClassName' | 'size'> & {
   /**
    * The edge it slides in from: `right` (full height, for detail views) or `bottom` (full width,
    * as tall as its content up to most of the screen, for short details on phones).

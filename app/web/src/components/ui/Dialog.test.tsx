@@ -34,6 +34,23 @@ function dialogElement(): HTMLDialogElement {
 }
 
 describe('Dialog', () => {
+  it('is the default width unless asked to be wide', () => {
+    const { rerender } = render(
+      <Dialog open onClose={() => undefined} title="Compose">
+        Body
+      </Dialog>,
+    );
+    expect(dialogElement().className).toMatch(/dialog--centred/);
+    expect(dialogElement().className).not.toMatch(/dialog--wide/);
+    rerender(
+      <Dialog open onClose={() => undefined} title="Compose" size="wide">
+        Body
+      </Dialog>,
+    );
+    expect(dialogElement().className).toMatch(/dialog--centred/);
+    expect(dialogElement().className).toMatch(/dialog--wide/);
+  });
+
   it('renders nothing inside while closed', () => {
     render(<Example />);
     expect(dialogElement().open).toBe(false);
