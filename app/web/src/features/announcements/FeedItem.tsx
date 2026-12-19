@@ -15,6 +15,8 @@ type FeedItemProps = {
   current: boolean;
   /** The time "4h" counts back from. */
   now: Date;
+  /** One line of excerpt instead of two, for a short list such as the dashboard's. */
+  oneLine?: boolean;
 };
 
 /**
@@ -22,7 +24,7 @@ type FeedItemProps = {
  * API's plain text, so no Markdown here), the author, their department and how long ago, and a
  * Pinned or Draft tag.
  */
-export function FeedItem({ post, to, current, now }: FeedItemProps) {
+export function FeedItem({ post, to, current, now, oneLine = false }: FeedItemProps) {
   const unread = !post.isRead;
   const moment = feedMoment(post);
   const department = post.author.department?.name;
@@ -37,6 +39,7 @@ export function FeedItem({ post, to, current, now }: FeedItemProps) {
           styles['feed-item'],
           unread && styles['feed-item--unread'],
           current && styles['feed-item--current'],
+          oneLine && styles['feed-item--one-line'],
         )}
       >
         <span className={styles['feed-item__dot']} aria-hidden="true" />

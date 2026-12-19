@@ -67,6 +67,11 @@
   -webkit-box-orient: vertical;
 }
 
+.feed-item--one-line .feed-item__excerpt {
+  -webkit-line-clamp: 1;
+  line-clamp: 1;
+}
+
 .feed-item__meta {
   display: flex;
   flex-wrap: wrap;

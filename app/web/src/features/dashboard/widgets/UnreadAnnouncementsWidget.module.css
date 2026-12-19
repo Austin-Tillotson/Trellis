@@ -1,0 +1,20 @@
+/* Unread-announcements block: one tile, the stats row's fourth column. */
+.unread-announcements {
+  display: grid;
+  min-width: 0;
+}
+
+/* The newest unread title, on one line. */
+.unread-announcements__latest {
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* An error in a tile's frame. */
+.unread-announcements__error {
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--surface);
+}
