@@ -40,6 +40,18 @@ type Query {
   announcement(id: ID!): Announcement
   "Published posts by others that the signed-in employee hasn't opened. For the nav badge and the Unread filter."
   unreadAnnouncementCount: Int!
+  "Admins only. Every employee matching the filter, active or not, sorted by last name, first name, then ID (the directory's order). first: 1 to 50, default 25; BAD_USER_INPUT outside that or for a malformed cursor."
+  adminEmployees(
+    filter: AdminEmployeeFilter
+    first: Int = 25
+    after: String
+  ): AdminEmployeeConnection!
+  "Admins only. Any employee, active or not. Null if the ID doesn't exist."
+  adminEmployee(id: ID!): AdminEmployee
+  "Admins only. Departments and the locations already in use, for the employee editor."
+  adminEmployeeFormOptions: AdminEmployeeFormOptions!
+  "Admins only. Active managers and admins, for the manager picker, sorted like the directory. Leaves out forEmployeeId and everyone below them, directly or not. first: 1 to 20, default 10."
+  managerCandidates(search: String, forEmployeeId: ID, first: Int = 10): [Employee!]!
 }
 
 enum AbsenceScope {
@@ -450,4 +462,77 @@ type AnnouncementEdge {
   "Opaque. Pass it as `after` to get the posts that follow this one."
   cursor: String!
   node: Announcement!
+}
+
+"Whether someone still works here."
+enum EmployeeStatus {
+  ACTIVE
+  DEACTIVATED
+}
+
+"Which employees the admin list shows."
+enum AdminEmployeeStatusFilter {
+  ACTIVE
+  DEACTIVATED
+  ALL
+}
+
+"""
+Filters for the admin employee list. All of them apply together.
+"""
+input AdminEmployeeFilter {
+  "Matches name, preferred name, email or job title, case-insensitive. Trimmed; blank is ignored, and a single letter searches. At most 100 characters."
+  search: String
+  status: AdminEmployeeStatusFilter = ACTIVE
+  departmentId: ID
+}
+
+"An employee's record as admins see it: the company-owned facts, and what may be changed."
+type AdminEmployee {
+  "The employee's ID, so the cache keeps AdminEmployee:<id> apart from Employee:<id>."
+  id: ID!
+  "The employee, resolved even when they're deactivated. Its manager field keeps its usual meaning (null for an inactive manager); use manager here instead."
+  employee: Employee!
+  "Their manager, active or not. Null only for the head of the company."
+  manager: Employee
+  email: String!
+  role: Role!
+  status: EmployeeStatus!
+  "When they were deactivated (ISO 8601), or null while active."
+  deactivatedAt: String
+  "A demo account (it has a login): its role, email and status are locked."
+  hasLogin: Boolean!
+  "Active people who report to them directly."
+  activeDirectReportCount: Int!
+  "Active, not the viewer, not a demo account and not the head of the company."
+  canDeactivate: Boolean!
+  "Not the viewer and not a demo account."
+  canChangeRole: Boolean!
+}
+
+type AdminEmployeeConnection {
+  edges: [AdminEmployeeEdge!]!
+  pageInfo: PageInfo!
+  "How many employees match the whole filter, status included, across all pages."
+  totalCount: Int!
+  "How many match the same search and department, by status (for the status control)."
+  statusCounts: AdminEmployeeStatusCounts!
+}
+
+type AdminEmployeeStatusCounts {
+  active: Int!
+  deactivated: Int!
+  all: Int!
+}
+
+type AdminEmployeeEdge {
+  cursor: String!
+  node: AdminEmployee!
+}
+
+type AdminEmployeeFormOptions {
+  "Every department, sorted by name."
+  departments: [Department!]!
+  "The locations active employees have, sorted, for suggestions."
+  locations: [String!]!
 }

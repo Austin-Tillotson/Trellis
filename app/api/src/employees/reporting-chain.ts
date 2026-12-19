@@ -6,7 +6,10 @@
 // already on its path, and MAX_CHAIN_DEPTH caps how far any walk goes. The walk starts at the
 // requested employee (depth 0, left out of the results), so a loop that comes back to them is
 // caught there too, and nobody is ever counted in their own team.
-import { sql } from 'drizzle-orm';
+//
+// Admin (2.5) also needs someone's whole team as a subquery, for the manager rules: see
+// `selfAndEveryoneBelow`.
+import { sql, type SQL } from 'drizzle-orm';
 import type { Db } from '../db/client';
 
 /** The furthest either walk goes: 20 levels above or below. The seed has 4. */
@@ -77,4 +80,26 @@ export async function countTeamSizes(db: Db, ids: readonly string[]): Promise<nu
 
   const sizes = new Map(result.rows.map((row) => [row.start_id, row.size]));
   return ids.map((id) => sizes.get(id) ?? 0);
+}
+
+/**
+ * A subquery giving `id` and everyone below them, directly or not, active or not: the people who
+ * can't become their manager without making a loop. Walks through inactive people too (unlike
+ * {@link countTeamSizes}), so a loop can't pass through a former employee.
+ *
+ * It has no depth cap: the CYCLE clause is what stops it, so it never stops early and misses
+ * someone deep in the team. Use it inside a larger query, e.g. `id NOT IN (...)`.
+ *
+ * @param id - An employee ID (a valid UUID). An unknown ID gives just that ID, which matches
+ *   nobody.
+ */
+export function selfAndEveryoneBelow(id: string): SQL {
+  return sql`(
+    WITH RECURSIVE team (id) AS (
+        SELECT ${id}::uuid
+      UNION ALL
+        SELECT r.id FROM team t JOIN employees r ON r.manager_id = t.id
+    ) CYCLE id SET is_cycle USING path
+    SELECT id FROM team WHERE NOT is_cycle
+  )`;
 }
