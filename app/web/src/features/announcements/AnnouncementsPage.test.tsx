@@ -116,11 +116,14 @@ describe('AnnouncementsPage', () => {
     renderAt('/announcements', [demoFeedMock(), postMock(PINNED.id, PINNED)]);
     await screen.findByRole('list', { name: 'Pinned' });
     const filter = screen.getByRole('radiogroup', { name: 'Show' });
-    expect(
-      within(filter)
-        .getAllByRole('radio')
-        .map((radio) => radio.closest('label')?.textContent),
-    ).toEqual(['All', 'Unread · 3']);
+    // The count comes from the viewer, which can answer after the feed.
+    await waitFor(() =>
+      expect(
+        within(filter)
+          .getAllByRole('radio')
+          .map((radio) => radio.closest('label')?.textContent),
+      ).toEqual(['All', 'Unread · 3']),
+    );
     expect(screen.queryByRole('link', { name: 'New post' })).not.toBeInTheDocument();
   });
 
@@ -269,7 +272,8 @@ describe('AnnouncementsPage', () => {
       postMock(PINNED.id, { ...PINNED, isRead: true }),
     ]);
     await screen.findByRole('article', { name: 'Holiday schedule' });
-    fireEvent.click(screen.getByRole('button', { name: 'Mark all as read' }));
+    // Shown once the viewer's count loads, which can be after the post.
+    fireEvent.click(await screen.findByRole('button', { name: 'Mark all as read' }));
     expect(await screen.findByText('All announcements marked as read.')).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'Mark all as read' })).not.toBeInTheDocument();
     expect(screen.getByRole('radio', { name: 'Unread' })).toBeInTheDocument();
