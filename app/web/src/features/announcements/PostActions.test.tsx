@@ -255,7 +255,10 @@ describe('PostActions, deleting', () => {
     expect(router.state.location.pathname).toBe('/announcements');
     expect(router.state.location.search).toBe('?filter=mine');
     const feed = screen.getByRole('region', { name: 'Posts' });
-    expect(within(feed).queryByText('Gateway migration')).not.toBeInTheDocument();
+    // The list can update a render after the announcement (as on a slower CI runner).
+    await waitFor(() =>
+      expect(within(feed).queryByText('Gateway migration')).not.toBeInTheDocument(),
+    );
     await waitFor(() =>
       expect(within(feed).getByRole('link', { name: /Expense tool/ })).toHaveFocus(),
     );
