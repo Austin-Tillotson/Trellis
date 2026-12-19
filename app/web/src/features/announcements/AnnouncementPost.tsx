@@ -13,6 +13,7 @@ import { Skeleton } from '../../components/ui/Skeleton';
 import { classNames } from '../../lib/classNames';
 import styles from './AnnouncementPost.module.css';
 import { type BackToFeedState, useOpenedFromFeed, useSaveKey } from './feedFocus';
+import { PostActions } from './PostActions';
 import { postDateLine } from './postFormat';
 import { AnnouncementQuery } from './queries';
 import { useMarkRead } from './useMarkRead';
@@ -24,15 +25,21 @@ type AnnouncementPostProps = {
    * marked read and has no back link.
    */
   preview?: boolean;
-  /** The feed's URL with its filter, for "← Announcements" (shown on narrow screens only). */
+  /**
+   * The feed's URL with its filter, for "← Announcements" (shown on narrow screens only) and
+   * where deleting the post leaves the reader.
+   */
   backHref: string;
+  /** Says something in the page's live region, e.g. "Pinned" after a post action. */
+  announce: (message: string) => void;
   /** The time the dates count back from. */
   now: Date;
   className?: string;
 };
 
 /**
- * One post: its tags, title, author and dates, then the body rendered safely from Markdown.
+ * One post: its tags and the viewer's actions on it, title, author and dates, then the body
+ * rendered safely from Markdown.
  * Opening it (not a preview) marks it read. Moving from one post to another puts focus on the
  * new title, so screen reader and keyboard users land on what changed.
  */
@@ -40,6 +47,7 @@ export function AnnouncementPost({
   id,
   preview = false,
   backHref,
+  announce,
   now,
   className,
 }: AnnouncementPostProps) {
@@ -91,10 +99,11 @@ export function AnnouncementPost({
         className={classNames(styles['announcement-post'], className)}
       >
         {back}
-        {(post.isPinned || post.isDraft) && (
-          <div className={styles['announcement-post__tags']}>
+        {(post.isPinned || post.isDraft || post.canPin || post.canEdit || post.canDelete) && (
+          <div className={styles['announcement-post__top']}>
             {post.isPinned && <Pill tone="warning">Pinned</Pill>}
             {post.isDraft && <Pill>Draft</Pill>}
+            <PostActions key={post.id} post={post} feedHref={backHref} announce={announce} />
           </div>
         )}
         <h2

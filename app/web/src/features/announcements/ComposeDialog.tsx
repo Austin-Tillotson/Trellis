@@ -1,6 +1,6 @@
 import { skipToken, useMutation, useQuery } from '@apollo/client/react';
 import { CircleExclamationPoint } from 'lucide-react';
-import { useId, useReducer, useRef, useState } from 'react';
+import { useEffect, useId, useReducer, useRef, useState } from 'react';
 import { Button } from '../../components/ui/Button';
 import { ConfirmDialog } from '../../components/ui/ConfirmDialog';
 import { Dialog } from '../../components/ui/Dialog';
@@ -50,6 +50,8 @@ type ComposeDialogProps = {
   onClose: () => void;
   /** After a save: the post saved and what happened. The page closes the dialog and moves on. */
   onSaved: (post: PostFieldsFragment, outcome: ComposeOutcome) => void;
+  /** Start with focus on Publish instead of the first field: a draft's Publish action. */
+  focusPublish?: boolean;
 };
 
 /** Every list or count a save can change: the feed, the pin limit, the open post, the badge. */
@@ -66,7 +68,13 @@ const REFETCH = [AnnouncementFeedQuery, PinnedAnnouncementIdsQuery, Announcement
  * limit shows as a banner. Publishing a draft sends its title and body in the same call, so a
  * failure leaves the draft as it was. Closing with unsaved changes asks first.
  */
-export function ComposeDialog({ open, post, onClose, onSaved }: ComposeDialogProps) {
+export function ComposeDialog({
+  open,
+  post,
+  onClose,
+  onSaved,
+  focusPublish = false,
+}: ComposeDialogProps) {
   const formId = useId();
   const editingPublished = post !== undefined && !post.isDraft;
   const [state, dispatch] = useReducer(composeFormReducer, valuesFor(post), initComposeForm);
@@ -100,6 +108,12 @@ export function ComposeDialog({ open, post, onClose, onSaved }: ComposeDialogPro
   const busyRef = useRef(false);
 
   const fieldId = (field: FieldName) => `${formId}-${field}`;
+
+  // A draft's Publish action: once the dialog has opened (Dialog's own effect, which runs first,
+  // shows it), focus Publish, so the author can check the post and press Enter.
+  useEffect(() => {
+    if (opened && focusPublish) document.getElementById(`${formId}-publish`)?.focus();
+  }, [opened, focusPublish, formId]);
 
   const leave = () => {
     if (busy) return;
@@ -180,6 +194,7 @@ export function ComposeDialog({ open, post, onClose, onSaved }: ComposeDialogPro
       </Button>
       <Button onClick={leave}>Cancel</Button>
       <Button
+        id={`${formId}-publish`}
         variant="primary"
         loading={pending === 'published'}
         onClick={() => void save('published')}

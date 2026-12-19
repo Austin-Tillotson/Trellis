@@ -22,8 +22,10 @@
   color: var(--text);
 }
 
-.announcement-post__tags {
+.announcement-post__top {
   display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
   gap: var(--space-2);
   margin-bottom: 14px;
 }

@@ -11,7 +11,7 @@ import type { AnnouncementFilter, FeedItemFieldsFragment } from '../../gql/graph
 import { classNames } from '../../lib/classNames';
 import { ViewerQuery } from '../viewer/queries';
 import styles from './AnnouncementFeed.module.css';
-import { useReturnedFrom } from './feedFocus';
+import { useDeleteKey, useReturnedFrom } from './feedFocus';
 import { FeedItem } from './FeedItem';
 import {
   AnnouncementFeedQuery,
@@ -78,6 +78,24 @@ export function AnnouncementFeed({
     ).find((link) => link.dataset['postId'] === returnedFrom);
     (item ?? section?.querySelector<HTMLElement>('input[type="radio"]:checked'))?.focus();
   }, [returnedFrom, feed.loading]);
+
+  // After a post is deleted, once the feed has loaded: focus its first item, or what the empty
+  // feed says. After the commit's other effects, so it wins over the closing confirmation
+  // putting focus back on Delete.
+  const deleteKey = useDeleteKey();
+  const handledDelete = useRef<string | undefined>(undefined);
+  useEffect(() => {
+    if (!deleteKey || feed.loading || handledDelete.current === deleteKey) return;
+    const timer = setTimeout(() => {
+      handledDelete.current = deleteKey;
+      const section = sectionRef.current;
+      (
+        section?.querySelector<HTMLElement>('a[data-post-id]') ??
+        section?.querySelector<HTMLElement>('[data-feed-empty]')
+      )?.focus();
+    });
+    return () => clearTimeout(timer);
+  }, [deleteKey, feed.loading]);
   const [announcement, setAnnouncement] = useState('');
   const [markAll, { loading: marking }] = useMutation(MarkAllAnnouncementsReadMutation, {
     // Everything on screen that shows read state: the badge and count, the feed, the open post.
@@ -152,7 +170,8 @@ export function AnnouncementFeed({
           <ErrorState title="Couldn't load announcements" onRetry={feed.retry} />
         </div>
       ) : empty ? (
-        <div className={styles['announcement-feed__state']}>
+        // Focusable only from code: where focus lands after the last post is deleted.
+        <div data-feed-empty tabIndex={-1} className={styles['announcement-feed__state']}>
           <FeedEmpty filter={filter} canPost={canPost} composeHref={composeHref} />
         </div>
       ) : (

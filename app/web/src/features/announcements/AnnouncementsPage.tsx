@@ -11,7 +11,7 @@ import { useViewer } from '../viewer/useViewer';
 import { AnnouncementFeed } from './AnnouncementFeed';
 import { AnnouncementPost } from './AnnouncementPost';
 import { ComposeDialog, type ComposeOutcome } from './ComposeDialog';
-import { SAVED } from './feedFocus';
+import { SAVED, useOpenedToPublish } from './feedFocus';
 import styles from './AnnouncementsPage.module.css';
 import { useAnnouncementFeed } from './useAnnouncementFeed';
 import { useComposeTarget } from './useComposeTarget';
@@ -55,6 +55,7 @@ export function AnnouncementsPage() {
   const composeHref = `?${composeParams.toString()}`;
 
   const composeTarget = useComposeTarget(searchParams.get('compose'), canPost);
+  const focusPublish = useOpenedToPublish();
   const closeCompose = () =>
     setSearchParams(
       (current) => {
@@ -117,7 +118,13 @@ export function AnnouncementsPage() {
           />
         )}
         {postId ? (
-          <AnnouncementPost id={postId} preview={!announcementId} backHref={hrefFor()} now={now} />
+          <AnnouncementPost
+            id={postId}
+            preview={!announcementId}
+            backHref={hrefFor()}
+            announce={setAnnouncement}
+            now={now}
+          />
         ) : (
           showPostColumn && (
             // Nothing to preview: the feed is empty for this filter, or Mine has only drafts.
@@ -133,6 +140,7 @@ export function AnnouncementsPage() {
       <ComposeDialog
         open={composeTarget.kind !== 'none'}
         post={composeTarget.kind === 'edit' ? composeTarget.post : undefined}
+        focusPublish={focusPublish}
         onClose={closeCompose}
         onSaved={(post, outcome) => onSaved(post.id, outcome)}
       />

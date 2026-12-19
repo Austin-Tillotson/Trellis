@@ -5,10 +5,12 @@ import {
   AnnouncementFeedQuery,
   AnnouncementQuery,
   CreateAnnouncementMutation,
+  DeleteAnnouncementMutation,
   MarkAllAnnouncementsReadMutation,
   MarkAnnouncementReadMutation,
   PinnedAnnouncementIdsQuery,
   PublishAnnouncementMutation,
+  SetAnnouncementPinnedMutation,
   UpdateAnnouncementMutation,
 } from '../features/announcements/queries';
 import type { AnnouncementFilter, AnnouncementInput } from '../gql/graphql';
@@ -60,6 +62,8 @@ export function post(id: string, overrides: Partial<Record<string, unknown>> = {
     isDraft: false,
     isRead: false,
     canEdit: false,
+    canPin: false,
+    canDelete: false,
     author: MARCUS as typeof MARCUS | typeof PRIYA | typeof JORDAN_AUTHOR,
     ...overrides,
   };
@@ -196,6 +200,26 @@ export function updateMock(
   return {
     request: { query: UpdateAnnouncementMutation, variables },
     result: saveResult('updateAnnouncement', result),
+  };
+}
+
+/** A mock for pinning or unpinning a post. */
+export function setPinnedMock(
+  variables: { id: string; pinned: boolean },
+  result: Post | MockError,
+): MockLink.MockedResponse {
+  return {
+    request: { query: SetAnnouncementPinnedMutation, variables },
+    result: saveResult('setAnnouncementPinned', result),
+  };
+}
+
+/** A mock for deleting a post: its ID back, or a GraphQL error. */
+export function deleteMock(id: string, result: string | MockError): MockLink.MockedResponse {
+  return {
+    request: { query: DeleteAnnouncementMutation, variables: { id } },
+    result:
+      typeof result === 'string' ? { data: { deleteAnnouncement: result } } : { errors: [result] },
   };
 }
 

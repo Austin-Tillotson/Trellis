@@ -24,7 +24,7 @@ export const FeedItemFields = graphql(`
 
 /**
  * What the post view shows: the feed item's fields plus the body and the author's block, and
- * whether the viewer may edit it (the compose dialog's edit mode).
+ * what the viewer may do to it (the post's actions and the compose dialog's edit mode).
  */
 export const PostFields = graphql(`
   fragment PostFields on Announcement {
@@ -32,6 +32,8 @@ export const PostFields = graphql(`
     body
     editedAt
     canEdit
+    canPin
+    canDelete
     author {
       id
       initials
@@ -132,5 +134,21 @@ export const PublishAnnouncementMutation = graphql(`
     publishAnnouncement(id: $id, input: $input, pinned: $pinned) {
       ...PostFields
     }
+  }
+`);
+
+/** Pins or unpins a published post (at most 3 pinned). */
+export const SetAnnouncementPinnedMutation = graphql(`
+  mutation SetAnnouncementPinned($id: ID!, $pinned: Boolean!) {
+    setAnnouncementPinned(id: $id, pinned: $pinned) {
+      ...PostFields
+    }
+  }
+`);
+
+/** Deletes a post for everyone, with its reads. Returns the deleted ID. */
+export const DeleteAnnouncementMutation = graphql(`
+  mutation DeleteAnnouncement($id: ID!) {
+    deleteAnnouncement(id: $id)
   }
 `);
