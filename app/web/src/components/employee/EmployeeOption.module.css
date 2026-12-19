@@ -1,0 +1,36 @@
+/* Employee-option block: avatar, then name over job title and department; long text is cut. */
+.employee-option {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+}
+
+.employee-option__text {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.employee-option__name {
+  overflow: hidden;
+  color: var(--text);
+  font-weight: var(--weight-semibold);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.employee-option__details {
+  display: flex;
+  align-items: center;
+  gap: var(--space-1);
+  min-width: 0;
+  color: var(--text-3);
+  font-size: var(--text-sm);
+  white-space: nowrap;
+}
+
+.employee-option__title {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}

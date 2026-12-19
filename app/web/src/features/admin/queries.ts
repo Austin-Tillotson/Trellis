@@ -60,3 +60,24 @@ export const AdminEmployeeQuery = graphql(`
     }
   }
 `);
+
+/**
+ * Who can manage someone, for the manager picker: active managers and admins matching `search`,
+ * leaving out `forEmployeeId` and everyone below them. Up to 10, sorted like the directory.
+ */
+export const ManagerCandidatesQuery = graphql(`
+  query ManagerCandidates($search: String, $forEmployeeId: ID) {
+    managerCandidates(search: $search, forEmployeeId: $forEmployeeId) {
+      id
+      displayName
+      initials
+      avatarColor
+      jobTitle
+      department {
+        id
+        name
+        color
+      }
+    }
+  }
+`);
