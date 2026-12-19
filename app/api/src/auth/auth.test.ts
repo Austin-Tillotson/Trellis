@@ -5,7 +5,7 @@ import {
   UsernameExistsException,
 } from '@aws-sdk/client-cognito-identity-provider';
 import { SignJWT } from 'jose';
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { beforeEach, describe, expect, it, onTestFinished, vi } from 'vitest';
 import { clearSecretCache, loadSecret, parseConfig } from '../config';
 import { buildEmployeeRows } from '../db/seed/build';
 import { seedEmployees } from '../db/seed/data/employees';
@@ -65,6 +65,8 @@ describe('handleDemoSignIn', () => {
 
   it('answers 502 with a generic message, logging the error name', async () => {
     const log = vi.spyOn(console, 'error').mockImplementation(() => undefined);
+    // Files share one process (vitest.config.ts): unmuted again even if an assertion fails.
+    onTestFinished(() => log.mockRestore());
     const error = Object.assign(new Error('Incorrect username or password.'), {
       name: 'NotAuthorizedException',
     });
