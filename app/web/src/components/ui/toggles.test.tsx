@@ -131,10 +131,13 @@ describe('ConfirmDialog', () => {
 
   it('while busy, shows progress and ignores closing', () => {
     const onCancel = vi.fn();
-    render(<ConfirmDialog {...props} busy onCancel={onCancel} />);
+    const onConfirm = vi.fn();
+    render(<ConfirmDialog {...props} busy onCancel={onCancel} onConfirm={onConfirm} />);
     const confirm = screen.getByRole('button', { name: 'Discard' });
-    expect(confirm).toBeDisabled();
+    expect(confirm).toHaveAttribute('aria-disabled', 'true');
     expect(confirm).toHaveAttribute('aria-busy', 'true');
+    fireEvent.click(confirm);
+    expect(onConfirm).not.toHaveBeenCalled();
     expect(screen.getByRole('button', { name: 'Cancel' })).toBeDisabled();
     act(() => {
       document.querySelector('dialog')!.dispatchEvent(new Event('cancel', { cancelable: true }));

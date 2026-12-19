@@ -1,0 +1,23 @@
+/* Admin-employee-filters block: search, status switch and department, wrapping onto more lines
+   as the space runs out (laid out like the directory's filters). */
+.admin-employee-filters {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+  margin-bottom: var(--space-3);
+}
+
+.admin-employee-filters__search {
+  flex: 1;
+  min-width: 220px;
+  max-width: 360px;
+}
+
+@media (max-width: 640px) {
+  .admin-employee-filters__search,
+  .admin-employee-filters__select {
+    flex-basis: 100%;
+    max-width: none;
+  }
+}

@@ -1,4 +1,5 @@
 import { SearchX } from 'lucide-react';
+import { useCallback, useRef } from 'react';
 import { Button } from '../../components/ui/Button';
 import { Card } from '../../components/ui/Card';
 import table from '../../components/ui/DataTable.module.css';
@@ -7,6 +8,7 @@ import { ErrorState } from '../../components/ui/ErrorState';
 import { Skeleton } from '../../components/ui/Skeleton';
 import { classNames } from '../../lib/classNames';
 import { companyToday } from '../../lib/dates';
+import { useLoadMoreFocus } from '../../lib/useLoadMoreFocus';
 import { EmployeeRow } from './EmployeeRow';
 import styles from './EmployeeTable.module.css';
 import type { EmployeeDirectory } from './useEmployeeDirectory';
@@ -37,6 +39,14 @@ export function EmployeeTable({
   filtered,
   onClearFilters,
 }: EmployeeTableProps) {
+  // After the last page loads, Load more goes away: focus the first new row's link.
+  const bodyRef = useRef<HTMLTableSectionElement>(null);
+  const findRow = useCallback(
+    (index: number) => bodyRef.current?.rows[index]?.querySelector<HTMLElement>('a'),
+    [],
+  );
+  const beforeLoadMore = useLoadMoreFocus(directory.employees.length, findRow);
+
   if (directory.error) {
     return (
       <Card>
@@ -122,7 +132,7 @@ export function EmployeeTable({
               </th>
             </tr>
           </thead>
-          <tbody>
+          <tbody ref={bodyRef}>
             {directory.loading
               ? Array.from({ length: SKELETON_ROWS }, (_, index) => <SkeletonRow key={index} />)
               : directory.employees.map((employee) => (
@@ -144,7 +154,13 @@ export function EmployeeTable({
               Couldn&apos;t load more employees.
             </p>
           )}
-          <Button onClick={directory.loadMore} loading={directory.loadingMore}>
+          <Button
+            onClick={() => {
+              beforeLoadMore();
+              directory.loadMore();
+            }}
+            loading={directory.loadingMore}
+          >
             {directory.loadMoreFailed ? 'Try again' : 'Load more'}
           </Button>
         </div>

@@ -76,6 +76,8 @@ export function EditProfileDialog({ open, profile, onClose, onSaved }: EditProfi
   };
 
   const submit = async () => {
+    // Save stays focusable while loading, so this doesn't rely on it being disabled.
+    if (saving) return;
     const errors = validate(state.values);
     if (firstErrorField(errors)) {
       fail(errors);

@@ -20,6 +20,8 @@ type PersonSummaryProps = {
   current?: boolean;
   /** `sm` for lists and table rows (28px avatar), `md` (default, 32px) elsewhere. */
   size?: 'sm' | 'md';
+  /** Shown on the name's line, after it, e.g. a "Demo account" tag. */
+  nameAddon?: ReactNode;
   /** Shown under the job title, e.g. a status pill. */
   children?: ReactNode;
   className?: string;
@@ -34,26 +36,32 @@ export function PersonSummary({
   to,
   current = false,
   size = 'md',
+  nameAddon,
   children,
   className,
 }: PersonSummaryProps) {
+  const nameElement = to ? (
+    <Link
+      to={to}
+      aria-current={current ? 'true' : undefined}
+      className={classNames(styles['person-summary__name'], styles['person-summary__name--link'])}
+    >
+      {person.displayName}
+    </Link>
+  ) : (
+    <strong className={styles['person-summary__name']}>{person.displayName}</strong>
+  );
   return (
     <span className={classNames(styles['person-summary'], className)}>
       <Avatar initials={person.initials} color={person.avatarColor} size={size} />
       <span className={styles['person-summary__text']}>
-        {to ? (
-          <Link
-            to={to}
-            aria-current={current ? 'true' : undefined}
-            className={classNames(
-              styles['person-summary__name'],
-              styles['person-summary__name--link'],
-            )}
-          >
-            {person.displayName}
-          </Link>
+        {nameAddon ? (
+          <span className={styles['person-summary__name-line']}>
+            {nameElement}
+            {nameAddon}
+          </span>
         ) : (
-          <strong className={styles['person-summary__name']}>{person.displayName}</strong>
+          nameElement
         )}
         {person.jobTitle && (
           <span className={styles['person-summary__title']}>{person.jobTitle}</span>

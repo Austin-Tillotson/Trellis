@@ -1,3 +1,5 @@
+import { ApolloLink } from '@apollo/client';
+import { MockLink } from '@apollo/client/testing';
 import { MockedProvider } from '@apollo/client/testing/react';
 import { render, screen } from '@testing-library/react';
 import { createMemoryRouter } from 'react-router';
@@ -6,8 +8,10 @@ import { describe, expect, it } from 'vitest';
 import { AuthProvider } from '../lib/auth/AuthProvider';
 import { signInForTest } from '../test/auth';
 import { employeeRows, employeesMock, filterOptionsMock } from '../test/employees';
+import { adminEmployeesMock, adminFormOptionsMock, adminRows } from '../test/admin';
 import { orgChartMock } from '../test/orgChart';
 import { viewerMock } from '../test/viewer';
+import type { Role } from '../gql/graphql';
 import { routes } from './router';
 
 function renderAt(path: string) {
@@ -90,5 +94,57 @@ describe('routes', () => {
     const router = renderAt('/login');
     expect(await screen.findByRole('heading', { name: /^Good \w+, Sam$/ })).toBeInTheDocument();
     expect(router.state.location.pathname).toBe('/');
+  });
+
+  describe('Admin › Employees', () => {
+    /** The app signed in as `role` at `path`, recording the name of every query sent. */
+    function renderAdminAs(role: Role, path: string) {
+      signInForTest();
+      const operations: string[] = [];
+      const recorder = new ApolloLink((operation, forward) => {
+        operations.push(operation.operationName ?? '');
+        return forward(operation);
+      });
+      const mocks = [
+        viewerMock(role),
+        adminFormOptionsMock(),
+        adminEmployeesMock({ rows: adminRows(1, 2) }),
+      ];
+      const router = createMemoryRouter(routes, { initialEntries: [path] });
+      render(
+        <AuthProvider>
+          <MockedProvider link={ApolloLink.from([recorder, new MockLink(mocks)])}>
+            <RouterProvider router={router} />
+          </MockedProvider>
+        </AuthProvider>,
+      );
+      return { router, operations };
+    }
+
+    it('shows admins the list under Admin › Employees', async () => {
+      renderAdminAs('ADMIN', '/admin/employees');
+      expect(await screen.findByRole('link', { name: 'Person 1' })).toBeInTheDocument();
+      const nav = screen.getAllByRole('link', { name: 'Employees' });
+      const current = nav.filter((link) => link.getAttribute('aria-current') === 'page');
+      expect(current.map((link) => link.getAttribute('href'))).toEqual(['/admin/employees']);
+    });
+
+    it.each<[Role, string]>([
+      ['EMPLOYEE', '/admin/employees'],
+      ['MANAGER', '/admin/employees'],
+      ['EMPLOYEE', '/admin/employees/new'],
+      ['MANAGER', '/admin/employees/some-id'],
+    ])(
+      'shows %s the not-allowed page at %s, with no Admin nav and no admin queries',
+      async (role, path) => {
+        const { router, operations } = renderAdminAs(role, path);
+        expect(
+          await screen.findByRole('heading', { name: 'You don’t have access to this page' }),
+        ).toBeInTheDocument();
+        expect(router.state.location.pathname).toBe(path);
+        expect(screen.queryByText('Admin')).not.toBeInTheDocument();
+        expect(operations.filter((name) => name.startsWith('Admin'))).toEqual([]);
+      },
+    );
   });
 });

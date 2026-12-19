@@ -59,33 +59,63 @@ describe('Button', () => {
     expect(className).toMatch(/button--sm/);
   });
 
-  it('is busy and blocks clicks while loading', () => {
+  it('is busy and blocks clicks while loading, but keeps focus', () => {
     const onClick = vi.fn();
-    render(
+    const { rerender } = render(<Button onClick={onClick}>Load more</Button>);
+    const button = screen.getByRole('button', { name: 'Load more' });
+    button.focus();
+
+    // Pressed: the page loads. A disabled button would drop focus to <body>; this one keeps it.
+    rerender(
       <Button loading onClick={onClick}>
-        Saving
+        Load more
       </Button>,
     );
-    const button = screen.getByRole('button', { name: 'Saving' });
-
+    expect(button).toHaveFocus();
+    expect(button).not.toBeDisabled();
+    expect(button).toHaveAttribute('aria-disabled', 'true');
+    expect(button).toHaveAttribute('aria-busy', 'true');
     fireEvent.click(button);
     expect(onClick).not.toHaveBeenCalled();
-    expect(button).toBeDisabled();
-    expect(button).toHaveAttribute('aria-busy', 'true');
+
+    rerender(<Button onClick={onClick}>Load more</Button>);
+    expect(button).not.toHaveAttribute('aria-disabled');
+    fireEvent.click(button);
+    expect(onClick).toHaveBeenCalledOnce();
   });
 
-  it('stays disabled while loading even when disabled is false', () => {
+  it("can't submit its form while loading", () => {
+    const onSubmit = vi.fn((event: { preventDefault: () => void }) => event.preventDefault());
+    render(
+      <form onSubmit={onSubmit}>
+        <Button type="submit" loading>
+          Save
+        </Button>
+      </form>,
+    );
+    fireEvent.click(screen.getByRole('button', { name: 'Save' }));
+    expect(onSubmit).not.toHaveBeenCalled();
+  });
+
+  it('is really disabled with disabled, loading or not', () => {
     const onClick = vi.fn();
     render(
-      <Button loading disabled={false} onClick={onClick}>
-        Saving
-      </Button>,
+      <>
+        <Button disabled onClick={onClick}>
+          Save
+        </Button>
+        <Button disabled loading onClick={onClick}>
+          Saving
+        </Button>
+      </>,
     );
-    const button = screen.getByRole('button', { name: 'Saving' });
-
-    fireEvent.click(button);
+    for (const name of ['Save', 'Saving']) {
+      const button = screen.getByRole('button', { name });
+      expect(button).toBeDisabled();
+      expect(button).not.toHaveAttribute('aria-disabled');
+      fireEvent.click(button);
+    }
     expect(onClick).not.toHaveBeenCalled();
-    expect(button).toBeDisabled();
   });
 });
 

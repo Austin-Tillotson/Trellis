@@ -1,6 +1,6 @@
 import { useMutation } from '@apollo/client/react';
 import { CheckCheck, Megaphone, Plus } from 'lucide-react';
-import { useEffect, useId, useRef, useState, type ReactNode } from 'react';
+import { useCallback, useEffect, useId, useRef, useState, type ReactNode, type Ref } from 'react';
 import { Button } from '../../components/ui/Button';
 import { ButtonLink } from '../../components/ui/ButtonLink';
 import { EmptyState } from '../../components/ui/EmptyState';
@@ -9,6 +9,7 @@ import { SegmentedControl, type SegmentedOption } from '../../components/ui/Segm
 import { Skeleton } from '../../components/ui/Skeleton';
 import type { AnnouncementFilter, FeedItemFieldsFragment } from '../../gql/graphql';
 import { classNames } from '../../lib/classNames';
+import { useLoadMoreFocus } from '../../lib/useLoadMoreFocus';
 import { ViewerQuery } from '../viewer/queries';
 import styles from './AnnouncementFeed.module.css';
 import { useDeleteKey, useReturnedFrom } from './feedFocus';
@@ -96,6 +97,15 @@ export function AnnouncementFeed({
     });
     return () => clearTimeout(timer);
   }, [deleteKey, feed.loading]);
+  // After the last page of Latest loads, Load more goes away: focus the first new post.
+  const latestRef = useRef<HTMLUListElement>(null);
+  const findLatest = useCallback(
+    (index: number) =>
+      latestRef.current?.children[index]?.querySelector<HTMLElement>('a[data-post-id]'),
+    [],
+  );
+  const beforeLoadMore = useLoadMoreFocus(feed.latest.length, findLatest);
+
   const [announcement, setAnnouncement] = useState('');
   const [markAll, { loading: marking }] = useMutation(MarkAllAnnouncementsReadMutation, {
     // Everything on screen that shows read state: the badge and count, the feed, the open post.
@@ -110,13 +120,22 @@ export function AnnouncementFeed({
   };
 
   // Each group is a list named by its label; the items' titles are the headings.
-  const group = (label: string, posts: FeedItemFieldsFragment[], after?: ReactNode) =>
+  const group = (
+    label: string,
+    posts: FeedItemFieldsFragment[],
+    after?: ReactNode,
+    listRef?: Ref<HTMLUListElement>,
+  ) =>
     posts.length > 0 && (
       <div>
         <p id={`${baseId}-${label}`} className={styles['announcement-feed__group-label']}>
           {label}
         </p>
-        <ul aria-labelledby={`${baseId}-${label}`} className={styles['announcement-feed__list']}>
+        <ul
+          ref={listRef}
+          aria-labelledby={`${baseId}-${label}`}
+          className={styles['announcement-feed__list']}
+        >
           {posts.map((post) => (
             <FeedItem
               key={post.id}
@@ -183,11 +202,19 @@ export function AnnouncementFeed({
             feed.latest,
             feed.hasMore && (
               <div className={styles['announcement-feed__more']}>
-                <Button size="sm" loading={feed.loadingMore} onClick={feed.loadMore}>
+                <Button
+                  size="sm"
+                  loading={feed.loadingMore}
+                  onClick={() => {
+                    beforeLoadMore();
+                    feed.loadMore();
+                  }}
+                >
                   Load more
                 </Button>
               </div>
             ),
+            latestRef,
           )}
         </>
       )}
