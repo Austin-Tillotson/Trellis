@@ -152,7 +152,12 @@ async function managerOkNow(db: Db, existing: EmployeeRow | null, input: Employe
  * Adds the default allowances the employee doesn't have yet, for each year from their hire year
  * to next year. Never changes or deletes a row: an existing allowance (maybe adjusted) stays.
  */
-async function addMissingAllowances(tx: Tx, employeeId: string, hireDate: string, today: string) {
+export async function addMissingAllowances(
+  tx: Tx,
+  employeeId: string,
+  hireDate: string,
+  today: string,
+) {
   const years: number[] = [];
   for (let year = yearOf(hireDate); year <= yearOf(today) + 1; year++) years.push(year);
   const rows = allowanceRowsFor(employeeId, years);

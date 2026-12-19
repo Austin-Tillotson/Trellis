@@ -27,6 +27,7 @@ const config: CodegenConfig = {
           AnnouncementConnection: '../announcements/feed#AnnouncementPage',
           AdminEmployee: '../db/schema#EmployeeRow',
           AdminEmployeeConnection: '../admin/employee-list#AdminEmployeePage',
+          DeactivationImpact: '../admin/employee-status#DeactivationImpactRow',
         },
       },
     },

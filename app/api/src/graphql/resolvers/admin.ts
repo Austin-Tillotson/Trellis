@@ -11,6 +11,11 @@ import {
   getAdminFormOptions,
   managerCandidatesArgsSchema,
 } from '../../admin/employee-list';
+import {
+  deactivateEmployee,
+  deactivationImpact,
+  reactivateEmployee,
+} from '../../admin/employee-status';
 import { createEmployee, updateEmployee } from '../../admin/employee-writes';
 import { canChangeRole, canDeactivate, hasLogin } from '../../admin/org-rules';
 import { today } from '../../time-off/company-date';
@@ -51,6 +56,13 @@ export const adminResolvers = {
       for (const row of rows) ctx.loaders.employeeById.prime(row.id, row);
       return rows;
     },
+
+    deactivationImpact: async (_parent, { id }, ctx) => {
+      requireAdmin(ctx.viewer);
+      const impact = await deactivationImpact(ctx.db, id, today());
+      for (const row of impact.activeDirectReports) ctx.loaders.employeeById.prime(row.id, row);
+      return impact;
+    },
   },
 
   Mutation: {
@@ -62,6 +74,14 @@ export const adminResolvers = {
     updateEmployee: (_parent, { id, input }, ctx) => {
       requireAdmin(ctx.viewer);
       return updateEmployee(ctx.db, ctx.viewer, id, input, today());
+    },
+    deactivateEmployee: (_parent, { id, reassignReportsTo }, ctx) => {
+      requireAdmin(ctx.viewer);
+      return deactivateEmployee(ctx.db, ctx.viewer, id, reassignReportsTo);
+    },
+    reactivateEmployee: (_parent, { id, managerId }, ctx) => {
+      requireAdmin(ctx.viewer);
+      return reactivateEmployee(ctx.db, id, managerId, today());
     },
   },
 

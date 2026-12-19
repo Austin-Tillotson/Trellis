@@ -52,6 +52,11 @@ type Query {
   adminEmployeeFormOptions: AdminEmployeeFormOptions!
   "Admins only. Active managers and admins, for the manager picker, sorted like the directory. Leaves out forEmployeeId and everyone below them, directly or not. first: 1 to 20, default 10."
   managerCandidates(search: String, forEmployeeId: ID, first: Int = 10): [Employee!]!
+  """
+  Admins only. What deactivating the employee would change, from the same queries
+  deactivateEmployee runs. NOT_FOUND for an unknown employee.
+  """
+  deactivationImpact(id: ID!): DeactivationImpact!
 }
 
 enum AbsenceScope {
@@ -134,6 +139,22 @@ type Mutation {
   changed during the request. Nothing changes on any error.
   """
   updateEmployee(id: ID!, input: EmployeeInput!): AdminEmployee!
+  """
+  Admins only. In one transaction: their active direct reports, and those reports' pending
+  requests, move to reassignReportsTo (required when they have any); their own pending requests are
+  cancelled; they're marked inactive. Approved leave, allowances and posts stay. FORBIDDEN for
+  anyone else; NOT_FOUND; FORBIDDEN for yourself, a demo account or the head of the company;
+  CONFLICT if already deactivated; then BAD_USER_INPUT with fieldErrors.reassignReportsTo.
+  """
+  deactivateEmployee(id: ID!, reassignReportsTo: ID): AdminEmployee!
+  """
+  Admins only. Marks them active again, under managerId if given, otherwise their old manager
+  (managerId is required when the old manager can no longer take them), and adds any missing
+  allowances up to next year. Cancelled requests and moved reports stay as they are. FORBIDDEN
+  for anyone else; NOT_FOUND; CONFLICT if already active; then BAD_USER_INPUT with
+  fieldErrors.managerId.
+  """
+  reactivateEmployee(id: ID!, managerId: ID): AdminEmployee!
 }
 
 "A post's text. The same limits as the database; each problem is reported against its field."
@@ -568,6 +589,18 @@ type AdminEmployeeStatusCounts {
 type AdminEmployeeEdge {
   cursor: String!
   node: AdminEmployee!
+}
+
+"What deactivating an employee would change, for the confirmation dialog."
+type DeactivationImpact {
+  "Their active direct reports, in directory order. They move to the chosen manager."
+  activeDirectReports: [Employee!]!
+  "The person's own pending requests, which will be cancelled."
+  pendingRequestCount: Int!
+  "Pending requests from their reports that will move to the new manager."
+  waitingOnThemCount: Int!
+  "Approved time off starting after today, which stays as it is."
+  upcomingApprovedCount: Int!
 }
 
 type AdminEmployeeFormOptions {
