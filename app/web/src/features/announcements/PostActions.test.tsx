@@ -221,7 +221,16 @@ describe('PostActions', () => {
 });
 
 describe('PostActions, deleting', () => {
+  /**
+   * Opens the delete confirmation once the post and the feed have both loaded. Deleting earlier
+   * races the page (IMP-072): until the viewer loads, the feed asks for All (unmocked here, so it
+   * shows its error), and the Mine feed is first requested only after the delete. That request
+   * takes the mock meant for before the delete, so the deleted post comes back and the empty or
+   * next-post state never shows.
+   */
   const openConfirm = async () => {
+    const feed = await screen.findByRole('region', { name: 'Posts' });
+    await within(feed).findByRole('link', { name: /Gateway migration/ });
     const shown = await article('Gateway migration');
     fireEvent.click(within(shown).getByRole('button', { name: 'Delete announcement' }));
     return screen.getByRole('dialog', { name: 'Delete this announcement?' });
