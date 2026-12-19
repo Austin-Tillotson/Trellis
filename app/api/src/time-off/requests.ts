@@ -4,6 +4,7 @@
 // there is no way to act for someone else.
 import { and, asc, desc, eq, gte, inArray, lt, lte } from 'drizzle-orm';
 import { z } from 'zod';
+import { lockOrgShared } from '../admin/org-lock';
 import type { Db } from '../db/client';
 import {
   employees,
@@ -158,6 +159,9 @@ export async function submitRequest(
 ): Promise<LeaveRequestRow> {
   try {
     return await db.transaction(async (tx) => {
+      // Shared with other submits; waits only for an admin's org change (2.5.3), so the approver
+      // read below is the manager before or after that change, never in between.
+      await lockOrgShared(tx);
       await tx
         .select({ id: leaveAllowances.id })
         .from(leaveAllowances)

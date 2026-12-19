@@ -11,7 +11,9 @@ import {
   getAdminFormOptions,
   managerCandidatesArgsSchema,
 } from '../../admin/employee-list';
+import { createEmployee, updateEmployee } from '../../admin/employee-writes';
 import { canChangeRole, canDeactivate, hasLogin } from '../../admin/org-rules';
+import { today } from '../../time-off/company-date';
 import type { Resolvers } from '../../generated/resolvers-types';
 import { parseInput } from '../errors';
 
@@ -51,8 +53,20 @@ export const adminResolvers = {
     },
   },
 
-  // Only reachable through the admin queries above (and, later, the admin mutations), which
-  // have already checked the viewer.
+  Mutation: {
+    // requireAdmin before anything else: AdminEmployee's own fields don't check the role.
+    createEmployee: (_parent, { input }, ctx) => {
+      requireAdmin(ctx.viewer);
+      return createEmployee(ctx.db, ctx.viewer, input, today());
+    },
+    updateEmployee: (_parent, { id, input }, ctx) => {
+      requireAdmin(ctx.viewer);
+      return updateEmployee(ctx.db, ctx.viewer, id, input, today());
+    },
+  },
+
+  // Only reachable through the admin queries and mutations above, which have already checked
+  // the viewer.
   AdminEmployeeConnection: {
     // Only when asked for: a client that just pages doesn't pay for the counts.
     totalCount: (page, _args, ctx) => countAdminEmployees(ctx.db, page.filter),

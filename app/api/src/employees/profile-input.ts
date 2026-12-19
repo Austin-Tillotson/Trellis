@@ -37,7 +37,7 @@ function optionalText(label: string, max: number, check?: (text: string) => stri
 }
 
 /** Phone rules: only digits, spaces and `+ ( ) - .`, with at least {@link MIN_PHONE_DIGITS} digits. */
-function phoneProblem(phone: string): string | null {
+export function phoneProblem(phone: string): string | null {
   if (!/^[\d +().-]+$/.test(phone)) return 'Phone can only contain digits, spaces and + ( ) - .';
   if ((phone.match(/\d/g) ?? []).length < MIN_PHONE_DIGITS) {
     return `Phone must have at least ${MIN_PHONE_DIGITS} digits.`;

@@ -120,6 +120,20 @@ type Mutation {
   markAllAnnouncementsRead: Int!
   "The author or an admin, as for editing (NOT_FOUND / FORBIDDEN otherwise). Everyone's reads go with it. Returns the deleted ID."
   deleteAnnouncement(id: ID!): ID!
+  """
+  Admins only. Adds an employee: no login, active, with the default allowances from their hire
+  year to next year. FORBIDDEN for anyone else; then BAD_USER_INPUT with fieldErrors for the input
+  and the org rules; CONFLICT if the reporting line changed during the request. Nothing changes on
+  any error.
+  """
+  createEmployee(input: EmployeeInput!): AdminEmployee!
+  """
+  Admins only. Replaces every field in EmployeeInput (bio and skills stay the employee's own). A
+  new manager takes over the employee's pending requests. FORBIDDEN for anyone else; NOT_FOUND for
+  an unknown employee; then BAD_USER_INPUT with fieldErrors; CONFLICT if the reporting line
+  changed during the request. Nothing changes on any error.
+  """
+  updateEmployee(id: ID!, input: EmployeeInput!): AdminEmployee!
 }
 
 "A post's text. The same limits as the database; each problem is reported against its field."
@@ -485,6 +499,32 @@ input AdminEmployeeFilter {
   search: String
   status: AdminEmployeeStatusFilter = ACTIVE
   departmentId: ID
+}
+
+"An employee's company-owned fields, as an admin sets them."
+input EmployeeInput {
+  "1 to 40 characters, trimmed."
+  firstName: String!
+  "1 to 40 characters, trimmed."
+  lastName: String!
+  "Up to 40 characters. Blank clears it."
+  preferredName: String
+  "Up to 30 characters. Blank clears it."
+  pronouns: String
+  "A valid address, stored lowercased. Unique across every employee, active or not."
+  email: String!
+  "1 to 80 characters."
+  jobTitle: String!
+  role: Role!
+  departmentId: ID!
+  "Required for everyone but the head of the company, who has none. Must be an active manager or admin outside the employee's own team."
+  managerId: ID
+  "1 to 60 characters."
+  location: String!
+  "From 1990-01-01 to 90 days after today (company time), and no later than their earliest pending or approved time off."
+  hireDate: Date!
+  "The profile phone rules: digits, spaces and + ( ) - . with at least 7 digits; up to 30 characters. Blank clears it."
+  phone: String
 }
 
 "An employee's record as admins see it: the company-owned facts, and what may be changed."
