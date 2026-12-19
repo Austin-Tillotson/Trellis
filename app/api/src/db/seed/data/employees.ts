@@ -1,4 +1,4 @@
-// The demo company's 50 employees, hand-written so the data reads well and matches the mockups.
+// The demo company's 50 employees and 2 former employees, hand-written so the data reads well and matches the mockups.
 // People, titles, managers, locations, colours, start months, bios and skills from the mockups are
 // kept as they appear there (Helen Ward, Marcus Lee, Jordan Reyes's Platform team, Ravi Kumar's
 // team, ...). Everyone else has a one-sentence bio and 2 to 6 skills written to match their job.
@@ -6,6 +6,9 @@
 // Listed top-down by department. `manager` is another entry's `key`; the seed inserts managers
 // before their reports. Roles default from the org chart (anyone with reports is a MANAGER), so
 // only exceptions such as the admin set `role`.
+//
+// Former employees (`deactivatedDaysAgo`) come last. They keep their manager, and nobody reports
+// to them: their teams were moved when they left (Admin, 2.5).
 
 import type { DepartmentSlug } from './departments';
 import type { SkillName } from './skills';
@@ -25,6 +28,11 @@ export type SeedEmployee = {
   /** ISO date, YYYY-MM-DD. */
   hireDate: string;
   role?: 'EMPLOYEE' | 'MANAGER' | 'ADMIN';
+  /**
+   * Former employees only: how many days before the seed date they were deactivated, at 17:00
+   * Denver time. Relative, so "a few months ago" stays true on every reset.
+   */
+  deactivatedDaysAgo?: number;
   /** Links this employee to the Cognito demo user of the same name (see 1.9). */
   authUsername?: 'demo-employee' | 'demo-manager' | 'demo-admin';
   phone?: string;
@@ -107,4 +115,14 @@ export const seedEmployees: readonly SeedEmployee[] = [
   { key: 'liam', firstName: 'Liam', lastName: "O'Connor", pronouns: 'he/him', jobTitle: 'Sales Development Representative', department: 'sales', manager: 'megan', location: 'Remote · Boston', avatarColor: '#34d399', hireDate: '2025-10-06', skills: ['Salesforce', 'Public speaking'], bio: 'Books the first meetings and enjoys a cold call more than anyone should.' },
   { key: 'fatima', firstName: 'Fatima', lastName: 'Rahman', pronouns: 'she/her', jobTitle: 'Customer Success Lead', department: 'sales', manager: 'carlos', location: 'Denver', avatarColor: '#a78bfa', hireDate: '2021-09-27', skills: ['Leadership', 'Coaching', 'Salesforce', 'Excel'], bio: 'Leads Customer Success and makes sure every customer has a named contact.' },
   { key: 'diego', firstName: 'Diego', lastName: 'Santos', pronouns: 'he/him', jobTitle: 'Customer Success Manager', department: 'sales', manager: 'fatima', location: 'Remote · Miami', avatarColor: '#f87171', hireDate: '2023-11-13', skills: ['Salesforce', 'Public speaking', 'Excel'], bio: 'Helps customers roll out Trellis to their teams.' },
+
+  // ── Former employees (deactivated) ───────────────────────────────────────
+  // Rachel managed the West sales team, which moved to Megan; her old announcement still shows her name.
+  { key: 'rachel', firstName: 'Rachel', lastName: 'Moore', pronouns: 'she/her', jobTitle: 'Sales Manager, West', department: 'sales', manager: 'carlos', location: 'Denver', avatarColor: '#7c83ff', hireDate: '2019-03-11', role: 'MANAGER', deactivatedDaysAgo: 150, skills: ['Leadership', 'Salesforce', 'Negotiation'], bio: 'Led the West sales team and ran its weekly deal review.' },
+  { key: 'ian', firstName: 'Ian', lastName: 'Walsh', pronouns: 'he/him', jobTitle: 'Software Engineer', department: 'engineering', manager: 'hannah', location: 'Denver', avatarColor: '#fb923c', hireDate: '2022-04-04', deactivatedDaysAgo: 90, skills: ['React', 'CSS', 'Testing'], bio: 'Web team engineer who built our first shared component library.' },
 ];
+
+/** Everyone still working here: the seed list without the former employees. */
+export const activeSeedEmployees: readonly SeedEmployee[] = seedEmployees.filter(
+  (employee) => employee.deactivatedDaysAgo === undefined,
+);

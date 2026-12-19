@@ -9,7 +9,7 @@ import { config } from '../../config';
 import type { Db } from '../../db/client';
 import * as schema from '../../db/schema';
 import { seedId } from '../../db/seed/build';
-import { seedEmployees } from '../../db/seed/data/employees';
+import { activeSeedEmployees } from '../../db/seed/data/employees';
 import { buildContext } from '../context';
 import { createApolloServer } from '../server';
 
@@ -55,7 +55,7 @@ describe.runIf(config.DATABASE_URL)('orgChart (against the local database)', () 
   it('returns every active employee, with the CEO the only one without a managerId', async () => {
     const { chart } = await runOrgChart();
 
-    expect(chart).toHaveLength(seedEmployees.length);
+    expect(chart).toHaveLength(activeSeedEmployees.length);
     expect(chart.filter((entry) => entry.managerId === null)).toMatchObject([
       { id: seedId('employee', 'helen'), displayName: 'Helen Ward' },
     ]);

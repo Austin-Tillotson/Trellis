@@ -7,6 +7,7 @@ import {
   buildAnnouncementReadRows,
   buildAnnouncementRows,
   buildEmployeeRows,
+  deactivatedAtFor,
   seedAgoTime,
   seedId,
 } from './build';
@@ -17,9 +18,10 @@ import { seedEmployees } from './data/employees';
 const TODAY = '2026-12-14';
 const SUMMER = '2027-07-14';
 
-const employeeRows = buildEmployeeRows(seedEmployees);
 const posts = (today = TODAY, list: readonly SeedAnnouncement[] = seedAnnouncements) =>
-  buildAnnouncementRows(list, employeeRows, today);
+  buildAnnouncementRows(list, buildEmployeeRows(seedEmployees, today), today);
+/** Who still works here: everyone but the former employees. */
+const active = seedEmployees.filter((e) => e.deactivatedDaysAgo === undefined);
 const reads = (today = TODAY, list: readonly SeedAnnouncement[] = seedAnnouncements) =>
   buildAnnouncementReadRows(list, posts(today, list), { today, employees: seedEmployees });
 
@@ -79,7 +81,7 @@ describe('seedAgoTime', () => {
 describe('buildAnnouncementRows', () => {
   it('gives about 12 published posts and 1 draft, with stable IDs', () => {
     const rows = posts();
-    expect(rows.filter((r) => r.publishedAt)).toHaveLength(12);
+    expect(rows.filter((r) => r.publishedAt)).toHaveLength(13);
     expect(rows.filter((r) => !r.publishedAt).map((r) => r.id)).toEqual([postId('offsite-draft')]);
     expect(new Set(rows.map((r) => r.id)).size).toBe(rows.length);
   });
@@ -139,9 +141,10 @@ describe('buildAnnouncementRows', () => {
     });
   });
 
-  it('spreads posts over the last six weeks', () => {
+  it("spreads posts over the last six weeks, but for the former employee's older one", () => {
+    const formerPost = postId('west-region-wins');
     const times = posts()
-      .flatMap((r) => (r.publishedAt ? [r.publishedAt.getTime()] : []))
+      .flatMap((r) => (r.publishedAt && r.id !== formerPost ? [r.publishedAt.getTime()] : []))
       .toSorted((a, b) => a - b);
     const dayStart = atCompanyTime(TODAY, 0, 0).getTime();
     expect(dayStart - times[0]!).toBeLessThanOrEqual(42 * 24 * 60 * 60_000);
@@ -170,6 +173,14 @@ describe('buildAnnouncementRows', () => {
   ])('rejects %s, naming the post', (_name, change, message) => {
     expect(() => posts(TODAY, [sample(change)])).toThrow(message);
     expect(() => posts(TODAY, [sample(change)])).toThrow(/Announcement "sample"/);
+  });
+
+  it('rejects a post by a former employee after they left', () => {
+    // Rachel left 150 days before the seed date.
+    const late = sample({ author: 'rachel', published: { daysAgo: 100, at: [9, 0] } });
+    expect(() => posts(TODAY, [late])).toThrow(/"sample": rachel had left by then/);
+    const early = sample({ author: 'rachel', published: { daysAgo: 160, at: [9, 0] } });
+    expect(() => posts(TODAY, [early])).not.toThrow();
   });
 
   it('counts a title by characters, not code units', () => {
@@ -230,8 +241,8 @@ describe('buildAnnouncementReadRows', () => {
   it('has everyone who worked here then read every post older than 7 days', () => {
     const old = ['benefits-enrollment', 'all-hands-recap', 'security-training'];
     const readers = (key: string) => reads().filter((r) => r.announcementId === postId(key)).length;
-    // Everyone but the author.
-    for (const key of old) expect(readers(key)).toBe(seedEmployees.length - 1);
+    // Everyone still here but the author: the former employees left months before.
+    for (const key of old) expect(readers(key)).toBe(active.length - 1);
   });
 
   it('has roughly half of the others read each recent post', () => {
@@ -262,6 +273,18 @@ describe('buildAnnouncementReadRows', () => {
     expect(kai.some((r) => r.announcementId === postId('security-training'))).toBe(true);
     // ...and seeding for a day before they start gives them no reads at all.
     expect(reads('2026-11-20').filter((r) => r.employeeId === personId('kai'))).toEqual([]);
+  });
+
+  it('gives former employees no reads from when they left', () => {
+    const left = new Map(
+      seedEmployees.flatMap((e) =>
+        e.deactivatedDaysAgo === undefined ? [] : [[personId(e.key), deactivatedAtFor(e, TODAY)!]],
+      ),
+    );
+    const formerReads = reads().filter((r) => left.has(r.employeeId));
+    // Ian was there for Rachel's post, so former employees do have some reads.
+    expect(formerReads.length).toBeGreaterThan(0);
+    for (const read of formerReads) expect(read.readAt! < left.get(read.employeeId)!).toBe(true);
   });
 
   it('gives identical rows for the same day', () => {

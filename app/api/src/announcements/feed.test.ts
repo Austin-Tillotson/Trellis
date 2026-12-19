@@ -72,6 +72,8 @@ const LATEST = [
   'on-call-rotation',
   'design-critique',
   'security-training',
+  // By Rachel, a former employee: older than the rest.
+  'west-region-wins',
 ];
 
 describe.runIf(config.DATABASE_URL)('announcement feed (integration)', () => {
@@ -84,7 +86,7 @@ describe.runIf(config.DATABASE_URL)('announcement feed (integration)', () => {
 
   it('pages through every unpinned published post once, newest first', async () => {
     const pages = await wholeFeed(getDb(), sam.id, 'ALL', 5);
-    expect(pages).toEqual([LATEST.slice(0, 5), LATEST.slice(5)]);
+    expect(pages).toEqual([LATEST.slice(0, 5), LATEST.slice(5, 10), LATEST.slice(10)]);
     expect((await wholeFeed(getDb(), sam.id, 'ALL', 3)).flat()).toEqual(LATEST);
     expect(await wholeFeed(getDb(), sam.id, 'ALL', 50)).toEqual([LATEST]);
   });

@@ -103,7 +103,7 @@ export async function seed(
 ): Promise<SeedSummary> {
   // Build (and validate) everything, and check the Cognito setup, before touching the database.
   const departmentRows = buildDepartmentRows(seedDepartments);
-  const employeeRows = buildEmployeeRows(seedEmployees);
+  const employeeRows = buildEmployeeRows(seedEmployees, today);
   const skillRows = buildSkillRows(seedSkills);
   const employeeSkillRows = buildEmployeeSkillRows(seedEmployees, seedSkills);
   const years = seedYears(today);

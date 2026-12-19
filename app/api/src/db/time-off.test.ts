@@ -8,6 +8,7 @@ import { beforeAll, describe, expect, it } from 'vitest';
 import { config } from '../config';
 import { getDb, type Db } from './client';
 import { runMigrations } from './migrate';
+import { seedId } from './seed/build';
 import { departments, employees, holidays, leaveAllowances, leaveRequests } from './schema';
 
 /** Thrown inside a transaction to undo everything the test wrote. */
@@ -35,6 +36,7 @@ async function insertPerson(tx: Tx) {
       lastName: 'Aaronson',
       jobTitle: 'Tester',
       departmentId: dept.id,
+      managerId: seedId('employee', 'helen'), // only Helen may have no manager
       location: 'Remote',
       avatarColor: '#6366f1',
       hireDate: '2026-01-01',

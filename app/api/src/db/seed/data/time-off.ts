@@ -5,10 +5,11 @@
 // has people out this week, requests waiting on the demo manager and upcoming leave for the demo
 // employee. `buildLeaveRequestRows` turns them into dates and checks them.
 
-/** Days a year for every employee, by type. */
-export const SEED_ALLOWANCE_DAYS = { VACATION: 20, SICK: 8, PERSONAL: 4 } as const;
+// Allowances are the defaults every employee gets (`DEFAULT_ALLOWANCE_DAYS` in
+// time-off/allowances.ts), the same as for people Admin adds.
+import type { LeaveTypeName } from '../../../time-off/request-input';
 
-export type SeedLeaveType = keyof typeof SEED_ALLOWANCE_DAYS;
+export type SeedLeaveType = LeaveTypeName;
 export type SeedLeaveStatus = 'PENDING' | 'APPROVED' | 'DENIED' | 'CANCELLED';
 
 export type SeedLeaveStory = {
@@ -64,6 +65,14 @@ export const seedLeaveStories: readonly SeedLeaveStory[] = [
   { key: 'priya-sick', employee: 'priya', type: 'SICK', start: -15, length: 1, status: 'APPROVED', submitted: -15, closed: -15 },
   { key: 'rosa-pending', employee: 'rosa', type: 'VACATION', start: 12, length: 2, status: 'PENDING', note: 'Long weekend in Santa Fe.', submitted: -2 },
   { key: 'theo-vacation', employee: 'theo', type: 'VACATION', start: 6, length: 3, status: 'APPROVED', submitted: -8, closed: -7 },
+
+  // ── Admin's demo (2.5): Tom's request moves when he changes manager; Ravi's is cancelled ──
+  { key: 'tom-pending', employee: 'tom', type: 'VACATION', start: 18, length: 2, status: 'PENDING', note: 'Climbing trip in Moab.', submitted: -3 },
+  { key: 'ravi-pending', employee: 'ravi', type: 'VACATION', start: 22, length: 3, status: 'PENDING', note: 'Visiting family in Pune.', submitted: -2 },
+
+  // ── Former employees: past leave only, all before they left ──────────────────────────────
+  { key: 'rachel-vacation', employee: 'rachel', type: 'VACATION', start: -130, length: 5, status: 'APPROVED', note: 'Road trip up the coast.' },
+  { key: 'ian-vacation', employee: 'ian', type: 'VACATION', start: -75, length: 3, status: 'APPROVED' },
 
   // ── The company: approved absences over the last and next three weeks, some out today ────
   { key: 'marcus-vacation', employee: 'marcus', type: 'VACATION', start: -1, length: 3, status: 'APPROVED' },

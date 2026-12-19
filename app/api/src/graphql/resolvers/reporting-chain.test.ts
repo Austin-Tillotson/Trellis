@@ -9,7 +9,7 @@ import { config } from '../../config';
 import type { Db } from '../../db/client';
 import * as schema from '../../db/schema';
 import { seedId } from '../../db/seed/build';
-import { seedEmployees } from '../../db/seed/data/employees';
+import { activeSeedEmployees } from '../../db/seed/data/employees';
 import { buildContext } from '../context';
 import { createApolloServer } from '../server';
 
@@ -66,7 +66,7 @@ describe.runIf(config.DATABASE_URL)('reportingChain and teamSize (local database
 
   it('runs one recursive query for the team sizes of the whole chart', async () => {
     const { data, queries } = await run('query { orgChart { teamSize } }');
-    expect((data.orgChart as unknown[]).length).toBe(seedEmployees.length);
+    expect((data.orgChart as unknown[]).length).toBe(activeSeedEmployees.length);
     // The chart, then one batched team-size query: not one per employee.
     expect(queries).toBe(2);
   });

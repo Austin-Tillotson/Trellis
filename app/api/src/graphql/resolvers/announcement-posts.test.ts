@@ -432,7 +432,7 @@ describe.runIf(config.DATABASE_URL)('announcement mutations (against the local d
           ...feed.pinnedAnnouncements,
           ...feed.announcements.edges.map((edge) => edge.node),
         ].map((post) => post.isRead);
-        expect(flags).toHaveLength(12);
+        expect(flags).toHaveLength(13); // 2 pinned and 11 latest, one by a former employee
         expect(flags.every(Boolean)).toBe(true);
         expect(await ok(db, SAM, ALL)).toEqual({ markAllAnnouncementsRead: 0 });
         expect(await ok(db, JORDAN, ALL)).toEqual({ markAllAnnouncementsRead: 2 });

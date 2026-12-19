@@ -94,7 +94,7 @@ describe.runIf(config.DATABASE_URL)('teammateAbsences (integration)', () => {
       await leave(tx, 'leo', 100, 1);
       await tx
         .update(employees)
-        .set({ isActive: false })
+        .set({ isActive: false, deactivatedAt: new Date() })
         .where(eq(employees.id, id('leo')));
       expect(await teammateAbsences(tx, sam, workday(100), workday(100))).toEqual([]);
     }));

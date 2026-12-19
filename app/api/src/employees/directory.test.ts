@@ -5,7 +5,7 @@ import { config } from '../config';
 import { getDb, type Db } from '../db/client';
 import { departments, employees } from '../db/schema';
 import { seedId } from '../db/seed/build';
-import { seedEmployees } from '../db/seed/data/employees';
+import { activeSeedEmployees } from '../db/seed/data/employees';
 import { parseInput } from '../graphql/errors';
 import { encodeCursor } from './cursor';
 import {
@@ -171,7 +171,7 @@ describe.runIf(config.DATABASE_URL)('findEmployees (against the local database)'
   });
 
   it('finds everyone with GraphQL as a skill (or "graph" in their name or title), each once', async () => {
-    const expected = seedEmployees
+    const expected = activeSeedEmployees
       .filter(
         (e) =>
           e.skills.some((skill) => skill === 'GraphQL') ||
@@ -220,7 +220,7 @@ describe.runIf(config.DATABASE_URL)('findEmployees (against the local database)'
     const engineering = seedId('department', 'engineering');
     const design = seedId('department', 'design');
     const inDept = (keys: string[], locations?: string[]) =>
-      seedEmployees.filter(
+      activeSeedEmployees.filter(
         (e) => keys.includes(e.department) && (!locations || locations.includes(e.location)),
       ).length;
 
@@ -264,6 +264,7 @@ describe.runIf(config.DATABASE_URL)('findEmployees (against the local database)'
           lastName: 'Aardvark',
           jobTitle: 'Twin',
           departmentId: dept.id,
+          managerId: seedId('employee', 'helen'), // only Helen may have no manager
           location: 'Denver',
           avatarColor: '#7c83ff',
           hireDate: '2026-01-01',
@@ -295,7 +296,7 @@ describe.runIf(config.DATABASE_URL)('findEmployees (against the local database)'
         const db = tx as unknown as Db;
         await tx
           .update(employees)
-          .set({ isActive: false })
+          .set({ isActive: false, deactivatedAt: new Date() })
           .where(eq(employees.id, seedId('employee', 'nina')));
         const page = await find({ first: 100 }, db);
         expect(page.edges).toHaveLength(49);
@@ -323,10 +324,10 @@ describe.runIf(config.DATABASE_URL)('getFilterOptions (against the local databas
     expect(total(options.departments)).toBe(50);
     expect(total(options.locations)).toBe(50);
     expect(options.departments.find((d) => d.department.name === 'Engineering')?.count).toBe(
-      seedEmployees.filter((e) => e.department === 'engineering').length,
+      activeSeedEmployees.filter((e) => e.department === 'engineering').length,
     );
     expect(options.locations.find((l) => l.name === 'Denver')?.count).toBe(
-      seedEmployees.filter((e) => e.location === 'Denver').length,
+      activeSeedEmployees.filter((e) => e.location === 'Denver').length,
     );
     expect(options.skills).toHaveLength(40);
     expect(options.skills.find((s) => s.skill.name === 'GraphQL')?.count).toBe(6);
@@ -342,14 +343,14 @@ describe.runIf(config.DATABASE_URL)('getFilterOptions (against the local databas
         // Leo is the only one with Go; Mia is the only one with React Native.
         await tx
           .update(employees)
-          .set({ isActive: false })
+          .set({ isActive: false, deactivatedAt: new Date() })
           .where(eq(employees.id, seedId('employee', 'leo')));
         const options = await getFilterOptions(tx);
         const skillNames = options.skills.map((s) => s.skill.name);
         expect(skillNames).not.toContain('Go');
         expect(skillNames).toContain('React Native');
         expect(options.skills.find((s) => s.skill.name === 'Node.js')?.count).toBe(
-          seedEmployees.filter((e) => e.skills.some((s) => s === 'Node.js')).length - 1,
+          activeSeedEmployees.filter((e) => e.skills.some((s) => s === 'Node.js')).length - 1,
         );
         throw new Rollback();
       }),

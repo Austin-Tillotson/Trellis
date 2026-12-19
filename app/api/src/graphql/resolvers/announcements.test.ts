@@ -140,7 +140,8 @@ describe.runIf(config.DATABASE_URL)('announcement queries (against the local dat
       ['Benefits enrollment reminder', true, true],
     ]);
     const latest = data.announcements.edges.map((edge) => edge.node);
-    expect(latest).toHaveLength(10);
+    // Ten current posts, and a former employee's older one.
+    expect(latest).toHaveLength(11);
     expect(latest.filter((p) => !p.isRead).map((p) => p.title)).toEqual([
       'Q1 planning kick-off next Monday',
       'New expense tool launches next week',
@@ -167,9 +168,17 @@ describe.runIf(config.DATABASE_URL)('announcement queries (against the local dat
       after: first.announcements.pageInfo.endCursor,
     });
     expect(next.announcements.edges).toHaveLength(5);
-    expect(next.announcements.pageInfo.hasNextPage).toBe(false);
-    const ids = [...first.announcements.edges, ...next.announcements.edges].map((e) => e.node.id);
-    expect(new Set(ids).size).toBe(10);
+    expect(next.announcements.pageInfo.hasNextPage).toBe(true);
+    const last = await as<Feed>('demo-employee', FEED, {
+      first: 5,
+      after: next.announcements.pageInfo.endCursor,
+    });
+    expect(last.announcements.edges).toHaveLength(1);
+    expect(last.announcements.pageInfo.hasNextPage).toBe(false);
+    const ids = [first, next, last].flatMap((page) =>
+      page.announcements.edges.map((e) => e.node.id),
+    );
+    expect(new Set(ids).size).toBe(11);
 
     const unread = await as<Feed>('demo-employee', FEED, { filter: 'UNREAD' });
     expect(unread.pinnedAnnouncements.map((p) => p.title)).toEqual([
@@ -243,7 +252,7 @@ describe.runIf(config.DATABASE_URL)('announcement queries (against the local dat
     await expect(
       getDb().transaction(async (tx) => {
         await tx.execute(
-          sql`update employees set is_active = false where id = ${seedId('employee', 'marcus')}`,
+          sql`update employees set is_active = false, deactivated_at = now() where id = ${seedId('employee', 'marcus')}`,
         );
         const { announcement } = await as<One>(
           'demo-employee',

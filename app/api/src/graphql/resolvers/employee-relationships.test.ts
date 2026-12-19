@@ -121,7 +121,7 @@ describe.runIf(config.DATABASE_URL)('Employee relationships (against the local d
       getDb().transaction(async (tx) => {
         await tx
           .update(schema.employees)
-          .set({ isActive: false })
+          .set({ isActive: false, deactivatedAt: new Date() })
           .where(eq(schema.employees.id, samId));
 
         const data = await run(

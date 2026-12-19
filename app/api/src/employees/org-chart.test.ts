@@ -7,7 +7,7 @@ import { config } from '../config';
 import { getDb } from '../db/client';
 import { employees } from '../db/schema';
 import { seedId } from '../db/seed/build';
-import { seedEmployees } from '../db/seed/data/employees';
+import { activeSeedEmployees } from '../db/seed/data/employees';
 import { findEmployees, MAX_PAGE_SIZE } from './directory';
 import { listOrgChart } from './org-chart';
 
@@ -18,7 +18,7 @@ describe.runIf(config.DATABASE_URL)('listOrgChart (against the local database)',
   it('returns every active employee, with only the CEO lacking a manager', async () => {
     const rows = await listOrgChart(getDb());
 
-    expect(rows).toHaveLength(seedEmployees.length);
+    expect(rows).toHaveLength(activeSeedEmployees.length);
     const roots = rows.filter((row) => row.managerId === null);
     expect(roots.map((row) => row.id)).toEqual([seedId('employee', 'helen')]);
   });
@@ -39,11 +39,14 @@ describe.runIf(config.DATABASE_URL)('listOrgChart (against the local database)',
     const jordanId = seedId('employee', 'jordan');
     await expect(
       getDb().transaction(async (tx) => {
-        await tx.update(employees).set({ isActive: false }).where(eq(employees.id, jordanId));
+        await tx
+          .update(employees)
+          .set({ isActive: false, deactivatedAt: new Date() })
+          .where(eq(employees.id, jordanId));
 
         const rows = await listOrgChart(tx);
 
-        expect(rows).toHaveLength(seedEmployees.length - 1);
+        expect(rows).toHaveLength(activeSeedEmployees.length - 1);
         expect(rows.map((row) => row.id)).not.toContain(jordanId);
         // Nina still points at Jordan: the client shows her as an extra top-level card.
         const nina = rows.find((row) => row.id === seedId('employee', 'nina'));

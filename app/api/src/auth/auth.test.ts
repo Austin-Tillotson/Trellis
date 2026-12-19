@@ -35,7 +35,7 @@ const cognitoSettings = parseConfig({
 
 describe('demo users', () => {
   it('match the seeded employees and their roles', () => {
-    const rows = buildEmployeeRows(seedEmployees);
+    const rows = buildEmployeeRows(seedEmployees, '2026-12-14'); // roles don't depend on the date
     for (const [role, username] of Object.entries(DEMO_USERNAMES)) {
       expect(rows.find((row) => row.authUsername === username)?.role).toBe(role);
     }

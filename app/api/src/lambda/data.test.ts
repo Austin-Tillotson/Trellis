@@ -16,9 +16,9 @@ describe.runIf(config.DATABASE_URL)('data Lambdas (against the local database)',
   it.runIf(config.AUTH_MODE === 'local')('seed reloads the demo data', async () => {
     expect(await seed()).toEqual({
       departments: 7,
-      employees: 50,
+      employees: 52,
       skills: 40,
-      allowances: 450,
+      allowances: 468,
       holidays: 36,
       leaveRequests: seedLeaveStories.length,
       announcements: seedAnnouncements.length,

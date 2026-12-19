@@ -298,6 +298,29 @@ describe('buildLeaveRequestRows checks', () => {
     expect(() => build(today, stories)).toThrow(message);
   });
 
+  it("rejects a former employee's pending request", () => {
+    expect(() => build(today, [story({ employee: 'ian', start: -80 })])).toThrow(
+      'Leave story "test": ian has left, so it can\'t be pending',
+    );
+  });
+
+  it("rejects a former employee's leave on or after the day they left", () => {
+    // Ian left 90 calendar days before Dec 14: on Sep 15.
+    expect(() =>
+      build(today, [story({ employee: 'ian', start: -30, status: 'APPROVED' })]),
+    ).toThrow(/ends .*, not before ian left on 2026-09-15/);
+    expect(build(today, [story({ employee: 'ian', start: -80, status: 'APPROVED' })])).toHaveLength(
+      1,
+    );
+  });
+
+  it("sends Tom's and Ravi's pending requests to their managers, for Admin's demo", () => {
+    const rows = build(today);
+    const pending = (key: string) => rows.find((r) => r.id === seedId('leave-request', key));
+    expect(pending('tom-pending')).toMatchObject({ status: 'PENDING', approverId: id('ravi') });
+    expect(pending('ravi-pending')).toMatchObject({ status: 'PENDING', approverId: id('marcus') });
+  });
+
   it('allows a denied or cancelled request to overlap another', () => {
     expect(build(today, [story({ key: 'a' }), story({ key: 'b', status: 'DENIED' })])).toHaveLength(
       2,
