@@ -2,6 +2,7 @@ import { fireEvent, render, screen } from '@testing-library/react';
 import { createMemoryRouter, Outlet, type RouteObject } from 'react-router';
 import { RouterProvider } from 'react-router/dom';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { expectNoA11yViolations } from '../test/a11y';
 import { CHUNK_RELOAD_KEY, reloadForChunkError, resetChunkReloadForTest } from '../lib/chunkReload';
 import { RouteErrorPage } from './RouteErrorPage';
 
@@ -68,6 +69,12 @@ describe('RouteErrorPage', () => {
     expect(screen.getByRole('link', { name: 'Go home' })).toHaveAttribute('href', '/');
   });
 
+  it('passes the axe checks', async () => {
+    renderAt('/crash');
+    await screen.findByRole('heading', { level: 1, name: 'Something went wrong' });
+    await expectNoA11yViolations();
+  });
+
   it('runs the page again on Try again', async () => {
     const router = renderAt('/crash?tab=all');
     await screen.findByRole('heading', { name: 'Something went wrong' });
@@ -102,6 +109,12 @@ describe('RouteErrorPage', () => {
     renderAt('/missing');
     expect(await screen.findByRole('heading', { name: 'Page not found' })).toBeInTheDocument();
     expect(screen.queryByText('Something went wrong')).not.toBeInTheDocument();
+  });
+
+  it('passes the axe checks on the not-found page', async () => {
+    renderAt('/missing');
+    await screen.findByRole('heading', { level: 1, name: 'Page not found' });
+    await expectNoA11yViolations();
   });
 
   it('says Trellis was updated when page code fails to load again within a minute', async () => {

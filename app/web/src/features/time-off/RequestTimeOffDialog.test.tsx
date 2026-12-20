@@ -4,6 +4,7 @@ import { MockedProvider } from '@apollo/client/testing/react';
 import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { createMemoryRouter, RouterProvider } from 'react-router';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { expectNoA11yViolations } from '../../test/a11y';
 import { createCache } from '../../lib/apollo';
 import {
   approverMock,
@@ -91,6 +92,17 @@ describe('RequestTimeOffDialog', () => {
     expect(submitButton()).toBeEnabled();
     // Half days only come up once there are dates.
     expect(within(dialog()).queryByRole('checkbox')).not.toBeInTheDocument();
+  });
+
+  it('passes the axe checks while open', async () => {
+    renderDialog([]);
+    await screen.findByRole('dialog', { name: 'Request time off' });
+    await waitFor(() =>
+      expect(within(dialog()).getByRole('radio', { name: 'Sick' })).toHaveAccessibleDescription(
+        '6 days left',
+      ),
+    );
+    await expectNoA11yViolations();
   });
 
   it('fills To from From, previews the cost, and names holidays and teammates who are out', async () => {

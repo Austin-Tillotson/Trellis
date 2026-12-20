@@ -2,6 +2,7 @@ import { MockedProvider } from '@apollo/client/testing/react';
 import { fireEvent, render, screen } from '@testing-library/react';
 import { createMemoryRouter, RouterProvider } from 'react-router';
 import { describe, expect, it } from 'vitest';
+import { expectNoA11yViolations } from '../../test/a11y';
 import type { Role } from '../../gql/graphql';
 import { viewerMock } from '../../test/viewer';
 import { RequireRole } from './RequireRole';
@@ -22,12 +23,12 @@ function renderAs(role: Role, useOutlet = false, mocks = [viewerMock(role)]) {
     ],
     { initialEntries: ['/admin'] },
   );
-  const { container } = render(
+  const { container, unmount } = render(
     <MockedProvider mocks={mocks}>
       <RouterProvider router={router} />
     </MockedProvider>,
   );
-  return { router, container };
+  return { router, container, unmount };
 }
 
 describe('RequireRole', () => {
@@ -49,6 +50,23 @@ describe('RequireRole', () => {
 
     fireEvent.click(screen.getByRole('button', { name: 'Retry' }));
     expect(await screen.findByText('Admin page')).toBeInTheDocument();
+  });
+
+  it('passes the axe checks while loading, on error and on the not-allowed page', async () => {
+    const loading = renderAs('ADMIN', false, []);
+    await expectNoA11yViolations(loading.container);
+    loading.unmount();
+
+    const failed = renderAs('ADMIN', false, [
+      { ...viewerMock('ADMIN'), result: undefined, error: new Error('Network error') },
+    ]);
+    await screen.findByRole('alert');
+    await expectNoA11yViolations(failed.container);
+    failed.unmount();
+
+    renderAs('EMPLOYEE', true);
+    await screen.findByRole('heading', { name: 'You don’t have access to this page' });
+    await expectNoA11yViolations();
   });
 
   it('shows the child routes when used as a route element', async () => {

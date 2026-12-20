@@ -4,6 +4,7 @@ import { MockedProvider } from '@apollo/client/testing/react';
 import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { createMemoryRouter, RouterProvider } from 'react-router';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { expectNoA11yViolations } from '../../test/a11y';
 import type { Role } from '../../gql/graphql';
 import { createCache } from '../../lib/apollo';
 import {
@@ -82,6 +83,12 @@ describe('ComposeDialog, writing a new post', () => {
         .map((button) => button.textContent)
         .slice(-3),
     ).toEqual(['Save draft', 'Cancel', 'Publish']);
+  });
+
+  it('passes the axe checks while open', async () => {
+    renderAt('/announcements?compose=new', [feedMock('ALL'), pinnedIdsMock(1)]);
+    await screen.findByRole('dialog', { name: 'New announcement' });
+    await expectNoA11yViolations();
   });
 
   it('ignores ?compose=new for an employee', async () => {

@@ -4,6 +4,7 @@ import { MockedProvider } from '@apollo/client/testing/react';
 import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { createMemoryRouter, RouterProvider } from 'react-router';
 import { describe, expect, it } from 'vitest';
+import { expectNoA11yViolations } from '../../test/a11y';
 import { createCache } from '../../lib/apollo';
 import { companyToday } from '../../lib/dates';
 import {
@@ -57,6 +58,12 @@ describe('Employees page, Directory tab', () => {
     expect(screen.getByRole('table')).not.toHaveAttribute('aria-busy');
     expect(screen.getByText('20 people across 2 departments')).toBeInTheDocument();
     expect(screen.getByText('3 employees')).toHaveAttribute('aria-live', 'polite');
+  });
+
+  it('passes the axe checks with the filters and table loaded', async () => {
+    renderPage('/employees', [filterOptionsMock(), employeesMock({ rows: employeeRows(1, 3) })]);
+    await screen.findByRole('link', { name: 'Person 1' });
+    await expectNoA11yViolations();
   });
 
   it('shows each column, with a dash for someone without a manager', async () => {

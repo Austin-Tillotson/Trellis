@@ -20,6 +20,11 @@
   --border-strong: #2e2e36;
   /** Borders of hovered controls. */
   --border-hover: #3a3a44;
+  /* Form controls (text fields, selects, search, combobox, date, checkbox, radio cards, switch,
+     Markdown editor) are marked out by their border alone, so it meets 3:1 on every surface
+     (WCAG 1.4.11). Decorative borders (cards, tables, dividers) keep --border. */
+  --border-control: #676771;
+  --border-control-hover: #8c8c96;
 
   /* ---------- Colour: text ---------- */
   --text: #ededf0;

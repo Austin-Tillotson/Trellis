@@ -4,6 +4,7 @@ import { MockedProvider } from '@apollo/client/testing/react';
 import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { useState } from 'react';
 import { describe, expect, it } from 'vitest';
+import { expectNoA11yViolations } from '../../test/a11y';
 import { graphql } from '../../gql';
 import type { EmployeeOptionData } from './EmployeeOption';
 import { EmployeePicker } from './EmployeePicker';
@@ -97,6 +98,13 @@ describe('EmployeePicker', () => {
     expect(option).toHaveTextContent('Ravi KumarEngineering Manager·Engineering');
     expect(within(option).getByText('RK')).toHaveAttribute('aria-hidden', 'true');
     expect(screen.getByRole('status')).toHaveTextContent('2 results');
+  });
+
+  it('passes the axe checks with the list open', async () => {
+    renderPicker([candidatesMock(null, [RAVI, HANNAH])]);
+    fireEvent.click(input());
+    await screen.findByRole('option', { name: /Ravi Kumar/ });
+    await expectNoA11yViolations();
   });
 
   it('searches once typing pauses, with the other variables, not on every letter', async () => {

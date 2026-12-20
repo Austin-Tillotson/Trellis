@@ -4,6 +4,7 @@ import { MockedProvider } from '@apollo/client/testing/react';
 import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { createMemoryRouter, RouterProvider } from 'react-router';
 import { afterEach, describe, expect, it, vi } from 'vitest';
+import { expectNoA11yViolations } from '../../test/a11y';
 import { createCache } from '../../lib/apollo';
 import {
   employeeRow,
@@ -114,6 +115,11 @@ describe('EditProfileDialog', () => {
     expect(saveButton).toBeEnabled();
     change(field(dialog, 'Pronouns'), 'she/her ');
     expect(saveButton).toBeDisabled();
+  });
+
+  it('passes the axe checks while open', async () => {
+    await openEditor();
+    await expectNoA11yViolations();
   });
 
   it('saves only what changed, updates the profile and row, and announces it', async () => {

@@ -1,5 +1,6 @@
 import { act, render, screen } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
+import { expectNoA11yViolations } from '../../test/a11y';
 import { OfflineBanner } from './OfflineBanner';
 
 const MESSAGE = 'You’re offline. Changes won’t save until you reconnect.';
@@ -29,6 +30,12 @@ describe('OfflineBanner', () => {
 
     goOnline(true);
     expect(screen.getByRole('status')).toBeEmptyDOMElement();
+  });
+
+  it('passes the axe checks while offline', async () => {
+    render(<OfflineBanner />);
+    goOnline(false);
+    await expectNoA11yViolations();
   });
 
   it('starts with the message when the page opens offline', () => {

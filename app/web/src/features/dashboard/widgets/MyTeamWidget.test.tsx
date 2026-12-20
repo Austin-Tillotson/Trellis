@@ -3,6 +3,7 @@ import { MockedProvider } from '@apollo/client/testing/react';
 import { fireEvent, render, screen, within } from '@testing-library/react';
 import { MemoryRouter } from 'react-router';
 import { describe, expect, it } from 'vitest';
+import { expectNoA11yViolations } from '../../../test/a11y';
 import { JORDAN, LEO, MARCUS, myTeamMock, NINA, SAM, teamPerson } from '../../../test/team';
 import { DASHBOARD_WIDGETS } from '../widgets';
 import { MyTeamWidget } from './MyTeamWidget';
@@ -65,6 +66,12 @@ describe('MyTeamWidget', () => {
       'href',
       `/employees/org/${JORDAN.id}`,
     );
+  });
+
+  it('passes the axe checks once loaded', async () => {
+    renderWidget([myTeamMock()]);
+    await screen.findByRole('region', { name: 'Reports to' });
+    await expectNoA11yViolations();
   });
 
   it('shows the CEO only their team', async () => {

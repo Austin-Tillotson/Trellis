@@ -1,8 +1,9 @@
 import type { MockLink } from '@apollo/client/testing';
 import { MockedProvider } from '@apollo/client/testing/react';
-import { fireEvent, render, screen, within } from '@testing-library/react';
+import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { MemoryRouter } from 'react-router';
 import { afterEach, describe, expect, it, vi } from 'vitest';
+import { expectNoA11yViolations } from '../../../test/a11y';
 import type { AbsenceScope } from '../../../gql/graphql';
 import { pinToday } from '../../../test/timeOff';
 import { DASHBOARD_WIDGETS } from '../widgets';
@@ -89,6 +90,13 @@ describe('WhosOutWidget', () => {
       '/employees/e-sam',
     );
     expect(scope('My team')).toBeChecked();
+  });
+
+  it('passes the axe checks once loaded', async () => {
+    pinToday();
+    renderWidget([whosOutMock('MY_TEAM', TEAM)]);
+    await waitFor(() => expect(card().querySelector('[aria-busy="true"]')).toBeNull());
+    await expectNoA11yViolations();
   });
 
   it('falls back to Everyone when nobody on the team is out, and switches on request', async () => {

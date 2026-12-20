@@ -1,8 +1,9 @@
 import type { MockLink } from '@apollo/client/testing';
 import { MockedProvider } from '@apollo/client/testing/react';
-import { fireEvent, render, screen, within } from '@testing-library/react';
+import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { MemoryRouter } from 'react-router';
 import { afterEach, describe, expect, it, vi } from 'vitest';
+import { expectNoA11yViolations } from '../../../test/a11y';
 import {
   APPROVED_DAY,
   balancesMock,
@@ -62,6 +63,13 @@ describe('TimeOffStatsWidget', () => {
     expect(pending).toHaveAttribute('href', '/time-off');
 
     expect(tile('Request time off')).toHaveAttribute('href', '/time-off?request=new');
+  });
+
+  it('passes the axe checks once loaded', async () => {
+    pinToday();
+    renderWidget([balancesMock(), requestsMock('UPCOMING', [PENDING_TRIP, APPROVED_DAY])]);
+    await waitFor(() => expect(region()).not.toHaveAttribute('aria-busy'));
+    await expectNoA11yViolations();
   });
 
   it('says "None" with no pending requests', async () => {

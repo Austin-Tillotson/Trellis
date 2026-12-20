@@ -14,5 +14,7 @@ export default defineConfig({
   test: {
     environment: 'jsdom',
     setupFiles: ['./src/test/setup.ts'],
+    // Vitest blanks CSS by default; the contrast test reads tokens.css as text (`?raw`).
+    css: { include: [/styles\/tokens\.css/] },
   },
 });

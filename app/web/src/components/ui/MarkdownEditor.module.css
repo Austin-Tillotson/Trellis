@@ -14,14 +14,14 @@
 
 .markdown-editor__frame {
   overflow: hidden;
-  border: 1px solid var(--border);
+  border: 1px solid var(--border-control);
   border-radius: var(--radius-control);
   background: var(--surface);
   transition: border-color var(--duration-fast) var(--ease);
 }
 
 .markdown-editor__frame:hover {
-  border-color: var(--border-hover);
+  border-color: var(--border-control-hover);
 }
 
 /* The frame clips its corners, so it draws the app's focus ring for the writing area. */

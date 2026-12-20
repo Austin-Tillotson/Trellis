@@ -4,6 +4,7 @@ import { MockedProvider } from '@apollo/client/testing/react';
 import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { createMemoryRouter, RouterProvider, useParams } from 'react-router';
 import { describe, expect, it } from 'vitest';
+import { expectNoA11yViolations } from '../../test/a11y';
 import { createCache } from '../../lib/apollo';
 import { adminEmployeesMock, adminFormOptionsMock, adminRow, adminRows } from '../../test/admin';
 import { PEOPLE_OPS } from '../../test/employees';
@@ -70,6 +71,15 @@ describe('Admin › Employees page', () => {
     expect(screen.getByText('Showing 3 of 3')).toHaveAttribute('aria-live', 'polite');
     expect(screen.getByRole('radio', { name: 'Active (3)' })).toBeChecked();
     expect(screen.getByRole('radio', { name: 'Deactivated (2)' })).not.toBeChecked();
+  });
+
+  it('passes the axe checks with the filters and table loaded', async () => {
+    renderPage('/admin/employees', [
+      adminFormOptionsMock(),
+      adminEmployeesMock({ rows: adminRows(1, 3), totalCount: 3 }),
+    ]);
+    await screen.findByRole('link', { name: 'Person 1' });
+    await expectNoA11yViolations();
   });
 
   it('shows each column: email, title, department, manager, role, status and the demo tag', async () => {

@@ -8,14 +8,14 @@
   justify-content: space-between;
   gap: var(--space-3);
   padding: 10px var(--space-3);
-  border: 1px solid var(--border);
+  border: 1px solid var(--border-control);
   border-radius: var(--radius-control);
   background: var(--surface-2);
   cursor: pointer;
 }
 
 .switch:hover {
-  border-color: var(--border-hover);
+  border-color: var(--border-control-hover);
 }
 
 .switch--disabled {
@@ -24,7 +24,7 @@
 }
 
 .switch--disabled:hover {
-  border-color: var(--border);
+  border-color: var(--border-control);
 }
 
 .switch--invalid,

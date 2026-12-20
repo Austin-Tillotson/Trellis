@@ -4,6 +4,7 @@ import { MockedProvider } from '@apollo/client/testing/react';
 import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { createMemoryRouter, RouterProvider } from 'react-router';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { expectNoA11yViolations } from '../../test/a11y';
 import type { EmployeeInput } from '../../gql/graphql';
 import {
   adminEmployeeMock,
@@ -128,6 +129,12 @@ describe('Add employee', () => {
     expect(screen.queryByRole('link', { name: 'View profile' })).not.toBeInTheDocument();
   });
 
+  it('passes the axe checks on a new, empty form', async () => {
+    renderAt('/admin/employees/new', []);
+    await screen.findByRole('heading', { level: 1, name: 'Add employee' });
+    await expectNoA11yViolations();
+  });
+
   it('offers the locations in use as the location is typed', async () => {
     renderAt('/admin/employees/new', []);
     await screen.findByRole('heading', { name: 'Add employee' });
@@ -243,6 +250,12 @@ describe('Edit employee', () => {
     expect(screen.getByRole('combobox', { name: 'Manager' })).toHaveValue('Jordan Reyes');
     expect(field('Work email')).toHaveValue('person1@trellis.dev');
     expect(screen.getByRole('button', { name: 'Save changes' })).toBeEnabled();
+  });
+
+  it('passes the axe checks on an existing record', async () => {
+    renderAt(`/admin/employees/${ID}`, [adminEmployeeMock(ID, RECORD)]);
+    await screen.findByRole('heading', { level: 1, name: 'Person 1' });
+    await expectNoA11yViolations();
   });
 
   it('saves every field and says so, staying on the page', async () => {
@@ -425,6 +438,15 @@ describe('Edit employee', () => {
 });
 
 describe('Leaving with unsaved changes', () => {
+  it('passes the axe checks with the prompt open', async () => {
+    renderAt(`/admin/employees/${ID}`, [adminEmployeeMock(ID, RECORD)]);
+    await screen.findByRole('heading', { name: 'Person 1' });
+    type('Pronouns', 'they/them');
+    fireEvent.click(screen.getByRole('button', { name: 'Cancel' }));
+    await screen.findByRole('dialog', { name: 'Discard your changes?' });
+    await expectNoA11yViolations();
+  });
+
   it('asks first: Keep editing stays, Discard leaves', async () => {
     const router = renderAt(`/admin/employees/${ID}`, [adminEmployeeMock(ID, RECORD)]);
     await screen.findByRole('heading', { name: 'Person 1' });

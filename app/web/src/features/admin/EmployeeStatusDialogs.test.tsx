@@ -4,6 +4,7 @@ import { MockedProvider } from '@apollo/client/testing/react';
 import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { createMemoryRouter, RouterProvider } from 'react-router';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { expectNoA11yViolations } from '../../test/a11y';
 import {
   adminEmployeeMock,
   adminFormOptionsMock,
@@ -153,6 +154,16 @@ describe('Deactivate', () => {
     await screen.findByRole('heading', { level: 1, name: 'Person 1' });
     expect(screen.queryByRole('button', { name: 'Deactivate' })).not.toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'Reactivate' })).not.toBeInTheDocument();
+  });
+
+  it('passes the axe checks with the dialog open', async () => {
+    renderEditor([
+      adminEmployeeMock(ID, RECORD),
+      impactMock({ reports: [REPORT], pending: 1, waiting: 3, upcoming: 2 }),
+    ]);
+    const dialog = await open('Deactivate');
+    await within(dialog).findByText('1 direct report needs a new manager');
+    await expectNoA11yViolations();
   });
 
   it('shows what would change, needs a new manager for the reports, then deactivates', async () => {
@@ -369,6 +380,12 @@ describe('Deactivate', () => {
 });
 
 describe('Reactivate', () => {
+  it('passes the axe checks with the dialog open', async () => {
+    renderEditor([adminEmployeeMock(ID, DEACTIVATED)]);
+    await open('Reactivate');
+    await expectNoA11yViolations();
+  });
+
   it('brings them back under their old manager when that manager is still active', async () => {
     const sent: Record<string, unknown>[] = [];
     renderEditor([

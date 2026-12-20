@@ -4,6 +4,7 @@ import { MockedProvider } from '@apollo/client/testing/react';
 import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { createMemoryRouter, RouterProvider } from 'react-router';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { expectNoA11yViolations } from '../../test/a11y';
 import type { Role } from '../../gql/graphql';
 import { createCache } from '../../lib/apollo';
 import {
@@ -95,6 +96,16 @@ describe('AnnouncementsPage', () => {
     expect(feedLink('Holiday schedule')).not.toHaveAttribute('aria-current');
     expect(feedLink('Holiday schedule')).toHaveTextContent(/^Unread:/);
     expect(operations).not.toContain('MarkAnnouncementRead');
+  });
+
+  it('passes the axe checks with the feed and an open post', async () => {
+    renderAt('/announcements/p-holidays', [
+      demoFeedMock(),
+      postMock(PINNED.id, PINNED),
+      markReadMock(PINNED.id),
+    ]);
+    await screen.findByRole('article', { name: 'Holiday schedule' });
+    await expectNoA11yViolations();
   });
 
   it('shows each item with its dot, excerpt, author, department, age and tag', async () => {

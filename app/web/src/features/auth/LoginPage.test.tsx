@@ -5,6 +5,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { AuthProvider } from '../../lib/auth/AuthProvider';
 import { RedirectIfSignedIn } from '../../lib/auth/RequireAuth';
 import { readSession } from '../../lib/auth/session';
+import { expectNoA11yViolations } from '../../test/a11y';
 import { validSession } from '../../test/auth';
 import { LoginPage } from './LoginPage';
 
@@ -48,6 +49,11 @@ describe('LoginPage', () => {
       expect.stringContaining('Priya Shah'),
     ]);
     expect(roleButton('Jordan Reyes')).toHaveTextContent('Most to explore');
+  });
+
+  it('passes the axe checks', async () => {
+    renderLogin();
+    await expectNoA11yViolations();
   });
 
   it('signs in as the chosen role, then goes to the home page', async () => {

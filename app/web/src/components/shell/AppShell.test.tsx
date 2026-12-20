@@ -4,6 +4,7 @@ import { act, fireEvent, render, screen, within } from '@testing-library/react';
 import { createMemoryRouter } from 'react-router';
 import { RouterProvider } from 'react-router/dom';
 import { describe, expect, it } from 'vitest';
+import { expectNoA11yViolations } from '../../test/a11y';
 import { ViewerQuery } from '../../features/viewer/queries';
 import { AuthProvider } from '../../lib/auth/AuthProvider';
 import { readSession } from '../../lib/auth/session';
@@ -54,6 +55,21 @@ describe('AppShell', () => {
     expect(screen.getByRole('main')).toBeInTheDocument();
     const nav = screen.getByRole('navigation', { name: 'Main' });
     expect(within(nav).getByRole('link', { name: 'Home' })).toHaveAttribute('aria-current', 'page');
+  });
+
+  it('passes the axe checks with the nav, badges and account menu open', async () => {
+    renderShell([viewerMock('MANAGER', 3, 2), myTeamMock()]);
+    const nav = await screen.findByRole('navigation', { name: 'Main' });
+    await within(nav).findByRole('link', { name: 'Time off, 3 waiting for approval' });
+    fireEvent.click(accountButton());
+    await expectNoA11yViolations();
+  });
+
+  it('passes the axe checks with the nav drawer open', async () => {
+    renderShell();
+    await screen.findAllByText('Jordan Reyes');
+    fireEvent.click(screen.getByRole('button', { name: 'Open navigation' }));
+    await expectNoA11yViolations();
   });
 
   it('starts with a skip link that moves focus to the page', async () => {

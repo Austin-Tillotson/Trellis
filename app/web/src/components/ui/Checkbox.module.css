@@ -28,7 +28,7 @@
   justify-content: center;
   width: 16px;
   height: 16px;
-  border: 1px solid var(--border-strong);
+  border: 1px solid var(--border-control);
   border-radius: var(--radius-xs);
   background: var(--surface-2);
   color: var(--accent-ink);
@@ -38,7 +38,7 @@
 }
 
 .checkbox__row:hover .checkbox__box {
-  border-color: var(--border-hover);
+  border-color: var(--border-control-hover);
 }
 
 .checkbox__box--checked,

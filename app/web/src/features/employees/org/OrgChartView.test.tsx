@@ -3,6 +3,7 @@ import type { MockLink } from '@apollo/client/testing';
 import { act, fireEvent, render, screen, within } from '@testing-library/react';
 import { createMemoryRouter, RouterProvider } from 'react-router';
 import { afterEach, describe, expect, it, vi } from 'vitest';
+import { expectNoA11yViolations } from '../../../test/a11y';
 import type { Role } from '../../../gql/graphql';
 import { createCache } from '../../../lib/apollo';
 import { addDays, companyToday } from '../../../lib/dates';
@@ -177,6 +178,12 @@ describe('OrgChartView', () => {
     fireEvent.click(screen.getByRole('button', { name: "Collapse Jordan Reyes's team" }));
     expect(item('Jordan Reyes')).toHaveFocus();
     expect(item('Jordan Reyes').tabIndex).toBe(0);
+  });
+
+  it('passes the axe checks with the tree and a person selected', async () => {
+    renderAt('/employees/org/nina');
+    await screen.findByRole('tree', { name: 'Org chart' });
+    await expectNoA11yViolations();
   });
 
   it('selects with Enter or a click, keeping the search, and Back returns', async () => {
