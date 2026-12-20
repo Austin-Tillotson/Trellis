@@ -48,6 +48,7 @@ const RECORD = {
   deactivatedAt: null,
   hasLogin: false,
   canChangeRole: true,
+  canDeactivate: true,
   manager: JORDAN,
   employee: {
     id: 'e-tom',
@@ -62,6 +63,7 @@ const RECORD = {
     hireDate: '2021-04-12',
     phone: null,
     department: { id: DEPT },
+    manager: { id: JORDAN.id },
   },
 } satisfies AdminEmployeeRecordFieldsFragment;
 
@@ -125,6 +127,30 @@ describe('employeeFormReducer', () => {
     const withManager = employeeFormReducer(withRole, { type: 'setManager', manager: JORDAN });
     expect(withManager.values.manager).toBe(JORDAN);
     expect(withManager.errors).toEqual({});
+  });
+
+  it('takes a manager set outside the form as both its start and its value, keeping edits', () => {
+    const edited = employeeFormReducer(
+      employeeFormReducer(initEmployeeForm(filled()), {
+        type: 'edit',
+        field: 'jobTitle',
+        value: 'Staff Engineer',
+      }),
+      { type: 'fail', errors: { managerId: 'Choose a manager.', jobTitle: 'Too long.' } },
+    );
+    const other = { ...JORDAN, id: 'someone-else', displayName: 'Hannah Lee' };
+    const taken = employeeFormReducer(edited, { type: 'takeManager', manager: other });
+    expect(taken.initial.manager).toBe(other);
+    expect(taken.values.manager).toBe(other);
+    expect(taken.values.jobTitle).toBe('Staff Engineer');
+    expect(taken.errors).toEqual({ jobTitle: 'Too long.' });
+    // Only the job title differs from what's saved.
+    expect(isDirty(taken)).toBe(true);
+    expect(
+      isDirty(
+        employeeFormReducer(taken, { type: 'edit', field: 'jobTitle', value: filled().jobTitle }),
+      ),
+    ).toBe(false);
   });
 
   it('shows problems from a failed save, and starts over from saved values on reset', () => {

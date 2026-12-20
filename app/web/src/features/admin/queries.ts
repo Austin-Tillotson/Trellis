@@ -91,3 +91,38 @@ export const ManagerCandidatesQuery = graphql(`
     }
   }
 `);
+
+/** What deactivating someone would change, from the same queries the mutation runs. */
+export const DeactivationImpactQuery = graphql(`
+  query DeactivationImpact($id: ID!) {
+    deactivationImpact(id: $id) {
+      activeDirectReports {
+        id
+        displayName
+        initials
+        avatarColor
+      }
+      pendingRequestCount
+      waitingOnThemCount
+      upcomingApprovedCount
+    }
+  }
+`);
+
+/** Deactivates someone, moving their direct reports to `reassignReportsTo`. */
+export const DeactivateEmployeeMutation = graphql(`
+  mutation DeactivateEmployee($id: ID!, $reassignReportsTo: ID) {
+    deactivateEmployee(id: $id, reassignReportsTo: $reassignReportsTo) {
+      ...AdminEmployeeRecordFields
+    }
+  }
+`);
+
+/** Reactivates someone, under `managerId` if given, else their old manager. */
+export const ReactivateEmployeeMutation = graphql(`
+  mutation ReactivateEmployee($id: ID!, $managerId: ID) {
+    reactivateEmployee(id: $id, managerId: $managerId) {
+      ...AdminEmployeeRecordFields
+    }
+  }
+`);

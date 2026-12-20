@@ -38,6 +38,7 @@ export const AdminEmployeeRecordFields = graphql(`
     deactivatedAt
     hasLogin
     canChangeRole
+    canDeactivate
     manager {
       id
       displayName
@@ -63,6 +64,10 @@ export const AdminEmployeeRecordFields = graphql(`
       hireDate
       phone
       department {
+        id
+      }
+      # Null when their manager is inactive (AdminEmployee.manager still names them).
+      manager {
         id
       }
     }

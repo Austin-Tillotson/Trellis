@@ -1,4 +1,14 @@
-import { Clock, Mail, MapPin, Network, Pencil, Phone, X, type LucideIcon } from 'lucide-react';
+import {
+  Clock,
+  Mail,
+  MapPin,
+  Network,
+  Pencil,
+  Phone,
+  UserCog,
+  X,
+  type LucideIcon,
+} from 'lucide-react';
 import { useId, type ReactNode, type Ref } from 'react';
 import { Link } from 'react-router';
 import { PersonSummary } from '../../components/employee/PersonSummary';
@@ -25,6 +35,8 @@ type ProfileDetailsProps = {
   onClose?: () => void;
   /** Shows "Edit profile" (on the viewer's own profile only) that calls this. */
   onEdit?: () => void;
+  /** "Edit in Admin" goes here; given only when the viewer is an admin. */
+  adminHref?: string;
   /** The name heading's ID, for an `aria-labelledby` around this. */
   headingId?: string;
   /** The name heading, e.g. to move focus to it when another person is shown. */
@@ -49,6 +61,7 @@ export function ProfileDetails({
   orgChartHref,
   onClose,
   onEdit,
+  adminHref,
   headingId,
   headingRef,
   today = companyToday(),
@@ -125,6 +138,11 @@ export function ProfileDetails({
           <Button icon={Pencil} onClick={onEdit}>
             Edit profile
           </Button>
+        )}
+        {adminHref && (
+          <ButtonLink to={adminHref} variant="ghost" icon={UserCog}>
+            Edit in Admin
+          </ButtonLink>
         )}
       </div>
 

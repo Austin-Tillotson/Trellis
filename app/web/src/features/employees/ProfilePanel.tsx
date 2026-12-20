@@ -6,6 +6,7 @@ import { Drawer } from '../../components/ui/Drawer';
 import { EmptyState } from '../../components/ui/EmptyState';
 import { ErrorState } from '../../components/ui/ErrorState';
 import { useMediaQuery } from '../../lib/useMediaQuery';
+import { useViewer } from '../viewer/useViewer';
 import { EditProfileDialog } from './EditProfileDialog';
 import { ProfileDetails } from './ProfileDetails';
 import styles from './ProfilePanel.module.css';
@@ -36,6 +37,8 @@ export function ProfilePanel({ employeeId }: ProfilePanelProps) {
   const narrow = useMediaQuery(NARROW_SCREEN);
   const headingId = useId();
   const headingRef = useRef<HTMLHeadingElement>(null);
+  // The shell's viewer query, already loaded: admins get "Edit in Admin" on every profile.
+  const isAdmin = useViewer().viewer?.role === 'ADMIN';
 
   const { data, loading, error, refetch } = useQuery(
     EmployeeProfileQuery,
@@ -111,6 +114,7 @@ export function ProfilePanel({ employeeId }: ProfilePanelProps) {
           personHref={directoryLink}
           skillHref={skillLink}
           orgChartHref={`/employees/org/${profile.id}`}
+          adminHref={isAdmin ? `/admin/employees/${encodeURIComponent(profile.id)}` : undefined}
           onClose={narrow ? undefined : close}
           onEdit={() => {
             setStatus('');

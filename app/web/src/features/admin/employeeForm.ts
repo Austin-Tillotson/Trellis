@@ -74,6 +74,11 @@ export type EmployeeFormAction =
   | { type: 'edit'; field: TextFieldName | 'departmentId' | 'hireDate'; value: string }
   | { type: 'setRole'; role: Role }
   | { type: 'setManager'; manager: EmployeeOptionData | null }
+  /**
+   * Their saved manager changed outside the form (reactivated under someone new): the form starts
+   * from it and shows it, so a later save doesn't put the old one back.
+   */
+  | { type: 'takeManager'; manager: EmployeeOptionData | null }
   | { type: 'fail'; errors: FieldErrors; formError?: string | null };
 
 /** What a new employee's form starts with: an employee, hired today; everything else empty. */
@@ -131,6 +136,15 @@ export function employeeFormReducer(
       return change(state, 'role', { role: action.role });
     case 'setManager':
       return change(state, 'managerId', { manager: action.manager });
+    case 'takeManager': {
+      const { managerId: _gone, ...errors } = state.errors;
+      return {
+        ...state,
+        initial: { ...state.initial, manager: action.manager },
+        values: { ...state.values, manager: action.manager },
+        errors,
+      };
+    }
     case 'fail':
       return { ...state, errors: action.errors, formError: action.formError ?? null };
   }

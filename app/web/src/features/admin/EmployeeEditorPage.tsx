@@ -1,6 +1,7 @@
 import { skipToken, useQuery } from '@apollo/client/react';
 import { ArrowLeft } from 'lucide-react';
 import { useState, type ReactNode } from 'react';
+import type { AdminEmployeeRecordFieldsFragment } from '../../gql/graphql';
 import { Link, useLocation, useNavigate, useParams } from 'react-router';
 import { Button } from '../../components/ui/Button';
 import { ButtonLink } from '../../components/ui/ButtonLink';
@@ -11,11 +12,19 @@ import { Pill } from '../../components/ui/Pill';
 import { Skeleton } from '../../components/ui/Skeleton';
 import { statusLabel } from './adminEmployeeList';
 import styles from './EmployeeEditorPage.module.css';
+import { DeactivateEmployeeDialog } from './DeactivateEmployeeDialog';
 import { EmployeeEditorForm } from './EmployeeEditorForm';
+import { ReactivateEmployeeDialog } from './ReactivateEmployeeDialog';
 import { AdminEmployeeFormOptionsQuery, AdminEmployeeQuery } from './queries';
 
-/** A message for one page: "Changes saved" belongs to the person it was said about. */
-type Said = { key: string; text: string };
+/**
+ * A message for one page: "Changes saved" belongs to the person it was said about. `kept` marks
+ * one about their status, which stays while the form has unsaved edits.
+ */
+type Said = { key: string; text: string; kept?: boolean };
+
+/** Which status dialog is open. */
+type StatusDialog = 'deactivate' | 'reactivate' | null;
 
 /** What the page passes itself in navigation state: the form a person just added keeps. */
 type EditorState = { formKey: string };
@@ -42,6 +51,7 @@ export function EmployeeEditorPage() {
   const backTo = `/admin/employees${search}`;
   const [said, setSaid] = useState<Said | null>(null);
   const [lostId, setLostId] = useState<string | null>(null);
+  const [dialog, setDialog] = useState<StatusDialog>(null);
 
   // Each visit to "Add employee" gets a fresh form, keyed by its history entry. The person it
   // adds keeps that form: the key travels to their page in the navigation's state, so the form
@@ -114,9 +124,21 @@ export function EmployeeEditorPage() {
           </Pill>
         }
         actions={
-          record.status === 'ACTIVE' && (
-            <ButtonLink to={`/employees/${encodeURIComponent(record.id)}`}>View profile</ButtonLink>
-          )
+          <>
+            {record.status === 'ACTIVE' && (
+              <ButtonLink to={`/employees/${encodeURIComponent(record.id)}`}>
+                View profile
+              </ButtonLink>
+            )}
+            {/* One button whatever it says, so focus comes back to it when a dialog closes. */}
+            {(record.status === 'DEACTIVATED' || record.canDeactivate) && (
+              <Button
+                onClick={() => setDialog(record.status === 'ACTIVE' ? 'deactivate' : 'reactivate')}
+              >
+                {record.status === 'ACTIVE' ? 'Deactivate' : 'Reactivate'}
+              </Button>
+            )}
+          </>
         }
       />
     ) : (
@@ -130,6 +152,7 @@ export function EmployeeEditorPage() {
         locations={options.data.adminEmployeeFormOptions.locations}
         backTo={backTo}
         status={said?.key === formKey ? said.text : ''}
+        statusKept={said?.key === formKey && said.kept === true}
         onCreated={(id) => {
           setSaid({ key: formKey, text: 'Employee added' });
           // Replaces "Add employee" in the history: Back then goes to the list, rather than
@@ -145,11 +168,35 @@ export function EmployeeEditorPage() {
     );
   }
 
+  /** After a deactivate or reactivate: close, and say so (the cache already has the record). */
+  const statusChanged = (changed: AdminEmployeeRecordFieldsFragment) => {
+    setDialog(null);
+    const done = changed.status === 'ACTIVE' ? 'reactivated' : 'deactivated';
+    setSaid({ key: formKey, text: `${changed.employee.displayName} ${done}`, kept: true });
+  };
+  const statusDialogProps = record && {
+    record,
+    onClose: () => setDialog(null),
+    onDone: statusChanged,
+    // The record changed meanwhile (already deactivated, say): show what's true now.
+    onStale: () => void person.refetch(),
+    onNotFound: () => {
+      setDialog(null);
+      setLostId(record.id);
+    },
+  };
+
   return (
     <div className={styles['employee-editor']}>
       {back}
       {header}
       {body}
+      {statusDialogProps && (
+        <>
+          <DeactivateEmployeeDialog open={dialog === 'deactivate'} {...statusDialogProps} />
+          <ReactivateEmployeeDialog open={dialog === 'reactivate'} {...statusDialogProps} />
+        </>
+      )}
     </div>
   );
 }

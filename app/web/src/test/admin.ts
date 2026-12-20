@@ -135,6 +135,7 @@ export function adminRecord(n: number, overrides: RecordOverrides = {}) {
     deactivatedAt: null,
     hasLogin: false,
     canChangeRole: true,
+    canDeactivate: true,
     manager: JORDAN_OPTION,
     ...rest,
     employee: {
@@ -151,6 +152,11 @@ export function adminRecord(n: number, overrides: RecordOverrides = {}) {
       hireDate: '2021-04-12',
       phone: null,
       department: { __typename: 'Department' as const, id: ENGINEERING.id },
+      // The employee's own manager link: null when that manager is inactive or there's none.
+      manager:
+        rest.manager === null
+          ? null
+          : { __typename: 'Employee' as const, id: (rest.manager ?? JORDAN_OPTION).id },
       ...employee,
     },
   };

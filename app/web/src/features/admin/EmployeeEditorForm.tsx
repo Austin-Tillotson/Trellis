@@ -62,8 +62,13 @@ type EmployeeEditorFormProps = {
   locations: readonly string[];
   /** The list to go back to, with its filters. Cancel goes there. */
   backTo: string;
-  /** "Employee added" or "Changes saved", shown and read out in the footer until the next edit. */
+  /**
+   * Read out and shown in the footer: "Employee added" or "Changes saved", until the next edit;
+   * "Ravi Kumar deactivated", which isn't about the form, stays even with edits pending.
+   */
   status: string;
+  /** Whether `status` stays while the form has unsaved edits. */
+  statusKept?: boolean;
   /** After someone is added: open their page and say so. */
   onCreated: (id: string) => void;
   /** After changes are saved, to say so. */
@@ -87,6 +92,7 @@ export function EmployeeEditorForm({
   locations,
   backTo,
   status,
+  statusKept = false,
   onCreated,
   onSaved,
   onNotFound,
@@ -103,6 +109,14 @@ export function EmployeeEditorForm({
   const bannerRef = useRef<HTMLParagraphElement>(null);
   // Lets the page for a person just added open without the discard prompt.
   const allowNextRef = useRef(false);
+
+  // The saved manager can change outside the form (reactivated under someone new): take it.
+  const savedManagerId = record?.manager?.id ?? null;
+  const [seenManagerId, setSeenManagerId] = useState(savedManagerId);
+  if (savedManagerId !== seenManagerId) {
+    setSeenManagerId(savedManagerId);
+    if (record) dispatch({ type: 'takeManager', manager: recordValues(record).manager });
+  }
 
   const { values, errors } = state;
   const dirty = isDirty(state);
@@ -310,7 +324,7 @@ export function EmployeeEditorForm({
 
       <div className={styles['employee-editor-form__footer']}>
         <p role="status" className={styles['employee-editor-form__status']}>
-          {dirty ? '' : status}
+          {dirty && !statusKept ? '' : status}
         </p>
         <Button onClick={() => void navigate(backTo)}>Cancel</Button>
         <Button type="submit" form={formId} variant="primary" loading={saving}>

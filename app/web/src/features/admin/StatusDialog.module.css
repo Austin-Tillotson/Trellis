@@ -1,0 +1,64 @@
+/* Status-dialog block: the body of the deactivate and reactivate dialogs. */
+.status-dialog {
+  display: grid;
+  gap: var(--space-3);
+}
+
+.status-dialog__text {
+  margin: 0;
+  color: var(--text-2);
+  line-height: var(--leading);
+}
+
+.status-dialog__strong {
+  margin: 0;
+  color: var(--text);
+  font-weight: var(--weight-semibold);
+}
+
+.status-dialog__banner {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-2);
+  margin: 0;
+  padding: 10px var(--space-3);
+  border: 1px solid var(--danger-border);
+  border-radius: var(--radius-control);
+  background: var(--danger-soft);
+  color: var(--danger-text);
+}
+
+.status-dialog__reports {
+  display: grid;
+  gap: var(--space-2);
+}
+
+/* The direct reports who need a new manager. */
+.status-dialog__people {
+  display: grid;
+  gap: var(--space-1);
+  margin: 0 0 var(--space-1);
+  padding: 0;
+  list-style: none;
+}
+
+.status-dialog__person {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  color: var(--text);
+  font-size: var(--text-md);
+}
+
+.status-dialog__problem {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-3);
+  align-items: center;
+  justify-content: space-between;
+}
+
+.status-dialog__loading {
+  display: grid;
+  gap: var(--space-2);
+}

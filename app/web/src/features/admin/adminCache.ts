@@ -31,3 +31,16 @@ export function forgetOrgData(cache: ApolloCache) {
   for (const fieldName of ORG_FIELDS) cache.evict({ id: 'ROOT_QUERY', fieldName });
   cache.gc();
 }
+
+/**
+ * Drops the cached admin records of these people, so their editors load them again: for the
+ * reports a deactivation moved to a new manager. Only those, as dropping every record would
+ * remount the open editor's form.
+ */
+export function forgetAdminRecords(cache: ApolloCache, ids: readonly string[]) {
+  for (const id of ids) {
+    cache.evict({ id: cache.identify({ __typename: 'AdminEmployee', id }) });
+    cache.evict({ id: 'ROOT_QUERY', fieldName: 'adminEmployee', args: { id } });
+  }
+  cache.gc();
+}
