@@ -6,7 +6,11 @@ import {
   AdminEmployeesQuery,
 } from '../features/admin/queries';
 import { PAGE_SIZE } from '../features/admin/useAdminEmployees';
-import type { AdminEmployeeFilter, AdminEmployeeRowFieldsFragment } from '../gql/graphql';
+import type {
+  AdminEmployeeFilter,
+  AdminEmployeeRecordFieldsFragment,
+  AdminEmployeeRowFieldsFragment,
+} from '../gql/graphql';
 import { ENGINEERING, PEOPLE_OPS } from './employees';
 
 /** A row of the admin table for employee number `n`: active, no login, an employee. */
@@ -46,11 +50,14 @@ export function adminRows(from: number, to: number): AdminEmployeeRowFieldsFragm
 export function adminFormOptionsMock(): MockLink.MockedResponse {
   return {
     request: { query: AdminEmployeeFormOptionsQuery },
+    // Saves refetch it, so it answers any number of times.
+    maxUsageCount: Number.POSITIVE_INFINITY,
     result: {
       data: {
         adminEmployeeFormOptions: {
           __typename: 'AdminEmployeeFormOptions',
           departments: [ENGINEERING, PEOPLE_OPS],
+          locations: ['Denver', 'Remote'],
         },
       },
     },
@@ -94,23 +101,68 @@ export function adminEmployeesMock({
   };
 }
 
-/** A mock answering `adminEmployee` for `id` with `record` (null: nobody has that ID). */
+/** Jordan, as the manager picker and a record show him. */
+export const JORDAN_OPTION = {
+  __typename: 'Employee',
+  id: '40da39aa-1d68-5ed9-87b0-2b50983c650a',
+  displayName: 'Jordan Reyes',
+  initials: 'JR',
+  avatarColor: '#7c83ff',
+  jobTitle: 'Engineering Manager',
+  department: {
+    __typename: 'Department',
+    id: ENGINEERING.id,
+    name: 'Engineering',
+    color: '#7c83ff',
+  },
+} as const;
+
+type RecordOverrides = Partial<Omit<AdminEmployeeRecordFieldsFragment, 'employee' | 'manager'>> & {
+  employee?: Partial<AdminEmployeeRecordFieldsFragment['employee']>;
+  manager?: AdminEmployeeRecordFieldsFragment['manager'];
+};
+
+/** Employee number `n`'s whole record, as the editor loads it: active, under Jordan. */
+export function adminRecord(n: number, overrides: RecordOverrides = {}) {
+  const { id } = adminRow(n);
+  const { employee, ...rest } = overrides;
+  return {
+    __typename: 'AdminEmployee' as const,
+    id,
+    email: `person${n}@trellis.dev`,
+    role: 'EMPLOYEE' as const,
+    status: 'ACTIVE' as const,
+    deactivatedAt: null,
+    hasLogin: false,
+    canChangeRole: true,
+    manager: JORDAN_OPTION,
+    ...rest,
+    employee: {
+      __typename: 'Employee' as const,
+      id,
+      isViewer: false,
+      firstName: 'Person',
+      lastName: String(n),
+      preferredName: null,
+      pronouns: null,
+      displayName: `Person ${n}`,
+      jobTitle: 'Software Engineer',
+      location: 'Denver',
+      hireDate: '2021-04-12',
+      phone: null,
+      department: { __typename: 'Department' as const, id: ENGINEERING.id },
+      ...employee,
+    },
+  };
+}
+
+/** A mock answering `adminEmployee(id)` with a record, or null for an ID that matches nobody. */
 export function adminEmployeeMock(
   id: string,
-  record: { displayName: string; status?: 'ACTIVE' | 'DEACTIVATED'; deactivatedAt?: string } | null,
+  record: ReturnType<typeof adminRecord> | null,
 ): MockLink.MockedResponse {
   return {
     request: { query: AdminEmployeeQuery, variables: { id } },
-    result: {
-      data: {
-        adminEmployee: record && {
-          __typename: 'AdminEmployee',
-          id,
-          status: record.status ?? 'ACTIVE',
-          deactivatedAt: record.deactivatedAt ?? null,
-          employee: { __typename: 'Employee', id, displayName: record.displayName },
-        },
-      },
-    },
+    result: { data: { adminEmployee: record } },
   };
 }

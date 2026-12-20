@@ -29,7 +29,8 @@ describe('DateField', () => {
 
   it('reports the new ISO date, and an empty string when cleared', () => {
     const onChange = vi.fn();
-    render(<DateField label="To" value="2027-02-15" onChange={onChange} />);
+    render(<DateField id="to" label="To" value="2027-02-15" onChange={onChange} />);
+    expect(screen.getByLabelText('To')).toHaveAttribute('id', 'to');
     const input = screen.getByLabelText('To');
     fireEvent.change(input, { target: { value: '2027-02-19' } });
     fireEvent.change(input, { target: { value: '' } });
@@ -133,6 +134,36 @@ describe('RadioCards', () => {
       screen.getAllByRole('radio').every((radio) => !(radio as HTMLInputElement).checked),
     ).toBe(true);
     expect(screen.getByRole('group', { name: 'Type' })).toHaveAccessibleDescription('Pick a type.');
+  });
+
+  it('gives its ID to the chosen radio (else the first), to move focus to the group', () => {
+    const { rerender } = render(
+      <RadioCards id="type" legend="Type" options={OPTIONS} value="SICK" onChange={() => {}} />,
+    );
+    expect(screen.getByRole('radio', { name: 'Sick' })).toHaveAttribute('id', 'type');
+    rerender(
+      <RadioCards id="type" legend="Type" options={OPTIONS} value={null} onChange={() => {}} />,
+    );
+    expect(screen.getByRole('radio', { name: 'Vacation' })).toHaveAttribute('id', 'type');
+  });
+
+  it('can be locked, saying why', () => {
+    const onChange = vi.fn();
+    render(
+      <RadioCards
+        legend="Type"
+        options={OPTIONS}
+        value="VACATION"
+        onChange={onChange}
+        disabled
+        hint="Locked for now."
+      />,
+    );
+    const group = screen.getByRole('group', { name: 'Type' });
+    expect(group).toBeDisabled();
+    expect(group).toHaveAccessibleDescription('Locked for now.');
+    for (const radio of within(group).getAllByRole('radio')) expect(radio).toBeDisabled();
+    expect(screen.getByRole('radio', { name: 'Vacation' })).toBeChecked();
   });
 });
 

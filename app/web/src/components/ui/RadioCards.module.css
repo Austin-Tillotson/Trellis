@@ -67,6 +67,26 @@
   font-size: var(--text-sm);
 }
 
+.radio-cards__hint {
+  margin: 0;
+  color: var(--text-3);
+  font-size: var(--text-sm);
+}
+
+/* Locked: the cards show the choice, faded, and don't react to the pointer. */
+.radio-cards--disabled .radio-cards__card {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+.radio-cards--disabled .radio-cards__card:hover {
+  border-color: var(--border);
+}
+
+.radio-cards--disabled .radio-cards__card--checked:hover {
+  border-color: var(--accent);
+}
+
 .radio-cards__error {
   margin: 0;
   color: var(--danger-text);

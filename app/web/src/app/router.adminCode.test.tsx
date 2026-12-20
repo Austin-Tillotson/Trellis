@@ -9,16 +9,16 @@ import { AuthProvider } from '../lib/auth/AuthProvider';
 import { signInForTest } from '../test/auth';
 import { viewerMock } from '../test/viewer';
 
-const loaded = vi.hoisted(() => ({ list: 0, standIn: 0 }));
+const loaded = vi.hoisted(() => ({ list: 0, editor: 0 }));
 
 vi.mock('../features/admin/AdminEmployeesPage', () => {
   loaded.list += 1;
   return { AdminEmployeesPage: () => <h1>Admin list</h1> };
 });
 
-vi.mock('../features/admin/AdminEmployeeStandInPage', () => {
-  loaded.standIn += 1;
-  return { AdminEmployeeStandInPage: () => <h1>Admin editor</h1> };
+vi.mock('../features/admin/EmployeeEditorPage', () => {
+  loaded.editor += 1;
+  return { EmployeeEditorPage: () => <h1>Admin editor</h1> };
 });
 
 // Imported after the mocks are registered (vi.mock is hoisted above every import).
@@ -48,7 +48,7 @@ describe('admin page code', () => {
     expect(
       await screen.findByRole('heading', { name: 'You don’t have access to this page' }),
     ).toBeInTheDocument();
-    expect(loaded).toEqual({ list: 0, standIn: 0 });
+    expect(loaded).toEqual({ list: 0, editor: 0 });
   });
 
   it('loads the list for an admin', async () => {
@@ -57,9 +57,9 @@ describe('admin page code', () => {
     expect(loaded.list).toBe(1);
   });
 
-  it('loads the editor stand-in for an admin', async () => {
+  it('loads the editor for an admin', async () => {
     renderAs('ADMIN', '/admin/employees/new');
     expect(await screen.findByRole('heading', { name: 'Admin editor' })).toBeInTheDocument();
-    expect(loaded.standIn).toBe(1);
+    expect(loaded.editor).toBe(1);
   });
 });

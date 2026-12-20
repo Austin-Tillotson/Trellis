@@ -29,7 +29,7 @@ export const AdminEmployeesQuery = graphql(`
   }
 `);
 
-/** The choices the admin pages offer: every department, by name. */
+/** The choices the admin pages offer: every department, by name, and the locations in use. */
 export const AdminEmployeeFormOptionsQuery = graphql(`
   query AdminEmployeeFormOptions {
     adminEmployeeFormOptions {
@@ -39,24 +39,34 @@ export const AdminEmployeeFormOptionsQuery = graphql(`
         slug
         color
       }
+      locations
     }
   }
 `);
 
-/**
- * One employee's record, for the editor's header. Null for an ID that matches nobody. (2.5.7
- * adds the form's fields.)
- */
+/** One employee's record, for the editor. Null for an ID that matches nobody. */
 export const AdminEmployeeQuery = graphql(`
   query AdminEmployee($id: ID!) {
     adminEmployee(id: $id) {
-      id
-      status
-      deactivatedAt
-      employee {
-        id
-        displayName
-      }
+      ...AdminEmployeeRecordFields
+    }
+  }
+`);
+
+/** Adds an employee; the result is their record, to open in the editor. */
+export const CreateEmployeeMutation = graphql(`
+  mutation CreateEmployee($input: EmployeeInput!) {
+    createEmployee(input: $input) {
+      ...AdminEmployeeRecordFields
+    }
+  }
+`);
+
+/** Replaces every field of an employee's record (the last save wins). */
+export const UpdateEmployeeMutation = graphql(`
+  mutation UpdateEmployee($id: ID!, $input: EmployeeInput!) {
+    updateEmployee(id: $id, input: $input) {
+      ...AdminEmployeeRecordFields
     }
   }
 `);

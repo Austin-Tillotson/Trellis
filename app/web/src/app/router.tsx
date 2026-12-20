@@ -37,8 +37,8 @@ function lazyPage(load: () => Promise<ComponentType>) {
 const ADMIN_EMPLOYEES_PAGE = lazyPage(
   async () => (await import('../features/admin/AdminEmployeesPage')).AdminEmployeesPage,
 );
-const ADMIN_EMPLOYEE_STAND_IN = lazyPage(
-  async () => (await import('../features/admin/AdminEmployeeStandInPage')).AdminEmployeeStandInPage,
+const ADMIN_EMPLOYEE_EDITOR = lazyPage(
+  async () => (await import('../features/admin/EmployeeEditorPage')).EmployeeEditorPage,
 );
 
 /** The route table. Exported separately so tests can mount it in a memory router. */
@@ -124,9 +124,12 @@ export const routes: RouteObject[] = [
             element: <RequireRole roles={['ADMIN']} />,
             children: [
               { path: 'employees', element: ADMIN_EMPLOYEES_PAGE },
-              // Until 2.5.7, both editor routes show a stand-in.
-              { path: 'employees/new', element: ADMIN_EMPLOYEE_STAND_IN },
-              { path: 'employees/:employeeId', element: ADMIN_EMPLOYEE_STAND_IN },
+              // Both editor routes share one page, which stays mounted from "Add employee" to
+              // the page of the person just added (see EmployeeEditorPage).
+              {
+                element: ADMIN_EMPLOYEE_EDITOR,
+                children: [{ path: 'employees/new' }, { path: 'employees/:employeeId' }],
+              },
             ],
           },
         ],

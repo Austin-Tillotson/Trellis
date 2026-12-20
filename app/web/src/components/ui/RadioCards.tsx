@@ -18,6 +18,15 @@ type RadioCardsProps<V extends string> = {
   onChange: (value: V) => void;
   /** A problem with the choice, shown under the cards. */
   error?: string;
+  /** Help shown under the cards, e.g. why they're locked. */
+  hint?: ReactNode;
+  /** Locks the choice: the cards show it but can't change it. */
+  disabled?: boolean;
+  /**
+   * An ID for the radio that takes focus first (the chosen one, else the first), so focus can be
+   * moved to the group, e.g. to a problem with it.
+   */
+  id?: string;
   className?: string;
 };
 
@@ -32,14 +41,29 @@ export function RadioCards<V extends string>({
   value,
   onChange,
   error,
+  hint,
+  disabled = false,
+  id,
   className,
 }: RadioCardsProps<V>) {
   const name = useId();
+  const hintId = `${name}-hint`;
   const errorId = `${name}-error`;
+  const describedBy = [hint && hintId, error && errorId].filter(Boolean).join(' ') || undefined;
+  // The radio Tab reaches first: the chosen one, or the first when none is.
+  const focusIndex = Math.max(
+    0,
+    options.findIndex((option) => option.value === value),
+  );
   return (
     <fieldset
-      className={classNames(styles['radio-cards'], className)}
-      aria-describedby={error ? errorId : undefined}
+      className={classNames(
+        styles['radio-cards'],
+        disabled && styles['radio-cards--disabled'],
+        className,
+      )}
+      disabled={disabled}
+      aria-describedby={describedBy}
     >
       <legend className={styles['radio-cards__legend']}>{legend}</legend>
       <div className={styles['radio-cards__options']}>
@@ -57,6 +81,7 @@ export function RadioCards<V extends string>({
               )}
             >
               <input
+                id={index === focusIndex ? id : undefined}
                 type="radio"
                 name={name}
                 value={option.value}
@@ -78,6 +103,11 @@ export function RadioCards<V extends string>({
           );
         })}
       </div>
+      {hint && (
+        <p id={hintId} className={styles['radio-cards__hint']}>
+          {hint}
+        </p>
+      )}
       {error && (
         <p id={errorId} className={styles['radio-cards__error']}>
           {error}

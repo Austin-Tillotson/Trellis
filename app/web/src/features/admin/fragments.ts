@@ -27,3 +27,44 @@ export const AdminEmployeeRowFields = graphql(`
     }
   }
 `);
+
+/** An employee's whole record, as the editor shows and saves it. */
+export const AdminEmployeeRecordFields = graphql(`
+  fragment AdminEmployeeRecordFields on AdminEmployee {
+    id
+    email
+    role
+    status
+    deactivatedAt
+    hasLogin
+    canChangeRole
+    manager {
+      id
+      displayName
+      initials
+      avatarColor
+      jobTitle
+      department {
+        id
+        name
+        color
+      }
+    }
+    employee {
+      id
+      isViewer
+      firstName
+      lastName
+      preferredName
+      pronouns
+      displayName
+      jobTitle
+      location
+      hireDate
+      phone
+      department {
+        id
+      }
+    }
+  }
+`);

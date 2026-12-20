@@ -1,10 +1,11 @@
-/* Admin-stand-in block: the editor's placeholder until 2.5.7. */
-.admin-stand-in {
+/* Employee-editor block: the back link, the header, then the form, in one column. */
+.employee-editor {
+  max-width: 760px;
   min-width: 0;
 }
 
 /* "← Employees", above the header. */
-.admin-stand-in__back {
+.employee-editor__back {
   display: inline-flex;
   gap: var(--space-1);
   align-items: center;
@@ -14,16 +15,24 @@
   text-decoration: none;
 }
 
-.admin-stand-in__back:hover {
+.employee-editor__back:hover {
   color: var(--text);
 }
 
-.admin-stand-in__text {
+.employee-editor__text {
   margin: 0;
   color: var(--text-2);
 }
 
-.admin-stand-in__loading {
+.employee-editor__problem {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-3);
+  align-items: center;
+  justify-content: space-between;
+}
+
+.employee-editor__loading {
   display: grid;
   gap: var(--space-2);
   margin-bottom: var(--space-6);

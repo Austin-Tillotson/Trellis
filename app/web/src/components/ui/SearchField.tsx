@@ -1,18 +1,10 @@
 import { Search, X } from 'lucide-react';
-import {
-  useEffect,
-  useId,
-  useImperativeHandle,
-  useMemo,
-  useRef,
-  useState,
-  type KeyboardEvent,
-  type Ref,
-} from 'react';
+import { useId, useImperativeHandle, useRef, type Ref } from 'react';
 import { classNames } from '../../lib/classNames';
 import { Icon } from './Icon';
 import styles from './SearchField.module.css';
-import { matchSuggestions } from './suggestions';
+import { SuggestionList } from './SuggestionList';
+import { useListAutocomplete } from './useListAutocomplete';
 
 type SearchFieldProps = {
   value: string;
@@ -40,9 +32,9 @@ type SearchFieldProps = {
  * A search box with a search icon and, once there's text, a clear button. The label is visually
  * hidden (the placeholder and icon say what it is), but screen readers still read it.
  *
- * With `suggestions` it follows the WAI-ARIA combobox pattern with list autocomplete: matches
- * drop down under the box, ↓ and ↑ highlight one while focus stays in the box, Enter or a click
- * picks it, and Escape closes the list (a second Escape clears the box).
+ * With `suggestions` it follows the WAI-ARIA combobox pattern with list autocomplete (see
+ * {@link useListAutocomplete}, shared with `TextField`): Escape closes the list, and a second
+ * Escape clears the box.
  */
 export function SearchField({
   value,
@@ -55,76 +47,25 @@ export function SearchField({
   onPick,
 }: SearchFieldProps) {
   const id = useId();
-  const listId = useId();
   const inputRef = useRef<HTMLInputElement>(null);
-  const listRef = useRef<HTMLUListElement>(null);
   useImperativeHandle(ref, () => inputRef.current as HTMLInputElement, []);
-
-  const [open, setOpen] = useState(false);
-  const [highlighted, setHighlighted] = useState(-1);
-  const matches = useMemo(
-    () => (suggestions ? matchSuggestions(suggestions, value) : []),
-    [suggestions, value],
-  );
-  const listOpen = open && matches.length > 0;
-  // The text can change from outside (a clear, a pick), leaving an old index past the end.
-  const active = listOpen && highlighted < matches.length ? highlighted : -1;
-  const optionId = (index: number) => `${listId}-${index}`;
-
-  // Keep the highlighted option in view when the list scrolls.
-  useEffect(() => {
-    if (active < 0) return;
-    // scrollIntoView is missing in jsdom.
-    listRef.current?.children[active]?.scrollIntoView?.({ block: 'nearest' });
-  }, [active]);
-
-  function close() {
-    setOpen(false);
-    setHighlighted(-1);
-  }
-
-  function pick(suggestion: string) {
-    onChange(suggestion);
-    onPick?.(suggestion);
-    close();
-  }
+  const autocomplete = useListAutocomplete({
+    value,
+    onChange,
+    suggestions,
+    onPick,
+    // A second Escape clears the box.
+    onEscapeWhileClosed: () => {
+      if (value) onChange('');
+    },
+  });
+  const { onType, ...comboboxProps } = autocomplete.inputProps ?? {};
 
   function clear() {
     onChange('');
-    close();
+    autocomplete.close();
     // The clear button disappears, so keep focus somewhere useful.
     inputRef.current?.focus();
-  }
-
-  function onKeyDown(event: KeyboardEvent<HTMLInputElement>) {
-    if (!suggestions) return;
-    switch (event.key) {
-      case 'ArrowDown':
-        if (matches.length === 0) return;
-        event.preventDefault();
-        setOpen(true);
-        setHighlighted(listOpen ? (active + 1) % matches.length : 0);
-        return;
-      case 'ArrowUp':
-        if (!listOpen) return;
-        event.preventDefault();
-        setHighlighted(active <= 0 ? matches.length - 1 : active - 1);
-        return;
-      case 'Enter':
-        // With nothing highlighted, Enter submits the form as usual.
-        if (active < 0) return;
-        event.preventDefault();
-        pick(matches[active]!);
-        return;
-      case 'Escape':
-        event.preventDefault();
-        if (listOpen) close();
-        else if (value) onChange('');
-        return;
-      case 'Tab':
-        close();
-        return;
-    }
   }
 
   return (
@@ -141,48 +82,13 @@ export function SearchField({
         value={value}
         placeholder={placeholder}
         autoComplete="off"
-        {...(suggestions && {
-          role: 'combobox',
-          'aria-autocomplete': 'list' as const,
-          'aria-expanded': listOpen,
-          'aria-controls': listId,
-          'aria-activedescendant': active >= 0 ? optionId(active) : undefined,
-        })}
+        {...comboboxProps}
         onChange={(event) => {
           onChange(event.target.value);
-          setOpen(true);
-          setHighlighted(-1);
+          onType?.();
         }}
-        onKeyDown={onKeyDown}
-        onBlur={close}
       />
-      {listOpen && (
-        <ul
-          ref={listRef}
-          id={listId}
-          role="listbox"
-          aria-label="Suggestions"
-          className={styles['search-field__suggestions']}
-        >
-          {matches.map((suggestion, index) => (
-            <li
-              key={suggestion}
-              id={optionId(index)}
-              role="option"
-              aria-selected={index === active}
-              className={classNames(
-                styles['search-field__suggestion'],
-                index === active && styles['search-field__suggestion--active'],
-              )}
-              // Keep focus in the box, so it doesn't blur (and close the list) before the click.
-              onMouseDown={(event) => event.preventDefault()}
-              onClick={() => pick(suggestion)}
-            >
-              {suggestion}
-            </li>
-          ))}
-        </ul>
-      )}
+      <SuggestionList autocomplete={autocomplete} />
       {value && (
         <button
           type="button"
