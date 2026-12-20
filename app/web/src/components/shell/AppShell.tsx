@@ -3,6 +3,7 @@ import { Outlet } from 'react-router';
 import { useRefreshCountsWhenVisible, useViewer } from '../../features/viewer/useViewer';
 import styles from './AppShell.module.css';
 import { MobileNavDrawer } from './MobileNavDrawer';
+import { OfflineBanner } from './OfflineBanner';
 import { Sidebar } from './Sidebar';
 import { Topbar } from './Topbar';
 
@@ -11,7 +12,8 @@ import { Topbar } from './Topbar';
  * Loads the signed-in person (the `me` query) once, for the sidebar and the account menu, and
  * asks again when the window comes back into view, so the nav badges (approvals, unread posts)
  * stay current.
- * Below 760px the sidebar moves into a drawer opened from the top bar.
+ * Below 760px the sidebar moves into a drawer opened from the top bar. While the browser is
+ * offline, a banner above the page says so.
  */
 export function AppShell() {
   const viewerState = useViewer();
@@ -44,6 +46,7 @@ export function AppShell() {
           drawerId={drawerId}
         />
         <main id="main" ref={mainRef} tabIndex={-1} className={styles['shell__content']}>
+          <OfflineBanner />
           <Outlet />
         </main>
       </div>
