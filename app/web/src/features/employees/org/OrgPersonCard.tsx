@@ -1,5 +1,5 @@
 import { useQuery } from '@apollo/client/react';
-import { Target, User, X } from 'lucide-react';
+import { RefreshCw, Target, User, X } from 'lucide-react';
 import { useId, type ReactNode } from 'react';
 import { DepartmentLabel } from '../../../components/employee/DepartmentLabel';
 import { AbsencePill } from '../../../components/time-off/AbsencePill';
@@ -48,7 +48,7 @@ export function OrgPersonCard({
   today,
 }: OrgPersonCardProps) {
   const headingId = useId();
-  const { data, error } = useQuery(OrgPersonQuery, { variables: { id: person.id } });
+  const { data, error, refetch } = useQuery(OrgPersonQuery, { variables: { id: person.id } });
   // Each person gets a card of their own (the parent keys it by ID), so `data` is always theirs.
   // `employee` is null if they left after the chart loaded: shown as "Unavailable", like an error.
   const details = data?.employee ?? undefined;
@@ -108,6 +108,20 @@ export function OrgPersonCard({
         <dt>Team</dt>
         <dd>{loaded((d) => describeTeam(d.teamSize, d.directReportCount))}</dd>
       </dl>
+      {error && !data && (
+        <div role="alert" className={styles['org-person-card__problem']}>
+          Couldn’t load all details.
+          <Button
+            size="sm"
+            variant="ghost"
+            icon={RefreshCw}
+            // A failed retry shows up in `error` again, so its promise can be ignored.
+            onClick={() => void refetch().catch(() => undefined)}
+          >
+            Retry
+          </Button>
+        </div>
+      )}
       <div className={styles['org-person-card__actions']}>
         <ButtonLink to={`/employees/${person.id}`} icon={User} size="sm">
           Full profile

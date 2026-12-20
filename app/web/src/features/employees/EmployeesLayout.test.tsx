@@ -1,7 +1,7 @@
 import { ApolloLink } from '@apollo/client';
 import { MockLink } from '@apollo/client/testing';
 import { MockedProvider } from '@apollo/client/testing/react';
-import { act, fireEvent, render, screen } from '@testing-library/react';
+import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { createMemoryRouter, RouterProvider } from 'react-router';
 import { describe, expect, it } from 'vitest';
 import { createCache } from '../../lib/apollo';
@@ -59,6 +59,17 @@ describe('EmployeesLayout', () => {
     expect(router.state.location.pathname).toBe('/employees');
     expect(await screen.findByRole('link', { name: 'Person 1' })).toBeInTheDocument();
     expect(tab('Directory')).toHaveAttribute('aria-current', 'page');
+  });
+
+  it('drops the header counts, not shimmering for good, when the filter options fail', async () => {
+    renderAt('/employees', [
+      { ...filterOptionsMock(), result: undefined, error: new Error('Network error') },
+      employeesMock({ rows: employeeRows(1, 2) }),
+    ]);
+    // The directory still loads without the options.
+    expect(await screen.findByRole('link', { name: 'Person 1' })).toBeInTheDocument();
+    const header = screen.getByRole('heading', { level: 1, name: 'Employees' }).closest('header')!;
+    await waitFor(() => expect(header.querySelector('p, [aria-hidden="true"]')).toBeNull());
   });
 
   it('keeps the Directory tab active with a profile open, and the tabs are plain links', async () => {

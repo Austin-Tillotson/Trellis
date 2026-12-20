@@ -16,6 +16,7 @@ import {
 } from '../../../test/orgChart';
 import { viewerMock } from '../../../test/viewer';
 import { OrgChartView } from './OrgChartView';
+import { OrgPersonQuery } from './queries';
 
 /** The org chart at `url`, signed in as the demo person for `role`. */
 function renderAt(
@@ -467,6 +468,26 @@ describe('OrgChartView person card', () => {
       'Location: New York',
       'Team: Leads 8 (3 direct)',
     ]);
+  });
+
+  it("says when the card's details fail, with Retry for just those", async () => {
+    wideScreen();
+    renderAt('/employees/org/helen', {
+      mocks: [
+        orgChartMock(),
+        {
+          request: { query: OrgPersonQuery, variables: { id: 'helen' } },
+          error: new Error('Network error'),
+        },
+      ],
+    });
+    const helen = await screen.findByRole('region', { name: 'Helen Ward' });
+    expect(await within(helen).findByRole('alert')).toHaveTextContent('Couldn’t load all details.');
+    expect(factsOf(helen)).toContain('Location: Unavailable');
+
+    fireEvent.click(within(helen).getByRole('button', { name: 'Retry' }));
+    expect(await within(helen).findByText('New York')).toBeInTheDocument();
+    expect(within(helen).queryByRole('alert')).not.toBeInTheDocument();
   });
 
   it("shows a manager's facts, with their manager as a button that selects them", async () => {

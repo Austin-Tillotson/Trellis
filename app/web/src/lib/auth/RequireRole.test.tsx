@@ -1,12 +1,12 @@
 import { MockedProvider } from '@apollo/client/testing/react';
-import { render, screen } from '@testing-library/react';
+import { fireEvent, render, screen } from '@testing-library/react';
 import { createMemoryRouter, RouterProvider } from 'react-router';
 import { describe, expect, it } from 'vitest';
 import type { Role } from '../../gql/graphql';
 import { viewerMock } from '../../test/viewer';
 import { RequireRole } from './RequireRole';
 
-function renderAs(role: Role, useOutlet = false) {
+function renderAs(role: Role, useOutlet = false, mocks = [viewerMock(role)]) {
   const page = <p>Admin page</p>;
   const router = createMemoryRouter(
     [
@@ -23,7 +23,7 @@ function renderAs(role: Role, useOutlet = false) {
     { initialEntries: ['/admin'] },
   );
   const { container } = render(
-    <MockedProvider mocks={[viewerMock(role)]}>
+    <MockedProvider mocks={mocks}>
       <RouterProvider router={router} />
     </MockedProvider>,
   );
@@ -31,9 +31,23 @@ function renderAs(role: Role, useOutlet = false) {
 }
 
 describe('RequireRole', () => {
-  it('shows nothing while the viewer loads, then the page for an allowed role', async () => {
+  it('shows a placeholder, not the page, while the viewer loads, then the page for an allowed role', async () => {
     const { container } = renderAs('ADMIN');
-    expect(container).toBeEmptyDOMElement();
+    expect(container.querySelector('[aria-busy="true"]')).toBeInTheDocument();
+    expect(screen.queryByText('Admin page')).not.toBeInTheDocument();
+    expect(await screen.findByText('Admin page')).toBeInTheDocument();
+    expect(container.querySelector('[aria-busy="true"]')).not.toBeInTheDocument();
+  });
+
+  it('shows an error with Retry, not the page, if the viewer fails to load', async () => {
+    renderAs('ADMIN', false, [
+      { ...viewerMock('ADMIN'), result: undefined, error: new Error('Network error') },
+      viewerMock('ADMIN'),
+    ]);
+    expect(await screen.findByRole('alert')).toHaveTextContent("Couldn't load your account");
+    expect(screen.queryByText('Admin page')).not.toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole('button', { name: 'Retry' }));
     expect(await screen.findByText('Admin page')).toBeInTheDocument();
   });
 

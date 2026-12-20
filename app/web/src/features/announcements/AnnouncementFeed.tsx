@@ -107,15 +107,19 @@ export function AnnouncementFeed({
   const beforeLoadMore = useLoadMoreFocus(feed.latest.length, findLatest);
 
   const [announcement, setAnnouncement] = useState('');
+  const [markFailed, setMarkFailed] = useState(false);
   const [markAll, { loading: marking }] = useMutation(MarkAllAnnouncementsReadMutation, {
     // Everything on screen that shows read state: the badge and count, the feed, the open post.
     refetchQueries: [ViewerQuery, AnnouncementFeedQuery, AnnouncementQuery],
     awaitRefetchQueries: true,
   });
   const markAllRead = () => {
+    setMarkFailed(false);
+    setAnnouncement('');
     markAll().then(
       () => setAnnouncement('All announcements marked as read.'),
-      () => setAnnouncement("Couldn't mark them as read. Try again."),
+      // Shown beside the button (an alert), so it's seen as well as heard.
+      () => setMarkFailed(true),
     );
   };
 
@@ -180,6 +184,17 @@ export function AnnouncementFeed({
             Mark all as read
           </Button>
         )}
+        {markFailed && (
+          <p
+            role="alert"
+            className={classNames(
+              styles['announcement-feed__problem'],
+              styles['announcement-feed__problem--tools'],
+            )}
+          >
+            Couldn&apos;t mark them as read. Try again.
+          </p>
+        )}
       </div>
 
       {feed.loading ? (
@@ -200,8 +215,13 @@ export function AnnouncementFeed({
           {group(
             'Latest',
             feed.latest,
-            feed.hasMore && (
+            (feed.hasMore || feed.loadMoreFailed) && (
               <div className={styles['announcement-feed__more']}>
+                {feed.loadMoreFailed && (
+                  <p role="alert" className={styles['announcement-feed__problem']}>
+                    Couldn&apos;t load more announcements.
+                  </p>
+                )}
                 <Button
                   size="sm"
                   loading={feed.loadingMore}
@@ -210,7 +230,7 @@ export function AnnouncementFeed({
                     feed.loadMore();
                   }}
                 >
-                  Load more
+                  {feed.loadMoreFailed ? 'Try again' : 'Load more'}
                 </Button>
               </div>
             ),

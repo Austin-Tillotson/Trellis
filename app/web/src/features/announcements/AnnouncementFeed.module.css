@@ -39,9 +39,23 @@
 
 .announcement-feed__more {
   display: flex;
-  justify-content: center;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--space-2);
   padding: var(--space-3);
   border-bottom: 1px solid var(--border);
+}
+
+/* A failed Load more or Mark all as read, beside its button. */
+.announcement-feed__problem {
+  margin: 0;
+  color: var(--danger-text);
+  font-size: var(--text-sm);
+}
+
+/* In the tools row: a line of its own under the filter and the button. */
+.announcement-feed__problem--tools {
+  flex-basis: 100%;
 }
 
 .announcement-feed__state {

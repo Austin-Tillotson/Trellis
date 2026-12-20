@@ -104,7 +104,7 @@ export function DeactivateEmployeeDialog({
         setBanner(failure.message);
         if (failure.kind === 'stale') {
           // The reporting lines or the record changed: show what's true now.
-          void impactQuery.refetch();
+          void impactQuery.refetch().catch(() => undefined);
           onStale();
         }
       }
@@ -134,7 +134,7 @@ export function DeactivateEmployeeDialog({
             <p className={styles['status-dialog__text']}>
               Couldn&rsquo;t load what this would change.
             </p>
-            <Button size="sm" onClick={() => void impactQuery.refetch()}>
+            <Button size="sm" onClick={() => void impactQuery.refetch().catch(() => undefined)}>
               Try again
             </Button>
           </div>

@@ -1,8 +1,9 @@
-import { Leaf } from 'lucide-react';
+import { Leaf, RefreshCw } from 'lucide-react';
 import { NavLink } from 'react-router';
 import type { ViewerState } from '../../features/viewer/useViewer';
 import { classNames } from '../../lib/classNames';
 import { Avatar } from '../ui/Avatar';
+import { Button } from '../ui/Button';
 import { Icon } from '../ui/Icon';
 import { BADGE_TEXT, navForRole, type NavBadgeKey } from './nav';
 import styles from './Sidebar.module.css';
@@ -79,7 +80,7 @@ export function Sidebar({ viewerState, onNavigate }: SidebarProps) {
 }
 
 /** The signed-in person, at the bottom of the sidebar. */
-function UserCard({ viewerState: { viewer, loading } }: { viewerState: ViewerState }) {
+function UserCard({ viewerState: { viewer, loading, retry } }: { viewerState: ViewerState }) {
   if (viewer) {
     return (
       <div className={styles['sidebar__user']}>
@@ -99,7 +100,12 @@ function UserCard({ viewerState: { viewer, loading } }: { viewerState: ViewerSta
           <span className="visually-hidden">Loading your profile</span>
         </>
       ) : (
-        <span className={styles['sidebar__user-title']}>Couldn’t load your profile.</span>
+        <>
+          <span className={styles['sidebar__user-error']}>Couldn’t load your profile.</span>
+          <Button variant="ghost" size="sm" icon={RefreshCw} onClick={retry}>
+            Retry
+          </Button>
+        </>
       )}
     </div>
   );

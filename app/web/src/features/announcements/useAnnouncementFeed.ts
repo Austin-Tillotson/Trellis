@@ -1,5 +1,6 @@
 import { NetworkStatus } from '@apollo/client';
 import { useQuery } from '@apollo/client/react';
+import { useState } from 'react';
 import type { AnnouncementFilter, FeedItemFieldsFragment } from '../../gql/graphql';
 import { AnnouncementFeedQuery } from './queries';
 
@@ -20,6 +21,8 @@ export type FeedState = {
   /** Whether "Load more" has more to load. */
   hasMore: boolean;
   loadingMore: boolean;
+  /** The last "Load more" failed; the posts already shown stay. */
+  loadMoreFailed: boolean;
   loadMore: () => void;
   /** The first post in the feed (first pinned, else first latest), for the wide-screen preview. */
   firstPostId: string | undefined;
@@ -41,6 +44,11 @@ export function useAnnouncementFeed(filter: AnnouncementFilter): FeedState {
   const pageInfo = data?.announcements.pageInfo;
   const loadingMore = networkStatus === NetworkStatus.fetchMore;
 
+  // A failed "Load more" belongs to the filter it happened under, and is forgotten when the
+  // filter changes (during render, so no render shows it under another filter).
+  const [failedFilter, setFailedFilter] = useState<AnnouncementFilter | null>(null);
+  if (failedFilter !== null && failedFilter !== filter) setFailedFilter(null);
+
   return {
     drafts: data?.myAnnouncementDrafts ?? [],
     pinned,
@@ -51,9 +59,11 @@ export function useAnnouncementFeed(filter: AnnouncementFilter): FeedState {
     retry: () => void refetch().catch(() => undefined),
     hasMore: pageInfo?.hasNextPage ?? false,
     loadingMore,
+    loadMoreFailed: failedFilter === filter,
     loadMore: () => {
       if (!pageInfo?.endCursor || loadingMore) return;
-      void fetchMore({ variables: { after: pageInfo.endCursor } }).catch(() => undefined);
+      setFailedFilter(null);
+      fetchMore({ variables: { after: pageInfo.endCursor } }).catch(() => setFailedFilter(filter));
     },
     firstPostId: pinned[0]?.id ?? latest[0]?.id,
   };

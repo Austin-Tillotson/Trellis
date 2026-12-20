@@ -1,6 +1,6 @@
 import type { MockLink } from '@apollo/client/testing';
 import { MockedProvider } from '@apollo/client/testing/react';
-import { fireEvent, render, screen, within } from '@testing-library/react';
+import { act, fireEvent, render, screen, within } from '@testing-library/react';
 import { createMemoryRouter } from 'react-router';
 import { RouterProvider } from 'react-router/dom';
 import { describe, expect, it } from 'vitest';
@@ -101,6 +101,20 @@ describe('AppShell', () => {
     expect(screen.getByRole('button', { name: 'Sign out' })).toBeVisible();
   });
 
+  it('offers Retry in the sidebar when the profile fails to load', async () => {
+    renderShell([
+      { request: { query: ViewerQuery }, error: new Error('Network down') },
+      viewerMock('MANAGER'),
+      myTeamMock(),
+    ]);
+    const sidebar = screen.getByRole('navigation', { name: 'Main' }).parentElement!;
+    await within(sidebar).findByText('Couldn’t load your profile.');
+
+    fireEvent.click(within(sidebar).getByRole('button', { name: 'Retry' }));
+    expect(await within(sidebar).findByText('Jordan Reyes')).toBeInTheDocument();
+    expect(within(sidebar).queryByText('Couldn’t load your profile.')).not.toBeInTheDocument();
+  });
+
   it('opens the nav as a drawer, which closes when a link is followed', async () => {
     renderShell();
     await screen.findAllByText('Jordan Reyes');
@@ -158,6 +172,26 @@ describe('AppShell', () => {
     expect(
       await within(nav).findByRole('link', { name: 'Announcements, 5 unread' }),
     ).toBeInTheDocument();
+  });
+
+  it('keeps the page, nav and counts when the refresh fails', async () => {
+    renderShell([
+      viewerMock('MANAGER', 3),
+      myTeamMock(),
+      { request: { query: ViewerQuery }, error: new Error('Network down') },
+    ]);
+    const nav = await screen.findByRole('navigation', { name: 'Main' });
+    await within(nav).findByRole('link', { name: 'Time off, 3 waiting for approval' });
+
+    fireEvent(document, new Event('visibilitychange'));
+    // Let the failed refresh settle.
+    await act(() => new Promise((resolve) => setTimeout(resolve, 50)));
+    expect(
+      within(nav).getByRole('link', { name: 'Time off, 3 waiting for approval' }),
+    ).toBeVisible();
+    expect(screen.getByRole('heading', { level: 1, name: /^Good \w+, Jordan$/ })).toBeVisible();
+    expect(screen.queryByText('Couldn’t load your profile.')).not.toBeInTheDocument();
+    expect(screen.queryByText('Couldn’t load your dashboard.')).not.toBeInTheDocument();
   });
 
   it('asks for the count again when the window comes back into view', async () => {

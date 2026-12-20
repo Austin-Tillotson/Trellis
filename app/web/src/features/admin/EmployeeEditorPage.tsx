@@ -97,8 +97,9 @@ export function EmployeeEditorPage() {
           <p className={styles['employee-editor__text']}>Check your connection and try again.</p>
           <Button
             onClick={() => {
-              if (options.error) void options.refetch();
-              if (person.error) void person.refetch();
+              // A failed retry shows up in `error` again, so its promise can be ignored.
+              if (options.error) void options.refetch().catch(() => undefined);
+              if (person.error) void person.refetch().catch(() => undefined);
             }}
           >
             Try again
@@ -179,7 +180,7 @@ export function EmployeeEditorPage() {
     onClose: () => setDialog(null),
     onDone: statusChanged,
     // The record changed meanwhile (already deactivated, say): show what's true now.
-    onStale: () => void person.refetch(),
+    onStale: () => void person.refetch().catch(() => undefined),
     onNotFound: () => {
       setDialog(null);
       setLostId(record.id);

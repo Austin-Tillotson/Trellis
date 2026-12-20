@@ -403,6 +403,25 @@ describe('Edit employee', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Try again' }));
     expect(await screen.findByRole('heading', { level: 1, name: 'Person 1' })).toBeInTheDocument();
   });
+
+  it('keeps the error and Try again when the retry fails too', async () => {
+    const failed = () => ({
+      ...adminEmployeeMock(ID, null),
+      result: undefined,
+      error: new Error('Network down'),
+    });
+    renderAt(`/admin/employees/${ID}`, [failed(), failed(), adminEmployeeMock(ID, RECORD)]);
+    await screen.findByRole('heading', { level: 1, name: "Couldn't load this employee" });
+
+    // The failed retry leaves the error page, with Try again ready for another go.
+    fireEvent.click(screen.getByRole('button', { name: 'Try again' }));
+    await waitFor(() => expect(screen.getByRole('button', { name: 'Try again' })).toBeEnabled());
+    expect(
+      await screen.findByRole('heading', { level: 1, name: "Couldn't load this employee" }),
+    ).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'Try again' }));
+    expect(await screen.findByRole('heading', { level: 1, name: 'Person 1' })).toBeInTheDocument();
+  });
 });
 
 describe('Leaving with unsaved changes', () => {

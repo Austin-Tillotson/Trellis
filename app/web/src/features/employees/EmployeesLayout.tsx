@@ -36,7 +36,10 @@ export function EmployeesLayout() {
   if (searches[view] !== search) setSearches({ ...searches, [view]: search });
 
   // The same query (and cache entry) as the directory's filters, so it's fetched once.
-  const options = useQuery(EmployeeFilterOptionsQuery).data?.employeeFilterOptions;
+  const optionsResult = useQuery(EmployeeFilterOptionsQuery);
+  const options = optionsResult.data?.employeeFilterOptions;
+  // If the counts can't be had, the header goes without them; the list shows its own state.
+  const optionsFailed = optionsResult.error !== undefined && !options;
 
   return (
     <div className={styles['employees-layout']}>
@@ -45,7 +48,7 @@ export function EmployeesLayout() {
         description={
           options ? (
             describeCompany(options)
-          ) : (
+          ) : optionsFailed ? undefined : (
             <Skeleton width={220} height={14} className={styles['employees-layout__description']} />
           )
         }
