@@ -54,13 +54,13 @@ describe.runIf(config.DATABASE_URL)('seed (integration)', () => {
     await seed(getDb(), { prepare: skipDemoUsers });
   });
 
-  it('loads about 50 employees with no broken manager links', async () => {
-    const result = await getDb().execute<{ total: number; broken: number }>(sql`
+  it('loads 50 active and 2 former employees with no broken manager links', async () => {
+    const result = await getDb().execute<{ total: number; active: number; broken: number }>(sql`
       select count(*)::int as total,
+             count(*) filter (where e.is_active)::int as active,
              count(*) filter (where e.manager_id is not null and m.id is null)::int as broken
       from employees e left join employees m on m.id = e.manager_id`);
-    expect(result.rows[0]?.total).toBe(50);
-    expect(result.rows[0]?.broken).toBe(0);
+    expect(result.rows[0]).toEqual({ total: 52, active: 50, broken: 0 });
   });
 
   it('has exactly one employee without a manager: the CEO', async () => {
@@ -112,7 +112,7 @@ describe.runIf(config.DATABASE_URL)('seed (integration)', () => {
       select e.email as key, e.bio, count(es.skill_id)::int as skills
       from employees e left join employee_skills es on es.employee_id = e.id
       group by e.id`);
-    expect(result.rows).toHaveLength(50);
+    expect(result.rows).toHaveLength(52);
     for (const row of result.rows) {
       expect(row.bio, row.key).toBeTruthy();
       expect(row.skills, row.key).toBeGreaterThanOrEqual(2);
@@ -140,9 +140,9 @@ describe.runIf(config.DATABASE_URL)('seed (integration)', () => {
     const summary = await seed(getDb(), { prepare: skipDemoUsers });
     expect(summary).toEqual({
       departments: 7,
-      employees: 50,
+      employees: 52,
       skills: 40,
-      allowances: 450,
+      allowances: 468,
       holidays: 36,
       leaveRequests: seedLeaveStories.length,
       announcements: seedAnnouncements.length,

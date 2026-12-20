@@ -8,7 +8,7 @@ import { config } from '../config';
 import { getDb, type Db } from '../db/client';
 import { employees } from '../db/schema';
 import { seedId } from '../db/seed/build';
-import { seedEmployees } from '../db/seed/data/employees';
+import { activeSeedEmployees } from '../db/seed/data/employees';
 import { countTeamSizes, findReportingChains, MAX_CHAIN_DEPTH } from './reporting-chain';
 
 /** Thrown inside a transaction to undo everything the test wrote. */
@@ -33,7 +33,7 @@ const unknown = '00000000-0000-0000-0000-000000000000';
 
 /** Everyone below `key` in the seed data, counted independently of the SQL. */
 function seedTeamSize(key: string): number {
-  const reports = seedEmployees.filter((employee) => employee.manager === key);
+  const reports = activeSeedEmployees.filter((employee) => employee.manager === key);
   return reports.reduce((total, report) => total + 1 + seedTeamSize(report.key), 0);
 }
 
@@ -46,7 +46,10 @@ describe.runIf(config.DATABASE_URL)('reporting chain and team size (local databa
 
     it('stops at an inactive manager', async () => {
       await inRollback(async (tx) => {
-        await tx.update(employees).set({ isActive: false }).where(eq(employees.id, marcus));
+        await tx
+          .update(employees)
+          .set({ isActive: false, deactivatedAt: new Date() })
+          .where(eq(employees.id, marcus));
         expect(await findReportingChains(tx, [nina])).toEqual([[jordan]]);
       });
     });
@@ -68,12 +71,15 @@ describe.runIf(config.DATABASE_URL)('reporting chain and team size (local databa
     it('counts direct and indirect reports, for a whole batch in the order asked', async () => {
       const sizes = await countTeamSizes(getDb(), [helen, marcus, jordan, nina, unknown]);
       expect(sizes).toEqual([49, seedTeamSize('marcus'), 3, 0, 0]);
-      expect(seedEmployees).toHaveLength(50); // So 49 is everyone but Helen.
+      expect(activeSeedEmployees).toHaveLength(50); // So 49 is everyone but Helen.
     });
 
     it('skips inactive people and everyone below them', async () => {
       await inRollback(async (tx) => {
-        await tx.update(employees).set({ isActive: false }).where(eq(employees.id, jordan));
+        await tx
+          .update(employees)
+          .set({ isActive: false, deactivatedAt: new Date() })
+          .where(eq(employees.id, jordan));
         // Jordan and their three reports are no longer below Helen or Marcus.
         expect(await countTeamSizes(tx, [helen, marcus, jordan])).toEqual([
           45,

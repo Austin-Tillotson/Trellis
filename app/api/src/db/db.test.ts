@@ -9,6 +9,7 @@ import { createApolloServer } from '../graphql/server';
 import { checkDatabase } from '../health';
 import { createDb, getDb, type Db } from './client';
 import { runMigrations } from './migrate';
+import { seedId } from './seed/build';
 import { departments, employeeSkills, employees, skills } from './schema';
 
 /** Thrown inside a transaction to undo everything the test wrote. */
@@ -32,6 +33,7 @@ async function insertPersonAndSkill(tx: Tx) {
       lastName: 'Aaronson',
       jobTitle: 'Tester',
       departmentId: dept.id,
+      managerId: seedId('employee', 'helen'), // only Helen may have no manager
       location: 'Remote',
       avatarColor: '#6366f1',
       hireDate: '2026-01-01',
@@ -137,6 +139,51 @@ describe.runIf(config.DATABASE_URL)('database (integration)', () => {
     ).rejects.toBeInstanceOf(Rollback);
   });
 
+  it.each([
+    ['inactive without a deactivation time', { isActive: false, deactivatedAt: null }],
+    ['active with a deactivation time', { isActive: true, deactivatedAt: new Date() }],
+  ])('rejects an employee who is %s', async (_name, change) => {
+    await expect(
+      getDb().transaction(async (tx) => {
+        const { person } = await insertPersonAndSkill(tx);
+        await expect(
+          tx.update(employees).set(change).where(eq(employees.id, person.id)),
+        ).rejects.toMatchObject({
+          cause: { code: '23514', constraint: 'employees_deactivated_check' },
+        });
+        throw new Rollback();
+      }),
+    ).rejects.toBeInstanceOf(Rollback);
+  });
+
+  it('allows only one active employee without a manager: the head of the company', async () => {
+    await expect(
+      getDb().transaction(async (tx) => {
+        // Helen is already the head; a second one is refused.
+        const { person } = await insertPersonAndSkill(tx);
+        await expect(
+          tx.update(employees).set({ managerId: null }).where(eq(employees.id, person.id)),
+        ).rejects.toMatchObject({ cause: { code: '23505', constraint: 'employees_one_top_idx' } });
+        throw new Rollback();
+      }),
+    ).rejects.toBeInstanceOf(Rollback);
+  });
+
+  it('allows a deactivated employee without a manager', async () => {
+    await expect(
+      getDb().transaction(async (tx) => {
+        const { person } = await insertPersonAndSkill(tx);
+        const [row] = await tx
+          .update(employees)
+          .set({ managerId: null, isActive: false, deactivatedAt: new Date() })
+          .where(eq(employees.id, person.id))
+          .returning();
+        expect(row).toMatchObject({ managerId: null, isActive: false });
+        throw new Rollback();
+      }),
+    ).rejects.toBeInstanceOf(Rollback);
+  });
+
   it('deleting an employee deletes their skills, but not the skill', async () => {
     await expect(
       getDb().transaction(async (tx) => {
@@ -201,6 +248,7 @@ describe.runIf(config.DATABASE_URL)('database (integration)', () => {
           lastName: 'Aaronson',
           jobTitle: 'Tester',
           departmentId: dept.id,
+          managerId: seedId('employee', 'helen'), // only Helen may have no manager
           location: 'Remote',
           avatarColor: '#6366f1',
           hireDate: '2026-01-01',

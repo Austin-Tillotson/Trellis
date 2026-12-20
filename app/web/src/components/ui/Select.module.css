@@ -36,6 +36,23 @@
   border-color: var(--border-hover);
 }
 
+.select__control--lg {
+  height: var(--control-height-lg);
+}
+
+.select__control:disabled {
+  color: var(--text-3);
+  cursor: not-allowed;
+}
+
+.select__control:disabled:hover {
+  border-color: var(--border);
+}
+
+.select__control[aria-invalid='true'] {
+  border-color: var(--danger);
+}
+
 .select__control--placeholder {
   color: var(--text-2);
 }
@@ -51,4 +68,18 @@
   right: 10px;
   color: var(--text-3);
   pointer-events: none;
+}
+
+.select__hint,
+.select__error {
+  margin: 0;
+  font-size: var(--text-sm);
+}
+
+.select__hint {
+  color: var(--text-3);
+}
+
+.select__error {
+  color: var(--danger-text);
 }

@@ -14,7 +14,7 @@ import {
   seedId,
   seedYears,
 } from '../db/seed/build';
-import { seedEmployees } from '../db/seed/data/employees';
+import { activeSeedEmployees, seedEmployees } from '../db/seed/data/employees';
 import { seedHolidayRules } from '../db/seed/data/holidays';
 import { seedLeaveStories } from '../db/seed/data/time-off';
 import { buildContext } from '../graphql/context';
@@ -41,7 +41,7 @@ const keyOf = new Map(seedEmployees.map((e) => [seedId('employee', e.key), e.key
 function scopeKeys(viewer: string, scope: AbsenceScope): Set<string> {
   const me = byKey.get(viewer)!;
   return new Set(
-    seedEmployees
+    activeSeedEmployees
       .filter((e) => {
         if (scope === 'COMPANY') return true;
         if (scope === 'DEPARTMENT') return e.department === me.department;
@@ -257,7 +257,7 @@ describe.runIf(config.DATABASE_URL)("who's out (integration)", () => {
       );
       expect(withAbsences.result.errors).toBeUndefined();
       const people = (withAbsences.result.data as { orgChart: unknown[] }).orgChart;
-      expect(people).toHaveLength(seedEmployees.length);
+      expect(people).toHaveLength(activeSeedEmployees.length);
       expect(withAbsences.queries).toBe(plain.queries + 2);
     });
 
@@ -270,7 +270,7 @@ describe.runIf(config.DATABASE_URL)("who's out (integration)", () => {
       const large = await page(50, absence);
       expect(large.result.errors).toBeUndefined();
       const edges = (large.result.data as { employees: { edges: unknown[] } }).employees.edges;
-      expect(edges).toHaveLength(Math.min(50, seedEmployees.length));
+      expect(edges).toHaveLength(Math.min(50, activeSeedEmployees.length));
       expect(large.queries).toBe(plain.queries + 1);
       expect(small.queries).toBe(large.queries);
     });

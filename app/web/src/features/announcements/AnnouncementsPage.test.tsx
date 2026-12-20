@@ -281,18 +281,22 @@ describe('AnnouncementsPage', () => {
     expect(operations).toContain('MarkAllAnnouncementsRead');
   });
 
-  it('loads more latest posts under the list', async () => {
+  it('loads more latest posts under the list, then focuses the first new one', async () => {
     renderAt('/announcements', [
       feedMock('ALL', { latest: [PLANNING], next: 'c-p-planning' }),
       postMock(PLANNING.id, PLANNING),
       feedMock('ALL', { latest: [EXPENSES], after: 'c-p-planning' }),
     ]);
-    fireEvent.click(await screen.findByRole('button', { name: 'Load more' }));
-    expect(await screen.findByRole('link', { name: /New expense tool/ })).toBeInTheDocument();
+    const button = await screen.findByRole('button', { name: 'Load more' });
+    button.focus();
+    fireEvent.click(button);
+    const added = await screen.findByRole('link', { name: /New expense tool/ });
     expect(
       within(screen.getByRole('list', { name: 'Latest' })).getAllByRole('listitem'),
     ).toHaveLength(2);
     expect(screen.queryByRole('button', { name: 'Load more' })).not.toBeInTheDocument();
+    // The button went away with focus on it: focus moves to the post it added.
+    expect(added).toHaveFocus();
   });
 
   it.each([

@@ -10,6 +10,7 @@ import {
   isWeekend,
   yearOf,
 } from '../../time-off/company-date';
+import { allowanceRowsFor } from '../../time-off/allowances';
 import { addWorkingDays, countHalfDays } from '../../time-off/working-days';
 import {
   MAX_ANNOUNCEMENT_BODY_LENGTH,
@@ -34,7 +35,7 @@ import {
 import type { SeedDepartment } from './data/departments';
 import type { SeedEmployee } from './data/employees';
 import type { HolidayRule } from './data/holidays';
-import { SEED_ALLOWANCE_DAYS, type SeedLeaveStory, type SeedLeaveType } from './data/time-off';
+import type { SeedLeaveStory } from './data/time-off';
 
 type DepartmentInsert = typeof departments.$inferInsert;
 type EmployeeInsert = typeof employees.$inferInsert;
@@ -128,17 +129,62 @@ export function buildDepartmentRows(list: readonly SeedDepartment[]): Department
   return list.map((d) => ({ id: seedId('department', d.slug), ...d }));
 }
 
+/** The Denver time of day former employees were deactivated. */
+const DEACTIVATED_AT = { hour: 17, minute: 0 } as const;
+
 /**
- * Employee rows, top-down, with stable IDs, emails, phone numbers and roles filled in.
+ * When a former employee was deactivated: {@link DEACTIVATED_AT} on the day
+ * `deactivatedDaysAgo` before `today`. `null` for someone still active.
+ *
+ * @throws Error if `deactivatedDaysAgo` isn't a whole number of at least 1.
+ */
+export function deactivatedAtFor(
+  employee: Pick<SeedEmployee, 'key' | 'deactivatedDaysAgo'>,
+  today: string,
+): Date | null {
+  const days = employee.deactivatedDaysAgo;
+  if (days === undefined) return null;
+  if (!Number.isInteger(days) || days < 1) {
+    throw new Error(`"${employee.key}": deactivatedDaysAgo must be a whole number of at least 1`);
+  }
+  return atCompanyTime(addDays(today, -days), DEACTIVATED_AT.hour, DEACTIVATED_AT.minute);
+}
+
+/**
+ * Employee rows, top-down, with stable IDs, emails, phone numbers, roles and status filled in.
+ * Active employees come first and former ones last, so adding a former employee never changes
+ * anyone else's made-up phone number.
  *
  * - **Role:** the entry's `role` if set (e.g. the admin), otherwise `MANAGER` for anyone with
  *   direct reports and `EMPLOYEE` for everyone else.
  * - **Phone:** the entry's `phone` if set (people from the mockups), otherwise a made-up number in
  *   the 555-01xx range, which is reserved for fiction.
+ * - **Status:** former employees (`deactivatedDaysAgo`) are inactive, deactivated at
+ *   {@link deactivatedAtFor}.
+ *
+ * @param list - The seed employees.
+ * @param today - The company date the seed runs on, for the deactivation times.
+ * @throws Error on anything {@link orderTopDown} rejects, a former employee without a manager, or
+ *   anyone reporting to a former employee.
  */
-export function buildEmployeeRows(list: readonly SeedEmployee[]): EmployeeInsert[] {
+export function buildEmployeeRows(list: readonly SeedEmployee[], today: string): EmployeeInsert[] {
   const managerKeys = new Set(list.map((employee) => employee.manager));
-  return orderTopDown(list).map((employee, index) => ({
+  const former = new Set(
+    list.filter((employee) => employee.deactivatedDaysAgo !== undefined).map((e) => e.key),
+  );
+  for (const employee of list) {
+    if (former.has(employee.key) && employee.manager === null) {
+      throw new Error(`Former employee "${employee.key}" needs a manager`);
+    }
+    if (employee.manager !== null && former.has(employee.manager)) {
+      throw new Error(`"${employee.key}" reports to former employee "${employee.manager}"`);
+    }
+  }
+  // Nobody reports to a former employee, so moving them to the end keeps the order top-down.
+  const ordered = orderTopDown(list);
+  const active = ordered.filter((employee) => !former.has(employee.key));
+  const inactive = ordered.filter((employee) => former.has(employee.key));
+  return [...active, ...inactive].map((employee, index) => ({
     id: seedId('employee', employee.key),
     authUsername: employee.authUsername ?? null,
     email: emailFor(employee),
@@ -155,6 +201,8 @@ export function buildEmployeeRows(list: readonly SeedEmployee[]): EmployeeInsert
     bio: employee.bio,
     avatarColor: employee.avatarColor,
     hireDate: employee.hireDate,
+    isActive: !former.has(employee.key),
+    deactivatedAt: deactivatedAtFor(employee, today),
   }));
 }
 
@@ -281,24 +329,18 @@ export function buildHolidayRows(
 }
 
 /**
- * One allowance row per employee, leave type and year, from {@link SEED_ALLOWANCE_DAYS}, in
- * half-days, with stable IDs.
+ * One allowance row per employee, leave type and year, from {@link allowanceRowsFor} (the same
+ * defaults Admin gives new employees), with stable IDs.
  */
 export function buildAllowanceRows(
   list: readonly Pick<SeedEmployee, 'key'>[],
   years: readonly number[],
 ): AllowanceInsert[] {
-  const types = Object.keys(SEED_ALLOWANCE_DAYS) as SeedLeaveType[];
   return list.flatMap((employee) =>
-    years.flatMap((year) =>
-      types.map((leaveType) => ({
-        id: seedId('leave-allowance', `${employee.key}:${leaveType}:${year}`),
-        employeeId: seedId('employee', employee.key),
-        leaveType,
-        year,
-        allowanceHalfDays: SEED_ALLOWANCE_DAYS[leaveType] * 2,
-      })),
-    ),
+    allowanceRowsFor(seedId('employee', employee.key), years).map((row) => ({
+      id: seedId('leave-allowance', `${employee.key}:${row.leaveType}:${row.year}`),
+      ...row,
+    })),
   );
 }
 
@@ -328,14 +370,15 @@ export type LeaveSeedContext = {
  *   counted from day 0, so the same `today` always gives the same rows.
  *
  * @throws Error naming the story on: an unknown or duplicate key or employee, a length below 1,
- *   a start before the employee's hire date, a submit, decision or cancellation that isn't in the
+ *   a start before the employee's hire date, a former employee's request that is pending or doesn't
+ *   end before the day they left, a submit, decision or cancellation that isn't in the
  *   past (or comes before the submit), a decision or note on a request that wasn't decided, a
  *   CEO request that isn't approved, overlapping pending or approved requests for one person, or
  *   pending and approved days beyond an allowance (or with no allowance at all).
  */
 export function buildLeaveRequestRows(
   stories: readonly SeedLeaveStory[],
-  list: readonly Pick<SeedEmployee, 'key' | 'manager' | 'hireDate'>[],
+  list: readonly Pick<SeedEmployee, 'key' | 'manager' | 'hireDate' | 'deactivatedDaysAgo'>[],
   { today, holidayDates, allowances }: LeaveSeedContext,
 ): LeaveRequestInsert[] {
   const people = new Map(list.map((employee) => [employee.key, employee]));
@@ -360,6 +403,15 @@ export function buildLeaveRequestRows(
     if (halfDays <= 0) throw fail('costs no time');
     if (range.startDate < person.hireDate) {
       throw fail(`starts ${range.startDate}, before ${story.employee} was hired`);
+    }
+    if (person.deactivatedDaysAgo !== undefined) {
+      // Deactivation cancels pending requests (2.5.4), and nobody takes leave after leaving.
+      if (story.status === 'PENDING')
+        throw fail(`${story.employee} has left, so it can't be pending`);
+      const left = addDays(today, -person.deactivatedDaysAgo);
+      if (range.endDate >= left) {
+        throw fail(`ends ${range.endDate}, not before ${story.employee} left on ${left}`);
+      }
     }
 
     const decided = story.status === 'APPROVED' || story.status === 'DENIED';
@@ -511,15 +563,17 @@ const POSTER_ROLES: ReadonlySet<string> = new Set(['MANAGER', 'ADMIN']);
  * @throws Error naming the post on: a duplicate key; an unknown author, or one who isn't a manager
  *   or an admin; a title or body that is empty, padded with spaces or over the limit; a draft
  *   that is pinned or edited or has no `saved`; a published post with `saved`; a pin or edit
- *   before publishing; a creation after publishing or saving. Also throws if more than
+ *   before publishing; a creation after publishing or saving; a post saved (published, pinned or
+ *   edited) after its author left. Also throws if more than
  *   {@link MAX_PINNED_ANNOUNCEMENTS} posts are pinned.
  */
 export function buildAnnouncementRows(
   posts: readonly SeedAnnouncement[],
-  employeeRows: readonly Pick<EmployeeInsert, 'id' | 'role'>[],
+  employeeRows: readonly Pick<EmployeeInsert, 'id' | 'role' | 'deactivatedAt'>[],
   today: string,
 ): AnnouncementInsert[] {
   const roles = new Map(employeeRows.map((row) => [row.id, row.role ?? 'EMPLOYEE']));
+  const leftAt = new Map(employeeRows.map((row) => [row.id, row.deactivatedAt ?? null]));
   const keys = new Set<string>();
   const at = (ago: SeedAgo | undefined) => (ago ? seedAgoTime(ago, today) : null);
 
@@ -563,6 +617,8 @@ export function buildAnnouncementRows(
         : new Date(Math.max(...[publishedAt, pinnedAt, editedAt].map((t) => t?.getTime() ?? 0)));
     const createdAt = at(post.created) ?? publishedAt ?? savedAt;
     if (createdAt > (publishedAt ?? savedAt)) throw fail('created after it was published or saved');
+    const left = leftAt.get(authorId);
+    if (left && savedAt >= left) throw fail(`${post.author} had left by then`);
 
     return {
       id: seedId('announcement', post.key),
@@ -600,8 +656,8 @@ function seedHash(...parts: string[]): number {
 export type AnnouncementReadContext = {
   /** The company date the seed runs on. */
   today: string;
-  /** Every employee: who could have read a post, and from when. */
-  employees: readonly Pick<SeedEmployee, 'key' | 'hireDate'>[];
+  /** Every employee: who could have read a post, from when, and until when (former employees). */
+  employees: readonly Pick<SeedEmployee, 'key' | 'hireDate' | 'deactivatedDaysAgo'>[];
   /** The posts each demo user hasn't read (see {@link DEMO_UNREAD}). */
   demoUnread?: Readonly<Record<string, readonly string[]>>;
 };
@@ -616,6 +672,8 @@ export type AnnouncementReadContext = {
  * - **When:** some hours after it was published (from the hash), but before the seed day starts,
  *   and not before the reader's first day (09:00 Denver on their hire date). Someone who starts on
  *   or after the seed day has read nothing yet.
+ * - **Former employees** read nothing from the moment they were deactivated
+ *   ({@link deactivatedAtFor}), so nothing published since.
  *
  * Drafts are never read.
  *
@@ -665,6 +723,8 @@ export function buildAnnouncementReadRows(
       const firstDay = atCompanyTime(employee.hireDate, 9, 0).getTime();
       const readAt = Math.max(published + lag, firstDay);
       if (readAt >= dayStart) continue; // Not working here yet.
+      const left = deactivatedAtFor(employee, today);
+      if (left && readAt >= left.getTime()) continue; // Not working here any more.
       reads.push({
         announcementId: row.id!,
         employeeId: seedId('employee', employee.key),

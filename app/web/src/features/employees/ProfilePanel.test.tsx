@@ -1,6 +1,6 @@
 import type { MockLink } from '@apollo/client/testing';
 import { MockedProvider } from '@apollo/client/testing/react';
-import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { createMemoryRouter, RouterProvider } from 'react-router';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { createCache } from '../../lib/apollo';
@@ -59,6 +59,26 @@ function panel() {
 afterEach(() => vi.restoreAllMocks());
 
 describe('ProfilePanel', () => {
+  it('offers admins "Edit in Admin" for the person shown', async () => {
+    renderAt(`/employees/${NINA_ID}`, [profileMock(NINA_ID, profile()), viewerMock('ADMIN')]);
+    const link = await within(
+      await screen.findByRole('complementary', { name: 'Nina Alvarez' }),
+    ).findByRole('link', { name: 'Edit in Admin' });
+    expect(link).toHaveAttribute('href', `/admin/employees/${NINA_ID}`);
+  });
+
+  it('offers no "Edit in Admin" to anyone else', async () => {
+    for (const role of ['EMPLOYEE', 'MANAGER'] as const) {
+      renderAt(`/employees/${NINA_ID}`, [profileMock(NINA_ID, profile()), viewerMock(role)]);
+      const shown = await screen.findByRole('complementary', { name: 'Nina Alvarez' });
+      // Wait for the viewer, so the link isn't missing only because it hasn't loaded.
+      await waitFor(() => expect(within(shown).getByRole('link', { name: 'Email' })).toBeVisible());
+      await act(() => new Promise((resolve) => setTimeout(resolve, 20)));
+      expect(within(shown).queryByRole('link', { name: 'Edit in Admin' })).not.toBeInTheDocument();
+      cleanup();
+    }
+  });
+
   it('shows nothing without an employee in the URL', async () => {
     renderAt('/employees', []);
     await screen.findByRole('link', { name: 'Nina Alvarez' });

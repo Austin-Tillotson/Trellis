@@ -1,5 +1,5 @@
 import { ChevronDown } from 'lucide-react';
-import { useId } from 'react';
+import { useId, type ReactNode } from 'react';
 import { classNames } from '../../lib/classNames';
 import { Icon } from './Icon';
 import styles from './Select.module.css';
@@ -20,6 +20,15 @@ type SelectProps = {
   onChange: (value: string) => void;
   /** A first option with the value `''`, e.g. "All departments". */
   placeholder?: string;
+  /** The select's ID, e.g. to move focus to it; one is made up otherwise. */
+  id?: string;
+  /** Help shown under the select. */
+  hint?: ReactNode;
+  /** A problem with the choice. Shown under the select, which is then marked invalid. */
+  error?: string;
+  disabled?: boolean;
+  /** `md` (the default) for filter bars; `lg` beside text fields in a form, to match their height. */
+  size?: 'md' | 'lg';
   className?: string;
 };
 
@@ -34,9 +43,18 @@ export function Select({
   value,
   onChange,
   placeholder,
+  id: givenId,
+  hint,
+  error,
+  disabled,
+  size = 'md',
   className,
 }: SelectProps) {
-  const id = useId();
+  const generatedId = useId();
+  const id = givenId ?? generatedId;
+  const hintId = `${id}-hint`;
+  const errorId = `${id}-error`;
+  const describedBy = [hint && hintId, error && errorId].filter(Boolean).join(' ') || undefined;
   return (
     <div className={classNames(styles['select'], className)}>
       <label htmlFor={id} className={hideLabel ? 'visually-hidden' : styles['select__label']}>
@@ -47,9 +65,13 @@ export function Select({
           id={id}
           className={classNames(
             styles['select__control'],
+            size === 'lg' && styles['select__control--lg'],
             value === '' && styles['select__control--placeholder'],
           )}
           value={value}
+          disabled={disabled}
+          aria-invalid={error ? true : undefined}
+          aria-describedby={describedBy}
           onChange={(event) => onChange(event.target.value)}
         >
           {placeholder !== undefined && <option value="">{placeholder}</option>}
@@ -61,6 +83,16 @@ export function Select({
         </select>
         <Icon icon={ChevronDown} size={14} className={styles['select__chevron']} />
       </div>
+      {hint && (
+        <p id={hintId} className={styles['select__hint']}>
+          {hint}
+        </p>
+      )}
+      {error && (
+        <p id={errorId} className={styles['select__error']}>
+          {error}
+        </p>
+      )}
     </div>
   );
 }

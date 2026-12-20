@@ -1,0 +1,3 @@
+ALTER TABLE "employees" ADD COLUMN "deactivated_at" timestamp with time zone;--> statement-breakpoint
+CREATE UNIQUE INDEX "employees_one_top_idx" ON "employees" USING btree ((true)) WHERE "employees"."manager_id" IS NULL AND "employees"."is_active";--> statement-breakpoint
+ALTER TABLE "employees" ADD CONSTRAINT "employees_deactivated_check" CHECK ("employees"."is_active" = ("employees"."deactivated_at" IS NULL));

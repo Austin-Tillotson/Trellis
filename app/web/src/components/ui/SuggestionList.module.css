@@ -1,0 +1,39 @@
+/* Suggestion-list block: the suggestions under a text box, as wide as the box, over whatever
+   follows, on the same raised surface as the other pop-ups. About eight rows show; the rest
+   scroll. */
+.suggestion-list {
+  position: absolute;
+  top: calc(100% + var(--space-1));
+  right: 0;
+  left: 0;
+  z-index: var(--z-popover);
+  max-height: calc(8 * var(--suggestion-row-height) + 2 * var(--space-1));
+  margin: 0;
+  padding: var(--space-1);
+  overflow-y: auto;
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-control);
+  background: var(--surface-2);
+  box-shadow: var(--shadow-pop);
+  list-style: none;
+}
+
+.suggestion-list__option {
+  display: flex;
+  align-items: center;
+  min-height: var(--suggestion-row-height);
+  padding: 0 var(--space-2);
+  overflow: hidden;
+  border-radius: var(--radius-sm);
+  color: var(--text-2);
+  font-size: var(--text-md);
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  cursor: pointer;
+}
+
+.suggestion-list__option:hover,
+.suggestion-list__option--active {
+  background: var(--surface-3);
+  color: var(--text);
+}

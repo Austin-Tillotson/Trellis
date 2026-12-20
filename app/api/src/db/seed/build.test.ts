@@ -1,8 +1,10 @@
 import { describe, expect, it } from 'vitest';
+import { atCompanyTime } from '../../time-off/company-date';
 import {
   buildEmployeeRows,
   buildEmployeeSkillRows,
   buildSkillRows,
+  deactivatedAtFor,
   emailFor,
   orderTopDown,
   seedId,
@@ -11,6 +13,9 @@ import { seedDepartments } from './data/departments';
 import { seedEmployees, type SeedEmployee } from './data/employees';
 import { seedSkills } from './data/skills';
 import { MAX_SKILL_NAME_LENGTH, MAX_SKILLS_PER_EMPLOYEE } from '../../employees/skill-rules';
+
+/** A fixed seed date, so deactivation times never depend on when the tests run. */
+const TODAY = '2026-12-14';
 
 const person = (key: string, manager: string | null): SeedEmployee => ({
   key,
@@ -28,7 +33,7 @@ const person = (key: string, manager: string | null): SeedEmployee => ({
 });
 
 describe('seed data', () => {
-  const rows = buildEmployeeRows(seedEmployees);
+  const rows = buildEmployeeRows(seedEmployees, TODAY);
   const byKey = new Map(seedEmployees.map((e) => [e.key, e]));
 
   it('has about 50 employees across the departments', () => {
@@ -67,11 +72,13 @@ describe('seed data', () => {
     expect(seedEmployees.filter((e) => e.manager === 'jordan')).toHaveLength(3);
   });
 
-  it('makes everyone with reports a manager (or admin), and no one else', () => {
+  it('makes everyone with reports a manager (or admin), and no one else unless their entry says', () => {
     const managers = new Set(seedEmployees.map((e) => e.manager));
     for (const row of rows) {
-      const key = seedEmployees.find((e) => seedId('employee', e.key) === row.id)!.key;
-      expect(row.role === 'EMPLOYEE').toBe(!managers.has(key));
+      const entry = seedEmployees.find((e) => seedId('employee', e.key) === row.id)!;
+      expect(row.role === 'EMPLOYEE', entry.key).toBe(
+        !managers.has(entry.key) && entry.role === undefined,
+      );
     }
   });
 
@@ -190,6 +197,57 @@ describe('orderTopDown', () => {
   it('rejects a reporting cycle', () => {
     expect(() => orderTopDown([person('ceo', null), person('a', 'b'), person('b', 'a')])).toThrow(
       /cycle involving: a, b/,
+    );
+  });
+});
+
+describe('former employees', () => {
+  const rows = buildEmployeeRows(seedEmployees, TODAY);
+  const former = rows.filter((row) => !row.isActive);
+
+  it('are Rachel (a former manager) and Ian, deactivated about 150 and 90 days ago at 17:00', () => {
+    expect(former.map((row) => [row.firstName, row.role, row.deactivatedAt])).toEqual([
+      ['Rachel', 'MANAGER', atCompanyTime('2026-07-17', 17, 0)],
+      ['Ian', 'EMPLOYEE', atCompanyTime('2026-09-15', 17, 0)],
+    ]);
+  });
+
+  it('come last, after every active employee, and have no reports', () => {
+    expect(rows.slice(-former.length)).toEqual(former);
+    const formerIds = new Set(former.map((row) => row.id));
+    expect(rows.filter((row) => formerIds.has(row.managerId ?? ''))).toEqual([]);
+  });
+
+  it('leave everyone active with no deactivation time', () => {
+    for (const row of rows.filter((r) => r.isActive)) expect(row.deactivatedAt).toBeNull();
+  });
+
+  it("don't change anyone else's made-up phone number", () => {
+    const active = seedEmployees.filter((e) => e.deactivatedDaysAgo === undefined);
+    const withoutFormer = buildEmployeeRows(active, TODAY);
+    expect(rows.filter((row) => row.isActive)).toEqual(withoutFormer);
+  });
+
+  it('move with the seed date', () => {
+    const later = buildEmployeeRows(seedEmployees, '2026-12-15').find((r) => r.firstName === 'Ian');
+    expect(later?.deactivatedAt).toEqual(atCompanyTime('2026-09-16', 17, 0));
+  });
+
+  it('rejects someone reporting to a former employee', () => {
+    const list = [person('ceo', null), { ...person('gone', 'ceo'), deactivatedDaysAgo: 30 }];
+    expect(() => buildEmployeeRows([...list, person('a', 'gone')], TODAY)).toThrow(
+      /"a" reports to former employee "gone"/,
+    );
+  });
+
+  it('rejects a former employee without a manager', () => {
+    const list = [person('ceo', null), { ...person('gone', null), deactivatedDaysAgo: 30 }];
+    expect(() => buildEmployeeRows(list, TODAY)).toThrow(/"gone" needs a manager/);
+  });
+
+  it.each([0, -5, 1.5])('rejects deactivatedDaysAgo %s', (days) => {
+    expect(() => deactivatedAtFor({ key: 'gone', deactivatedDaysAgo: days }, TODAY)).toThrow(
+      /"gone": deactivatedDaysAgo must be a whole number/,
     );
   });
 });

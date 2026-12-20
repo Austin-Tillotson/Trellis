@@ -1,0 +1,105 @@
+/* Admin-employee-table block: the admin list's additions to the shared data-table styles. */
+
+/* The whole row opens the record (see useRowLink), so it looks clickable. */
+.admin-employee-table__row {
+  cursor: pointer;
+}
+
+.admin-employee-table__email {
+  overflow: hidden;
+  color: var(--text-3);
+  font-size: var(--text-sm);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* The previous results, while the ones for a changed filter load. */
+.admin-employee-table--refreshing tbody {
+  opacity: 0.55;
+  transition: opacity var(--duration) var(--ease);
+}
+
+.admin-employee-table__skeleton-person {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.admin-employee-table__skeleton-lines {
+  display: grid;
+  gap: 6px;
+}
+
+.admin-employee-table__more {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--space-2);
+  margin-top: var(--space-4);
+}
+
+.admin-employee-table__showing {
+  margin: 0;
+  color: var(--text-3);
+  font-size: var(--text-sm);
+}
+
+.admin-employee-table__more-error {
+  margin: 0;
+  color: var(--danger-text);
+  font-size: var(--text-sm);
+}
+
+/* Below 768px each row is a short stack: name and status on top, then job title and
+   department. The column headings stay for screen readers only. */
+@media (max-width: 767px) {
+  .admin-employee-table,
+  .admin-employee-table tbody {
+    display: block;
+  }
+
+  .admin-employee-table__head {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+
+  .admin-employee-table__row {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: center;
+    column-gap: var(--space-3);
+    padding: var(--space-3) var(--space-4);
+    border-bottom: 1px solid var(--border);
+  }
+
+  .admin-employee-table__row:last-child {
+    border-bottom: 0;
+  }
+
+  .admin-employee-table__row > * {
+    padding: 0;
+    border-bottom: 0;
+  }
+
+  .admin-employee-table__name {
+    grid-column: 1;
+    grid-row: 1;
+    min-width: 0;
+  }
+
+  .admin-employee-table__status {
+    grid-column: 2;
+    grid-row: 1;
+  }
+
+  .admin-employee-table__title,
+  .admin-employee-table__department {
+    grid-column: 1 / -1;
+    margin-top: var(--space-1);
+    font-size: var(--text-sm);
+  }
+}

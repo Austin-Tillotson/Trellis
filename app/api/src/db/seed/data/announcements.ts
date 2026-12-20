@@ -220,6 +220,18 @@ Please finish it by the end of the month. Questions go to the security channel.`
     published: { daysAgo: 40, at: [10, 0] },
   },
   {
+    key: 'west-region-wins',
+    author: 'rachel',
+    title: 'West region: our best quarter yet',
+    body: `The West team just closed its best quarter so far. Thank you to everyone in Product and Customer Success who joined calls and turned around demos at short notice.
+
+- Most of the new accounts came from referrals.
+- Renewals were up across every segment.
+
+Next quarter we're focusing on onboarding, so new customers get value in their first week.`,
+    published: { daysAgo: 200, at: [11, 0] },
+  },
+  {
     key: 'offsite-draft',
     author: 'jordan',
     title: 'Q1 engineering offsite: save the date',

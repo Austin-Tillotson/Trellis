@@ -11,6 +11,11 @@
   font-weight: var(--weight-semibold);
 }
 
+/* Holds the input and, with suggestions, the list under it. */
+.text-field__box {
+  position: relative;
+}
+
 .text-field__control {
   width: 100%;
   height: var(--control-height-lg);
@@ -29,6 +34,15 @@
 
 .text-field__control::placeholder {
   color: var(--text-3);
+}
+
+.text-field__control:disabled {
+  color: var(--text-3);
+  cursor: not-allowed;
+}
+
+.text-field__control:disabled:hover {
+  border-color: var(--border);
 }
 
 .text-field__control[aria-invalid='true'] {

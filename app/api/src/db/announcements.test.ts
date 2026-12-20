@@ -8,6 +8,7 @@ import { beforeAll, describe, expect, it } from 'vitest';
 import { config } from '../config';
 import { getDb, type Db } from './client';
 import { runMigrations } from './migrate';
+import { seedId } from './seed/build';
 import {
   MAX_ANNOUNCEMENT_BODY_LENGTH,
   MAX_ANNOUNCEMENT_TITLE_LENGTH,
@@ -42,6 +43,7 @@ async function insertPerson(tx: Tx) {
       jobTitle: 'Tester',
       role: 'MANAGER',
       departmentId: dept.id,
+      managerId: seedId('employee', 'helen'), // only Helen may have no manager
       location: 'Remote',
       avatarColor: '#6366f1',
       hireDate: '2026-01-01',

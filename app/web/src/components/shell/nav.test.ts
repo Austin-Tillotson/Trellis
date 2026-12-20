@@ -37,11 +37,18 @@ describe('navForRole', () => {
     expect(labels(navForRole(undefined, SECTIONS))).toEqual([['main', ['Home']]]);
   });
 
-  it('shows Home, Employees, Time off and Announcements to every role, with Manage and Admin still hidden', () => {
-    for (const role of ['EMPLOYEE', 'MANAGER', 'ADMIN'] as const) {
+  it('shows Home, Employees, Time off and Announcements to every role, and Admin › Employees to admins only', () => {
+    for (const role of ['EMPLOYEE', 'MANAGER'] as const) {
       expect(labels(navForRole(role, NAV_SECTIONS))).toEqual([
         ['main', ['Home', 'Employees', 'Time off', 'Announcements']],
       ]);
     }
+    expect(labels(navForRole('ADMIN', NAV_SECTIONS))).toEqual([
+      ['main', ['Home', 'Employees', 'Time off', 'Announcements']],
+      ['admin', ['Employees']],
+    ]);
+    const admin = navForRole('ADMIN', NAV_SECTIONS)[1]!;
+    expect(admin.label).toBe('Admin');
+    expect(admin.items[0]?.path).toBe('/admin/employees');
   });
 });

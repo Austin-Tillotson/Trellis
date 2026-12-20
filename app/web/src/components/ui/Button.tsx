@@ -1,5 +1,5 @@
 import type { LucideIcon } from 'lucide-react';
-import type { ButtonHTMLAttributes } from 'react';
+import type { ButtonHTMLAttributes, MouseEvent } from 'react';
 import { classNames } from '../../lib/classNames';
 import styles from './Button.module.css';
 import { Icon } from './Icon';
@@ -11,7 +11,11 @@ type ButtonProps = ButtonHTMLAttributes<HTMLButtonElement> & {
   size?: 'sm' | 'md';
   /** An icon before the label, from `lucide-react`. */
   icon?: LucideIcon;
-  /** Shows a spinner in place of the icon, and blocks clicks until it's done. */
+  /**
+   * Shows a spinner in place of the icon, and blocks clicks (and so form submits) until it's
+   * done. The button stays focusable meanwhile, so pressing it from the keyboard doesn't drop
+   * focus to the page: it's marked `aria-disabled`, not `disabled`.
+   */
   loading?: boolean;
 };
 
@@ -24,9 +28,12 @@ export function Button({
   type = 'button',
   className,
   disabled,
+  onClick,
   children,
   ...rest
 }: ButtonProps) {
+  /** While loading: no handler, and no default action either (a submit button's submit). */
+  const blockClick = (event: MouseEvent<HTMLButtonElement>) => event.preventDefault();
   return (
     <button
       type={type}
@@ -36,9 +43,11 @@ export function Button({
         size === 'sm' && styles['button--sm'],
         className,
       )}
-      disabled={disabled || loading}
-      aria-busy={loading || undefined}
       {...rest}
+      disabled={disabled}
+      aria-disabled={(loading && !disabled) || undefined}
+      aria-busy={loading || undefined}
+      onClick={loading ? blockClick : onClick}
     >
       {loading ? <Spinner /> : icon && <Icon icon={icon} size={size === 'sm' ? 14 : 16} />}
       {children}

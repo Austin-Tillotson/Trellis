@@ -1,6 +1,7 @@
 // Combines each feature's resolvers into the single map Apollo Server needs.
 // Add a feature by importing its resolvers and spreading them into the matching root type.
 import type { Resolvers } from '../../generated/resolvers-types';
+import { adminResolvers } from './admin';
 import { announcementResolvers } from './announcements';
 import { employeeResolvers } from './employee';
 import { healthResolvers } from './health';
@@ -17,11 +18,13 @@ export const resolvers: Resolvers = {
     ...meResolvers.Query,
     ...timeOffResolvers.Query,
     ...announcementResolvers.Query,
+    ...adminResolvers.Query,
   },
   Mutation: {
     ...profileResolvers.Mutation,
     ...timeOffResolvers.Mutation,
     ...announcementResolvers.Mutation,
+    ...adminResolvers.Mutation,
   },
   EmployeeConnection: employeeResolvers.EmployeeConnection,
   Employee: employeeResolvers.Employee,
@@ -29,4 +32,6 @@ export const resolvers: Resolvers = {
   LeaveRequestPreview: timeOffResolvers.LeaveRequestPreview,
   Absence: timeOffResolvers.Absence,
   Announcement: announcementResolvers.Announcement,
+  AdminEmployeeConnection: adminResolvers.AdminEmployeeConnection,
+  AdminEmployee: adminResolvers.AdminEmployee,
 };

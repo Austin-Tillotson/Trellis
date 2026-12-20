@@ -45,6 +45,17 @@ export function TimeOffSamples() {
         value={type}
         onChange={setType}
       />
+      <RadioCards
+        legend="Role (locked)"
+        options={[
+          { value: 'EMPLOYEE', label: 'Employee', description: 'Directory and time off.' },
+          { value: 'ADMIN', label: 'Admin', description: 'Manage people.' },
+        ]}
+        value="ADMIN"
+        onChange={() => undefined}
+        hint="You can't change your own role."
+        disabled
+      />
       <div className={styles['sandbox__grid']}>
         <DateField label="From" value={from} onChange={setFrom} min={today} hint="Today or later" />
         <DateField

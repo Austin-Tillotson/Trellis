@@ -48,6 +48,7 @@ import {
   Trash2,
   TriangleAlert,
   User,
+  UserCog,
   Users,
   UserX,
   X,
@@ -69,6 +70,7 @@ import { Pill, type PillTone } from '../../components/ui/Pill';
 import { Skeleton } from '../../components/ui/Skeleton';
 import { Spinner } from '../../components/ui/Spinner';
 import { Tabs } from '../../components/ui/Tabs';
+import { ComboboxSamples } from './ComboboxSamples';
 import { FormSamples } from './FormSamples';
 import { MarkdownSamples } from './MarkdownSamples';
 import { OverlaySamples } from './OverlaySamples';
@@ -165,6 +167,7 @@ const ICONS_IN_USE: readonly LucideIcon[] = [
   Trash2,
   TriangleAlert,
   User,
+  UserCog,
   Users,
   UserX,
   X,
@@ -263,6 +266,10 @@ export function UiSandbox() {
 
       <Card title="TextField, SearchField, Select and Tag">
         <FormSamples />
+      </Card>
+
+      <Card title="Combobox and EmployeePicker">
+        <ComboboxSamples />
       </Card>
 
       <Card title="DateField, RadioCards, Checkbox, SegmentedControl, Meter and time off labels">

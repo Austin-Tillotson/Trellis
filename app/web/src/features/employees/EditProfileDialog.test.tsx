@@ -170,7 +170,9 @@ describe('EditProfileDialog', () => {
 
     await waitFor(() => expect(dialog).not.toHaveAttribute('open'));
     await act(() => new Promise((resolve) => setTimeout(resolve, 50)));
-    expect(requests.filter((name) => name !== 'EmployeeProfile')).toEqual([
+    // The viewer query (loaded once, for "Edit in Admin") isn't fetched again.
+    expect(requests.filter((name) => name === 'Viewer')).toHaveLength(1);
+    expect(requests.filter((name) => name !== 'EmployeeProfile' && name !== 'Viewer')).toEqual([
       'EmployeeFilterOptions',
       'Employees',
       'UpdateMyProfile',

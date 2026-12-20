@@ -1,7 +1,9 @@
+import { type ComponentType, lazy, Suspense } from 'react';
 import { createBrowserRouter, type RouteObject } from 'react-router';
 import { LoginPage } from '../features/auth/LoginPage';
 import { DashboardPage } from '../features/dashboard/DashboardPage';
 import { RedirectIfSignedIn, RequireAuth } from '../lib/auth/RequireAuth';
+import { RequireRole } from '../lib/auth/RequireRole';
 import { NotFoundPage } from '../pages/NotFoundPage';
 import { RootLayout } from './RootLayout';
 
@@ -17,6 +19,27 @@ const devRoutes: RouteObject[] = import.meta.env.DEV
       },
     ]
   : [];
+
+/**
+ * A page loaded on first render, not when its route matches. A route's own `lazy()` runs while
+ * the router matches the URL, before any element renders, so a guard above it can't stop the
+ * download; this one runs only when the guard renders its outlet. Shows nothing while loading.
+ */
+function lazyPage(load: () => Promise<ComponentType>) {
+  const Page = lazy(async () => ({ default: await load() }));
+  return (
+    <Suspense fallback={null}>
+      <Page />
+    </Suspense>
+  );
+}
+
+const ADMIN_EMPLOYEES_PAGE = lazyPage(
+  async () => (await import('../features/admin/AdminEmployeesPage')).AdminEmployeesPage,
+);
+const ADMIN_EMPLOYEE_EDITOR = lazyPage(
+  async () => (await import('../features/admin/EmployeeEditorPage')).EmployeeEditorPage,
+);
 
 /** The route table. Exported separately so tests can mount it in a memory router. */
 export const routes: RouteObject[] = [
@@ -92,6 +115,22 @@ export const routes: RouteObject[] = [
               Component: (await import('../features/announcements/AnnouncementsPage'))
                 .AnnouncementsPage,
             }),
+          },
+          // Admin (2.5): admins only. Anyone else gets the not-allowed page at the same URL. The
+          // pages load from inside RequireRole (see lazyPage), so non-admins never download
+          // their code, let alone send their queries.
+          {
+            path: 'admin',
+            element: <RequireRole roles={['ADMIN']} />,
+            children: [
+              { path: 'employees', element: ADMIN_EMPLOYEES_PAGE },
+              // Both editor routes share one page, which stays mounted from "Add employee" to
+              // the page of the person just added (see EmployeeEditorPage).
+              {
+                element: ADMIN_EMPLOYEE_EDITOR,
+                children: [{ path: 'employees/new' }, { path: 'employees/:employeeId' }],
+              },
+            ],
           },
         ],
       },

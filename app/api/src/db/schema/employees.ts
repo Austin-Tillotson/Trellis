@@ -6,6 +6,8 @@ import {
   index,
   pgTable,
   text,
+  timestamp,
+  uniqueIndex,
   uuid,
   type AnyPgColumn,
 } from 'drizzle-orm/pg-core';
@@ -36,6 +38,8 @@ export const employees = pgTable(
     avatarColor: text('avatar_color').notNull(), // background for the initials avatar
     hireDate: date('hire_date').notNull(),
     isActive: boolean('is_active').notNull().default(true),
+    // When they were deactivated (Admin, 2.5); null while active. Set and cleared with is_active.
+    deactivatedAt: timestamp('deactivated_at', { withTimezone: true }),
     ...timestamps,
   },
   (table) => [
@@ -49,6 +53,13 @@ export const employees = pgTable(
       'employees_not_own_manager',
       sql`${table.managerId} IS NULL OR ${table.managerId} <> ${table.id}`,
     ),
+    // Active employees have no deactivation time; deactivated ones always have one.
+    check('employees_deactivated_check', sql`${table.isActive} = (${table.deactivatedAt} IS NULL)`),
+    // At most one active employee has no manager: the head of the company. Everyone else in the
+    // org chart's single tree reports to someone. Former employees may have no manager.
+    uniqueIndex('employees_one_top_idx')
+      .on(sql`(true)`)
+      .where(sql`${table.managerId} IS NULL AND ${table.isActive}`),
   ],
 );
 

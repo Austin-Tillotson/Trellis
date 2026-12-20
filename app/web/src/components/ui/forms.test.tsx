@@ -109,6 +109,101 @@ describe('matchSuggestions', () => {
   });
 });
 
+describe('TextField suggestions', () => {
+  const PLACES = ['Austin', 'Denver', 'Remote'];
+
+  function LocationField({ onSubmit }: { onSubmit?: () => void }) {
+    const [value, setValue] = useState('');
+    return (
+      <form
+        onSubmit={(event) => {
+          event.preventDefault();
+          onSubmit?.();
+        }}
+      >
+        <TextField
+          label="Location"
+          value={value}
+          onChange={(event) => setValue(event.target.value)}
+          suggestions={PLACES}
+          onPick={setValue}
+        />
+      </form>
+    );
+  }
+
+  const box = () => screen.getByRole('combobox', { name: 'Location' });
+
+  it('is a plain text box without suggestions', () => {
+    render(<TextField label="Location" value="" onChange={() => undefined} />);
+    expect(screen.getByRole('textbox', { name: 'Location' })).not.toHaveAttribute('role');
+  });
+
+  it('lists matches as you type, linked to the box', () => {
+    render(<LocationField />);
+    fireEvent.change(box(), { target: { value: 'e' } });
+    expect(box()).toHaveAttribute('aria-expanded', 'true');
+    expect(box()).toHaveAttribute('aria-autocomplete', 'list');
+    const list = screen.getByRole('listbox', { name: 'Suggestions' });
+    expect(box()).toHaveAttribute('aria-controls', list.id);
+    expect(screen.getAllByRole('option').map((o) => o.textContent)).toEqual(['Denver', 'Remote']);
+  });
+
+  it('highlights with ↓ and ↑, wrapping, and picks with Enter without submitting', () => {
+    const onSubmit = vi.fn();
+    render(<LocationField onSubmit={onSubmit} />);
+    fireEvent.change(box(), { target: { value: 'e' } });
+    fireEvent.keyDown(box(), { key: 'ArrowDown' });
+    expect(screen.getByRole('option', { name: 'Denver' })).toHaveAttribute('aria-selected', 'true');
+    // ↑ from the first wraps to the last.
+    fireEvent.keyDown(box(), { key: 'ArrowUp' });
+    const remote = screen.getByRole('option', { name: 'Remote' });
+    expect(box()).toHaveAttribute('aria-activedescendant', remote.id);
+    fireEvent.keyDown(box(), { key: 'Enter' });
+    expect(box()).toHaveValue('Remote');
+    expect(box()).toHaveAttribute('aria-expanded', 'false');
+    expect(onSubmit).not.toHaveBeenCalled();
+  });
+
+  it('picks with a click', () => {
+    render(<LocationField />);
+    fireEvent.change(box(), { target: { value: 'au' } });
+    fireEvent.click(screen.getByRole('option', { name: 'Austin' }));
+    expect(box()).toHaveValue('Austin');
+  });
+
+  it('closes with Escape, keeping the text, and leaves a second Escape alone', () => {
+    render(<LocationField />);
+    fireEvent.change(box(), { target: { value: 'Den' } });
+    expect(fireEvent.keyDown(box(), { key: 'Escape' })).toBe(false);
+    expect(screen.queryByRole('listbox')).not.toBeInTheDocument();
+    expect(box()).toHaveValue('Den');
+    // Not prevented, so a dialog around the field still gets it.
+    expect(fireEvent.keyDown(box(), { key: 'Escape' })).toBe(true);
+    expect(box()).toHaveValue('Den');
+  });
+
+  it('allows free text, and Enter with nothing highlighted submits', () => {
+    const onSubmit = vi.fn();
+    render(<LocationField onSubmit={onSubmit} />);
+    fireEvent.change(box(), { target: { value: 'Lisbon' } });
+    expect(screen.queryByRole('listbox')).not.toBeInTheDocument();
+    fireEvent.submit(box().closest('form')!);
+    expect(onSubmit).toHaveBeenCalled();
+    expect(box()).toHaveValue('Lisbon');
+  });
+
+  it('closes on Tab and on leaving the box', () => {
+    render(<LocationField />);
+    fireEvent.change(box(), { target: { value: 'e' } });
+    fireEvent.keyDown(box(), { key: 'Tab' });
+    expect(screen.queryByRole('listbox')).not.toBeInTheDocument();
+    fireEvent.change(box(), { target: { value: 'en' } });
+    fireEvent.blur(box());
+    expect(screen.queryByRole('listbox')).not.toBeInTheDocument();
+  });
+});
+
 describe('SearchField suggestions', () => {
   const NAMES = ['Nina Alvarez', 'Sam Chen', 'Dani Okafor', 'Leo Park'];
 
@@ -287,6 +382,31 @@ describe('Select', () => {
     render(<Select label="Department" options={options} value="" onChange={onChange} />);
     fireEvent.change(screen.getByRole('combobox'), { target: { value: 'design' } });
     expect(onChange).toHaveBeenCalledWith('design');
+  });
+
+  it('takes a given ID, and describes itself by its hint and problem, marked invalid', () => {
+    render(
+      <Select
+        id="department"
+        label="Department"
+        options={options}
+        value=""
+        onChange={() => undefined}
+        hint="Where they work"
+        error="Choose a department."
+      />,
+    );
+    const select = screen.getByRole('combobox', { name: 'Department' });
+    expect(select).toHaveAttribute('id', 'department');
+    expect(select).toHaveAttribute('aria-invalid', 'true');
+    expect(select).toHaveAccessibleDescription('Where they work Choose a department.');
+  });
+
+  it('can be disabled', () => {
+    render(
+      <Select label="Department" options={options} value="" onChange={() => undefined} disabled />,
+    );
+    expect(screen.getByRole('combobox', { name: 'Department' })).toBeDisabled();
   });
 });
 

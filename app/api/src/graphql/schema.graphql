@@ -40,6 +40,23 @@ type Query {
   announcement(id: ID!): Announcement
   "Published posts by others that the signed-in employee hasn't opened. For the nav badge and the Unread filter."
   unreadAnnouncementCount: Int!
+  "Admins only. Every employee matching the filter, active or not, sorted by last name, first name, then ID (the directory's order). first: 1 to 50, default 25; BAD_USER_INPUT outside that or for a malformed cursor."
+  adminEmployees(
+    filter: AdminEmployeeFilter
+    first: Int = 25
+    after: String
+  ): AdminEmployeeConnection!
+  "Admins only. Any employee, active or not. Null if the ID doesn't exist."
+  adminEmployee(id: ID!): AdminEmployee
+  "Admins only. Departments and the locations already in use, for the employee editor."
+  adminEmployeeFormOptions: AdminEmployeeFormOptions!
+  "Admins only. Active managers and admins, for the manager picker, sorted like the directory. Leaves out forEmployeeId and everyone below them, directly or not. first: 1 to 20, default 10."
+  managerCandidates(search: String, forEmployeeId: ID, first: Int = 10): [Employee!]!
+  """
+  Admins only. What deactivating the employee would change, from the same queries
+  deactivateEmployee runs. NOT_FOUND for an unknown employee.
+  """
+  deactivationImpact(id: ID!): DeactivationImpact!
 }
 
 enum AbsenceScope {
@@ -108,6 +125,36 @@ type Mutation {
   markAllAnnouncementsRead: Int!
   "The author or an admin, as for editing (NOT_FOUND / FORBIDDEN otherwise). Everyone's reads go with it. Returns the deleted ID."
   deleteAnnouncement(id: ID!): ID!
+  """
+  Admins only. Adds an employee: no login, active, with the default allowances from their hire
+  year to next year. FORBIDDEN for anyone else; then BAD_USER_INPUT with fieldErrors for the input
+  and the org rules; CONFLICT if the reporting line changed during the request. Nothing changes on
+  any error.
+  """
+  createEmployee(input: EmployeeInput!): AdminEmployee!
+  """
+  Admins only. Replaces every field in EmployeeInput (bio and skills stay the employee's own). A
+  new manager takes over the employee's pending requests. FORBIDDEN for anyone else; NOT_FOUND for
+  an unknown employee; then BAD_USER_INPUT with fieldErrors; CONFLICT if the reporting line
+  changed during the request. Nothing changes on any error.
+  """
+  updateEmployee(id: ID!, input: EmployeeInput!): AdminEmployee!
+  """
+  Admins only. In one transaction: their active direct reports, and those reports' pending
+  requests, move to reassignReportsTo (required when they have any); their own pending requests are
+  cancelled; they're marked inactive. Approved leave, allowances and posts stay. FORBIDDEN for
+  anyone else; NOT_FOUND; FORBIDDEN for yourself, a demo account or the head of the company;
+  CONFLICT if already deactivated; then BAD_USER_INPUT with fieldErrors.reassignReportsTo.
+  """
+  deactivateEmployee(id: ID!, reassignReportsTo: ID): AdminEmployee!
+  """
+  Admins only. Marks them active again, under managerId if given, otherwise their old manager
+  (managerId is required when the old manager can no longer take them), and adds any missing
+  allowances up to next year. Cancelled requests and moved reports stay as they are. FORBIDDEN
+  for anyone else; NOT_FOUND; CONFLICT if already active; then BAD_USER_INPUT with
+  fieldErrors.managerId.
+  """
+  reactivateEmployee(id: ID!, managerId: ID): AdminEmployee!
 }
 
 "A post's text. The same limits as the database; each problem is reported against its field."
@@ -450,4 +497,115 @@ type AnnouncementEdge {
   "Opaque. Pass it as `after` to get the posts that follow this one."
   cursor: String!
   node: Announcement!
+}
+
+"Whether someone still works here."
+enum EmployeeStatus {
+  ACTIVE
+  DEACTIVATED
+}
+
+"Which employees the admin list shows."
+enum AdminEmployeeStatusFilter {
+  ACTIVE
+  DEACTIVATED
+  ALL
+}
+
+"""
+Filters for the admin employee list. All of them apply together.
+"""
+input AdminEmployeeFilter {
+  "Matches name, preferred name, email or job title, case-insensitive. Trimmed; blank is ignored, and a single letter searches. At most 100 characters."
+  search: String
+  status: AdminEmployeeStatusFilter = ACTIVE
+  departmentId: ID
+}
+
+"An employee's company-owned fields, as an admin sets them."
+input EmployeeInput {
+  "1 to 40 characters, trimmed."
+  firstName: String!
+  "1 to 40 characters, trimmed."
+  lastName: String!
+  "Up to 40 characters. Blank clears it."
+  preferredName: String
+  "Up to 30 characters. Blank clears it."
+  pronouns: String
+  "A valid address, stored lowercased. Unique across every employee, active or not."
+  email: String!
+  "1 to 80 characters."
+  jobTitle: String!
+  role: Role!
+  departmentId: ID!
+  "Required for everyone but the head of the company, who has none. Must be an active manager or admin outside the employee's own team."
+  managerId: ID
+  "1 to 60 characters."
+  location: String!
+  "From 1990-01-01 to 90 days after today (company time), and no later than their earliest pending or approved time off."
+  hireDate: Date!
+  "The profile phone rules: digits, spaces and + ( ) - . with at least 7 digits; up to 30 characters. Blank clears it."
+  phone: String
+}
+
+"An employee's record as admins see it: the company-owned facts, and what may be changed."
+type AdminEmployee {
+  "The employee's ID, so the cache keeps AdminEmployee:<id> apart from Employee:<id>."
+  id: ID!
+  "The employee, resolved even when they're deactivated. Its manager field keeps its usual meaning (null for an inactive manager); use manager here instead."
+  employee: Employee!
+  "Their manager, active or not. Null only for the head of the company."
+  manager: Employee
+  email: String!
+  role: Role!
+  status: EmployeeStatus!
+  "When they were deactivated (ISO 8601), or null while active."
+  deactivatedAt: String
+  "A demo account (it has a login): its role, email and status are locked."
+  hasLogin: Boolean!
+  "Active people who report to them directly."
+  activeDirectReportCount: Int!
+  "Active, not the viewer, not a demo account and not the head of the company."
+  canDeactivate: Boolean!
+  "Not the viewer and not a demo account."
+  canChangeRole: Boolean!
+}
+
+type AdminEmployeeConnection {
+  edges: [AdminEmployeeEdge!]!
+  pageInfo: PageInfo!
+  "How many employees match the whole filter, status included, across all pages."
+  totalCount: Int!
+  "How many match the same search and department, by status (for the status control)."
+  statusCounts: AdminEmployeeStatusCounts!
+}
+
+type AdminEmployeeStatusCounts {
+  active: Int!
+  deactivated: Int!
+  all: Int!
+}
+
+type AdminEmployeeEdge {
+  cursor: String!
+  node: AdminEmployee!
+}
+
+"What deactivating an employee would change, for the confirmation dialog."
+type DeactivationImpact {
+  "Their active direct reports, in directory order. They move to the chosen manager."
+  activeDirectReports: [Employee!]!
+  "The person's own pending requests, which will be cancelled."
+  pendingRequestCount: Int!
+  "Pending requests from their reports that will move to the new manager."
+  waitingOnThemCount: Int!
+  "Approved time off starting after today, which stays as it is."
+  upcomingApprovedCount: Int!
+}
+
+type AdminEmployeeFormOptions {
+  "Every department, sorted by name."
+  departments: [Department!]!
+  "The locations active employees have, sorted, for suggestions."
+  locations: [String!]!
 }

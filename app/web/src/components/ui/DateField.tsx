@@ -18,6 +18,8 @@ type DateFieldProps = {
   error?: string;
   required?: boolean;
   disabled?: boolean;
+  /** The input's ID, e.g. to move focus to it; one is made up otherwise. */
+  id?: string;
   className?: string;
 };
 
@@ -36,9 +38,11 @@ export function DateField({
   error,
   required,
   disabled,
+  id: givenId,
   className,
 }: DateFieldProps) {
-  const id = useId();
+  const generatedId = useId();
+  const id = givenId ?? generatedId;
   const hintId = `${id}-hint`;
   const errorId = `${id}-error`;
   const describedBy = [hint && hintId, error && errorId].filter(Boolean).join(' ') || undefined;

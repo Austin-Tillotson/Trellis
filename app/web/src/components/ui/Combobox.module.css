@@ -1,0 +1,131 @@
+/* Combobox block: label, then the input (with an optional clear button) and the list that drops
+   down under it, then hint and error. The field parts match TextField's. */
+.combobox {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 0;
+}
+
+.combobox__label {
+  color: var(--text-2);
+  font-size: var(--text-sm);
+  font-weight: var(--weight-semibold);
+}
+
+/* Anchors the list and the clear button to the input. */
+.combobox__box {
+  position: relative;
+  display: flex;
+  align-items: center;
+  min-width: 0;
+}
+
+.combobox__input {
+  width: 100%;
+  height: var(--control-height-lg);
+  padding: 0 10px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-control);
+  background: var(--surface);
+  color: var(--text);
+  font-size: var(--text-md);
+  transition: border-color var(--duration-fast) var(--ease);
+}
+
+.combobox__input:hover {
+  border-color: var(--border-hover);
+}
+
+.combobox__input::placeholder {
+  color: var(--text-3);
+}
+
+.combobox__input[aria-invalid='true'] {
+  border-color: var(--danger);
+}
+
+.combobox__input:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+
+/* Room on the right for the clear button. */
+.combobox__input--clearable {
+  padding-right: calc(var(--control-height-sm) + var(--space-2));
+}
+
+.combobox__clear {
+  position: absolute;
+  right: var(--space-1);
+}
+
+/* The pop-up under the input: as wide as it, over whatever follows, on the raised pop-up
+   surface. It holds the list, after a status line when there is one ("No results"). About six
+   rows show (each fits an avatar, a name and a second line); the rest scroll. */
+.combobox__popup {
+  --combobox-row-height: 48px; /* An option with an avatar and two lines of text. */
+
+  position: absolute;
+  top: calc(100% + var(--space-1));
+  right: 0;
+  left: 0;
+  z-index: var(--z-popover);
+  max-height: min(calc(6 * var(--combobox-row-height) + 2 * var(--space-1)), 50vh);
+  padding: var(--space-1);
+  overflow-y: auto;
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-control);
+  background: var(--surface-2);
+  box-shadow: var(--shadow-pop);
+}
+
+.combobox__list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.combobox__option {
+  display: flex;
+  align-items: center;
+  min-height: var(--suggestion-row-height);
+  padding: var(--space-1) var(--space-2);
+  border-radius: var(--radius-sm);
+  color: var(--text-2);
+  font-size: var(--text-md);
+  cursor: pointer;
+}
+
+.combobox__option:hover,
+.combobox__option--active {
+  background: var(--surface-3);
+  color: var(--text);
+}
+
+.combobox__option--chosen {
+  color: var(--text);
+  font-weight: var(--weight-semibold);
+}
+
+/* "No results", "Loading…" or the error, in the list's place: not options, so not selectable. */
+.combobox__status {
+  display: flex;
+  align-items: center;
+  min-height: var(--suggestion-row-height);
+  padding: 0 var(--space-2);
+  color: var(--text-3);
+  font-size: var(--text-md);
+}
+
+.combobox__hint {
+  margin: 0;
+  color: var(--text-3);
+  font-size: var(--text-sm);
+}
+
+.combobox__error {
+  margin: 0;
+  color: var(--danger-text);
+  font-size: var(--text-sm);
+}

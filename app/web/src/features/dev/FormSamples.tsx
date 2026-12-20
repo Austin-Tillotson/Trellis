@@ -33,6 +33,7 @@ export function FormSamples() {
   const [bio, setBio] = useState('Frontend focused. Design systems nerd.');
   const [search, setSearch] = useState('graph');
   const [department, setDepartment] = useState('');
+  const [location, setLocation] = useState('');
   const [skills, setSkills] = useState(['React', 'CSS', 'Accessibility']);
 
   return (
@@ -44,6 +45,14 @@ export function FormSamples() {
           maxLength={40}
           value={name}
           onChange={(event) => setName(event.target.value)}
+        />
+        <TextField
+          label="Location"
+          hint="With suggestions: type, then ↓ and Enter"
+          value={location}
+          onChange={(event) => setLocation(event.target.value)}
+          suggestions={['Austin', 'Chicago', 'Denver', 'New York', 'Remote', 'Seattle']}
+          onPick={setLocation}
         />
         <TextField
           label="Phone"
@@ -82,6 +91,24 @@ export function FormSamples() {
           options={DEPARTMENTS}
           value="design"
           onChange={() => undefined}
+        />
+      </div>
+      <div className={styles['sandbox__row']}>
+        <Select
+          label="With a problem"
+          placeholder="Choose a department"
+          options={DEPARTMENTS}
+          value=""
+          onChange={() => undefined}
+          error="Choose a department."
+        />
+        <Select
+          label="Locked"
+          options={DEPARTMENTS}
+          value="design"
+          onChange={() => undefined}
+          hint="Can't be changed here"
+          disabled
         />
       </div>
       <div className={styles['sandbox__row']}>
