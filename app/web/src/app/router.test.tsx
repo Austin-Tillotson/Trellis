@@ -14,6 +14,13 @@ import { viewerMock } from '../test/viewer';
 import type { Role } from '../gql/graphql';
 import { routes } from './router';
 
+/**
+ * For the first wait on a page that loads lazily (a route `lazy()` or `lazyPage`): its first import
+ * is cold, and under load (parallel test runs) it can take longer than findBy's 1-second default
+ * (IMP-086). Kept under Vitest's 5-second test timeout, so a real failure still shows this wait.
+ */
+const LAZY_ROUTE = { timeout: 4000 };
+
 function renderAt(path: string) {
   const router = createMemoryRouter(routes, { initialEntries: [path] });
   render(
@@ -55,7 +62,9 @@ describe('routes', () => {
   it('shows the Employees page, with and without an open profile, under the Employees nav item', async () => {
     signInForTest();
     const router = renderAt('/employees');
-    expect(await screen.findByRole('heading', { level: 1, name: 'Employees' })).toBeInTheDocument();
+    expect(
+      await screen.findByRole('heading', { level: 1, name: 'Employees' }, LAZY_ROUTE),
+    ).toBeInTheDocument();
     expect(await screen.findByRole('link', { name: 'Person 1' })).toBeInTheDocument();
     const nav = screen.getAllByRole('link', { name: 'Employees' });
     expect(nav.some((link) => link.getAttribute('aria-current') === 'page')).toBe(true);
@@ -67,7 +76,7 @@ describe('routes', () => {
   it('shows the Org chart tab at /employees/org, not a profile called "org"', async () => {
     signInForTest();
     renderAt('/employees/org');
-    expect(await screen.findByRole('tree', { name: 'Org chart' })).toBeInTheDocument();
+    expect(await screen.findByRole('tree', { name: 'Org chart' }, LAZY_ROUTE)).toBeInTheDocument();
     expect(screen.getByRole('heading', { level: 1, name: 'Employees' })).toBeInTheDocument();
     expect(screen.getByRole('link', { name: 'Org chart' })).toHaveAttribute('aria-current', 'page');
     expect(screen.queryByRole('table', { name: 'Employees' })).not.toBeInTheDocument();
@@ -77,7 +86,7 @@ describe('routes', () => {
     signInForTest();
     renderAt('/announcements');
     expect(
-      await screen.findByRole('heading', { level: 1, name: 'Announcements' }),
+      await screen.findByRole('heading', { level: 1, name: 'Announcements' }, LAZY_ROUTE),
     ).toBeInTheDocument();
     const nav = screen.getAllByRole('link', { name: 'Announcements' });
     expect(nav.some((link) => link.getAttribute('aria-current') === 'page')).toBe(true);
@@ -123,7 +132,7 @@ describe('routes', () => {
 
     it('shows admins the list under Admin › Employees', async () => {
       renderAdminAs('ADMIN', '/admin/employees');
-      expect(await screen.findByRole('link', { name: 'Person 1' })).toBeInTheDocument();
+      expect(await screen.findByRole('link', { name: 'Person 1' }, LAZY_ROUTE)).toBeInTheDocument();
       const nav = screen.getAllByRole('link', { name: 'Employees' });
       const current = nav.filter((link) => link.getAttribute('aria-current') === 'page');
       expect(current.map((link) => link.getAttribute('href'))).toEqual(['/admin/employees']);
