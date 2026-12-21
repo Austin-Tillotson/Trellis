@@ -98,144 +98,156 @@ export function MyRequestsCard() {
     );
   } else {
     body = (
-      <table className={classNames(table['data-table'], styles['my-requests__table'])}>
-        <caption className="visually-hidden">My requests</caption>
-        <thead>
-          <tr>
-            <th scope="col" className={table['data-table__head']}>
-              Dates
-            </th>
-            <th
-              scope="col"
-              className={classNames(table['data-table__head'], styles['my-requests__col-type'])}
-            >
-              Type
-            </th>
-            <th
-              scope="col"
-              className={classNames(table['data-table__head'], styles['my-requests__col-days'])}
-            >
-              Days
-            </th>
-            <th
-              scope="col"
-              className={classNames(table['data-table__head'], styles['my-requests__col-status'])}
-            >
-              Status
-            </th>
-            <th
-              scope="col"
-              className={classNames(table['data-table__head'], styles['my-requests__col-action'])}
-            >
-              <span className="visually-hidden">Actions</span>
-            </th>
-          </tr>
-        </thead>
-        <tbody aria-busy={!requests}>
-          {requests
-            ? requests.map((request) => {
-                const range = formatDateRange(request.startDate, request.endDate, today);
-                const halfDay = halfDayText(request);
-                const detail = requestDetail(request, today);
-                return (
-                  <tr
-                    key={request.id}
-                    className={classNames(table['data-table__row'], styles['my-requests__row'])}
-                  >
-                    <th
-                      scope="row"
-                      tabIndex={-1}
-                      ref={(element) => {
-                        if (element) rowHeads.current.set(request.id, element);
-                        else rowHeads.current.delete(request.id);
-                      }}
-                      className={classNames(
-                        table['data-table__cell'],
-                        styles['my-requests__dates'],
-                      )}
+      <div className={table['data-table-scroll']}>
+        <table className={classNames(table['data-table'], styles['my-requests__table'])}>
+          <caption className="visually-hidden">My requests</caption>
+          <thead>
+            <tr>
+              <th scope="col" className={table['data-table__head']}>
+                Dates
+              </th>
+              <th
+                scope="col"
+                className={classNames(table['data-table__head'], styles['my-requests__col-type'])}
+              >
+                Type
+              </th>
+              <th
+                scope="col"
+                className={classNames(table['data-table__head'], styles['my-requests__col-days'])}
+              >
+                Days
+              </th>
+              <th
+                scope="col"
+                className={classNames(table['data-table__head'], styles['my-requests__col-status'])}
+              >
+                Status
+              </th>
+              <th
+                scope="col"
+                className={classNames(table['data-table__head'], styles['my-requests__col-action'])}
+              >
+                <span className="visually-hidden">Actions</span>
+              </th>
+            </tr>
+          </thead>
+          <tbody aria-busy={!requests}>
+            {requests
+              ? requests.map((request) => {
+                  const range = formatDateRange(request.startDate, request.endDate, today);
+                  const halfDay = halfDayText(request);
+                  const detail = requestDetail(request, today);
+                  return (
+                    <tr
+                      key={request.id}
+                      className={classNames(table['data-table__row'], styles['my-requests__row'])}
                     >
-                      <span className={styles['my-requests__range']}>
-                        {range}
-                        {halfDay && (
-                          <span className={styles['my-requests__half']} title={halfDay}>
-                            <span aria-hidden="true">½</span>
-                            <span className="visually-hidden">(half day)</span>
-                          </span>
+                      <th
+                        scope="row"
+                        tabIndex={-1}
+                        ref={(element) => {
+                          if (element) rowHeads.current.set(request.id, element);
+                          else rowHeads.current.delete(request.id);
+                        }}
+                        className={classNames(
+                          table['data-table__cell'],
+                          styles['my-requests__dates'],
                         )}
-                      </span>
-                      {/* Cut to one line on screen; the full text stays in the page and the tooltip. */}
-                      <span
-                        className={styles['my-requests__detail']}
-                        title={detailQuotes(request) ? detail : undefined}
                       >
-                        {detail}
-                      </span>
-                    </th>
-                    <td
-                      className={classNames(table['data-table__cell'], styles['my-requests__type'])}
-                    >
-                      <LeaveTypeLabel type={request.type} variant="pill" />
-                    </td>
-                    <td
-                      className={classNames(table['data-table__cell'], styles['my-requests__days'])}
-                    >
-                      {request.days}
-                      <span className={styles['my-requests__days-unit']}>
-                        {request.days === 1 ? ' day' : ' days'}
-                      </span>
-                    </td>
-                    <td
-                      className={classNames(
-                        table['data-table__cell'],
-                        styles['my-requests__status'],
-                      )}
-                    >
-                      <RequestStatusPill
-                        status={request.status}
-                        approverName={request.approver?.preferredFirstName}
+                        <span className={styles['my-requests__range']}>
+                          {range}
+                          {halfDay && (
+                            <span className={styles['my-requests__half']} title={halfDay}>
+                              <span aria-hidden="true">½</span>
+                              <span className="visually-hidden">(half day)</span>
+                            </span>
+                          )}
+                        </span>
+                        {/* Cut to one line on screen; the full text stays in the page and the tooltip. */}
+                        <span
+                          className={styles['my-requests__detail']}
+                          title={detailQuotes(request) ? detail : undefined}
+                        >
+                          {detail}
+                        </span>
+                      </th>
+                      <td
+                        className={classNames(
+                          table['data-table__cell'],
+                          styles['my-requests__type'],
+                        )}
+                      >
+                        <LeaveTypeLabel type={request.type} variant="pill" />
+                      </td>
+                      <td
+                        className={classNames(
+                          table['data-table__cell'],
+                          styles['my-requests__days'],
+                        )}
+                      >
+                        {request.days}
+                        <span className={styles['my-requests__days-unit']}>
+                          {request.days === 1 ? ' day' : ' days'}
+                        </span>
+                      </td>
+                      <td
+                        className={classNames(
+                          table['data-table__cell'],
+                          styles['my-requests__status'],
+                        )}
+                      >
+                        <RequestStatusPill
+                          status={request.status}
+                          approverName={request.approver?.preferredFirstName}
+                        />
+                      </td>
+                      <td
+                        className={classNames(
+                          table['data-table__cell'],
+                          styles['my-requests__action'],
+                        )}
+                      >
+                        {request.canCancel && (
+                          <Button
+                            size="sm"
+                            variant="danger"
+                            // The visible "Cancel" first, then which request (WCAG label in name).
+                            aria-label={`Cancel ${describeRequest(request, today)}`}
+                            onClick={() => setCancelling(request)}
+                          >
+                            Cancel
+                          </Button>
+                        )}
+                      </td>
+                    </tr>
+                  );
+                })
+              : Array.from({ length: SKELETON_ROWS }, (_, index) => (
+                  <tr key={index} className={table['data-table__row']} aria-hidden="true">
+                    <td className={table['data-table__cell']}>
+                      <Skeleton width={110} height={14} />
+                      <Skeleton
+                        width={160}
+                        height={12}
+                        className={styles['my-requests__skeleton']}
                       />
                     </td>
-                    <td
-                      className={classNames(
-                        table['data-table__cell'],
-                        styles['my-requests__action'],
-                      )}
-                    >
-                      {request.canCancel && (
-                        <Button
-                          size="sm"
-                          variant="danger"
-                          // The visible "Cancel" first, then which request (WCAG label in name).
-                          aria-label={`Cancel ${describeRequest(request, today)}`}
-                          onClick={() => setCancelling(request)}
-                        >
-                          Cancel
-                        </Button>
-                      )}
+                    <td className={table['data-table__cell']}>
+                      <Skeleton width={64} height={18} />
                     </td>
+                    <td className={table['data-table__cell']}>
+                      <Skeleton width={20} height={14} />
+                    </td>
+                    <td className={table['data-table__cell']}>
+                      <Skeleton width={90} height={18} />
+                    </td>
+                    <td className={table['data-table__cell']} />
                   </tr>
-                );
-              })
-            : Array.from({ length: SKELETON_ROWS }, (_, index) => (
-                <tr key={index} className={table['data-table__row']} aria-hidden="true">
-                  <td className={table['data-table__cell']}>
-                    <Skeleton width={110} height={14} />
-                    <Skeleton width={160} height={12} className={styles['my-requests__skeleton']} />
-                  </td>
-                  <td className={table['data-table__cell']}>
-                    <Skeleton width={64} height={18} />
-                  </td>
-                  <td className={table['data-table__cell']}>
-                    <Skeleton width={20} height={14} />
-                  </td>
-                  <td className={table['data-table__cell']}>
-                    <Skeleton width={90} height={18} />
-                  </td>
-                  <td className={table['data-table__cell']} />
-                </tr>
-              ))}
-        </tbody>
-      </table>
+                ))}
+          </tbody>
+        </table>
+      </div>
     );
   }
 

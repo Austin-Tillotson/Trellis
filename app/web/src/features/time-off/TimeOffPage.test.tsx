@@ -169,6 +169,16 @@ describe('MyRequestsCard', () => {
     expect(within(table).getAllByRole('button')).toHaveLength(1);
   });
 
+  it('puts My requests in a box that scrolls sideways, so a wide table never widens the page', async () => {
+    renderAt('/time-off?when=all', 'EMPLOYEE', [
+      balancesMock(),
+      upcomingHolidaysMock(),
+      requestsMock('ALL', [PENDING_TRIP]),
+    ]);
+    const table = await screen.findByRole('table', { name: 'My requests' });
+    expect(table.parentElement?.className).toMatch(/data-table-scroll/);
+  });
+
   it('passes the axe checks with balances, requests and holidays loaded', async () => {
     renderAt('/time-off?when=all', 'EMPLOYEE', [
       balancesMock(),

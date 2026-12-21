@@ -105,6 +105,13 @@ describe('ApprovalsView', () => {
     expect(screen.getByRole('link', { name: 'Approvals, 3 waiting' })).toBeInTheDocument();
   });
 
+  it('puts Recently decided in a box that scrolls sideways, so it never widens the page', async () => {
+    renderApprovals();
+    await findCard('Nina Alvarez');
+    const table = await screen.findByRole('table', { name: 'Recently decided' });
+    expect(table.parentElement?.className).toMatch(/data-table-scroll/);
+  });
+
   it('passes the axe checks with the queue, impact and recent decisions loaded', async () => {
     renderApprovals();
     await findCard('Nina Alvarez');

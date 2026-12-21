@@ -5,6 +5,12 @@
   gap: var(--space-4);
 }
 
+/* Focus scrolls a field clear of the sticky footer below it (WCAG 2.4.11): the footer's button,
+   padding and border, plus a gap. */
+.employee-editor-form :is(input, select, textarea, button) {
+  scroll-margin-bottom: calc(var(--control-height) + 2 * var(--space-3) + var(--space-4));
+}
+
 /* One field per row on phones; two from 640px, with wide fields across both. */
 .employee-editor-form__grid {
   display: grid;

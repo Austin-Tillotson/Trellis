@@ -73,6 +73,15 @@ describe('Admin › Employees page', () => {
     expect(screen.getByRole('radio', { name: 'Deactivated (2)' })).not.toBeChecked();
   });
 
+  it('puts the table in a box that scrolls sideways, so a wide table never widens the page', async () => {
+    renderPage('/admin/employees', [
+      adminFormOptionsMock(),
+      adminEmployeesMock({ rows: adminRows(1, 3), totalCount: 3 }),
+    ]);
+    await screen.findByRole('link', { name: 'Person 1' });
+    expect(screen.getByRole('table').parentElement?.className).toMatch(/data-table-scroll/);
+  });
+
   it('passes the axe checks with the filters and table loaded', async () => {
     renderPage('/admin/employees', [
       adminFormOptionsMock(),

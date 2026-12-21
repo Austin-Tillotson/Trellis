@@ -60,6 +60,14 @@ describe('Employees page, Directory tab', () => {
     expect(screen.getByText('3 employees')).toHaveAttribute('aria-live', 'polite');
   });
 
+  it('puts the table in a box that scrolls sideways, so a wide table never widens the page', async () => {
+    renderPage('/employees', [filterOptionsMock(), employeesMock({ rows: employeeRows(1, 3) })]);
+    await screen.findByRole('link', { name: 'Person 1' });
+    expect(screen.getByRole('table', { name: 'Employees' }).parentElement?.className).toMatch(
+      /data-table-scroll/,
+    );
+  });
+
   it('passes the axe checks with the filters and table loaded', async () => {
     renderPage('/employees', [filterOptionsMock(), employeesMock({ rows: employeeRows(1, 3) })]);
     await screen.findByRole('link', { name: 'Person 1' });

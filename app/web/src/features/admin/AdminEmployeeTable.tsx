@@ -80,40 +80,42 @@ export function AdminEmployeeTable({ list, filtered, onClearFilters }: AdminEmpl
   return (
     <>
       <Card flush>
-        <table
-          className={classNames(
-            table['data-table'],
-            styles['admin-employee-table'],
-            list.refreshing && styles['admin-employee-table--refreshing'],
-          )}
-          aria-busy={busy || undefined}
-        >
-          <caption className="visually-hidden">Employees</caption>
-          <thead className={styles['admin-employee-table__head']}>
-            <tr>
-              {COLUMNS.map((column) => (
-                <th
-                  key={column.label}
-                  scope="col"
-                  className={classNames(table['data-table__head'], column.className)}
-                >
-                  {column.label}
-                </th>
-              ))}
-            </tr>
-          </thead>
-          <tbody ref={bodyRef}>
-            {list.loading
-              ? Array.from({ length: SKELETON_ROWS }, (_, index) => <SkeletonRow key={index} />)
-              : list.employees.map((employee) => (
-                  <AdminEmployeeRow
-                    key={employee.id}
-                    employee={employee}
-                    to={`/admin/employees/${employee.id}${search}`}
-                  />
+        <div className={table['data-table-scroll']}>
+          <table
+            className={classNames(
+              table['data-table'],
+              styles['admin-employee-table'],
+              list.refreshing && styles['admin-employee-table--refreshing'],
+            )}
+            aria-busy={busy || undefined}
+          >
+            <caption className="visually-hidden">Employees</caption>
+            <thead className={styles['admin-employee-table__head']}>
+              <tr>
+                {COLUMNS.map((column) => (
+                  <th
+                    key={column.label}
+                    scope="col"
+                    className={classNames(table['data-table__head'], column.className)}
+                  >
+                    {column.label}
+                  </th>
                 ))}
-          </tbody>
-        </table>
+              </tr>
+            </thead>
+            <tbody ref={bodyRef}>
+              {list.loading
+                ? Array.from({ length: SKELETON_ROWS }, (_, index) => <SkeletonRow key={index} />)
+                : list.employees.map((employee) => (
+                    <AdminEmployeeRow
+                      key={employee.id}
+                      employee={employee}
+                      to={`/admin/employees/${employee.id}${search}`}
+                    />
+                  ))}
+            </tbody>
+          </table>
+        </div>
       </Card>
       <div className={styles['admin-employee-table__more']}>
         <p className={styles['admin-employee-table__showing']} aria-live="polite">

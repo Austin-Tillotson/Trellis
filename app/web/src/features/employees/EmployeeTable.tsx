@@ -80,72 +80,74 @@ export function EmployeeTable({
   return (
     <>
       <Card flush>
-        <table
-          className={classNames(
-            table['data-table'],
-            styles['employee-table'],
-            directory.refreshing && styles['employee-table--refreshing'],
-          )}
-          aria-busy={busy || undefined}
-        >
-          <caption className="visually-hidden">Employees</caption>
-          <thead className={styles['employee-table__head']}>
-            <tr>
-              <th scope="col" className={table['data-table__head']}>
-                Name
-              </th>
-              <th
-                scope="col"
-                className={classNames(
-                  table['data-table__head'],
-                  styles['employee-table__department'],
-                )}
-              >
-                Department
-              </th>
-              <th
-                scope="col"
-                className={classNames(
-                  table['data-table__head'],
-                  table['data-table__cell--hide-md'],
-                )}
-              >
-                Location
-              </th>
-              <th
-                scope="col"
-                className={classNames(
-                  table['data-table__head'],
-                  table['data-table__cell--hide-md'],
-                )}
-              >
-                Manager
-              </th>
-              <th
-                scope="col"
-                className={classNames(
-                  table['data-table__head'],
-                  table['data-table__cell--hide-md'],
-                )}
-              >
-                Status
-              </th>
-            </tr>
-          </thead>
-          <tbody ref={bodyRef}>
-            {directory.loading
-              ? Array.from({ length: SKELETON_ROWS }, (_, index) => <SkeletonRow key={index} />)
-              : directory.employees.map((employee) => (
-                  <EmployeeRow
-                    key={employee.id}
-                    employee={employee}
-                    to={`/employees/${employee.id}${search}`}
-                    selected={employee.id === selectedId}
-                    today={today}
-                  />
-                ))}
-          </tbody>
-        </table>
+        <div className={table['data-table-scroll']}>
+          <table
+            className={classNames(
+              table['data-table'],
+              styles['employee-table'],
+              directory.refreshing && styles['employee-table--refreshing'],
+            )}
+            aria-busy={busy || undefined}
+          >
+            <caption className="visually-hidden">Employees</caption>
+            <thead className={styles['employee-table__head']}>
+              <tr>
+                <th scope="col" className={table['data-table__head']}>
+                  Name
+                </th>
+                <th
+                  scope="col"
+                  className={classNames(
+                    table['data-table__head'],
+                    styles['employee-table__department'],
+                  )}
+                >
+                  Department
+                </th>
+                <th
+                  scope="col"
+                  className={classNames(
+                    table['data-table__head'],
+                    table['data-table__cell--hide-md'],
+                  )}
+                >
+                  Location
+                </th>
+                <th
+                  scope="col"
+                  className={classNames(
+                    table['data-table__head'],
+                    table['data-table__cell--hide-md'],
+                  )}
+                >
+                  Manager
+                </th>
+                <th
+                  scope="col"
+                  className={classNames(
+                    table['data-table__head'],
+                    table['data-table__cell--hide-md'],
+                  )}
+                >
+                  Status
+                </th>
+              </tr>
+            </thead>
+            <tbody ref={bodyRef}>
+              {directory.loading
+                ? Array.from({ length: SKELETON_ROWS }, (_, index) => <SkeletonRow key={index} />)
+                : directory.employees.map((employee) => (
+                    <EmployeeRow
+                      key={employee.id}
+                      employee={employee}
+                      to={`/employees/${employee.id}${search}`}
+                      selected={employee.id === selectedId}
+                      today={today}
+                    />
+                  ))}
+            </tbody>
+          </table>
+        </div>
       </Card>
       {(directory.hasNextPage || directory.loadMoreFailed) && (
         <div className={styles['employee-table__more']}>
