@@ -1,6 +1,7 @@
 # Resets the live demo data: wipes it and loads the seed again, like `npm run db:seed` locally.
-# Run it by hand from the Actions tab (Actions → Reseed demo data → Run workflow).
-# Phase 3 adds a nightly schedule.
+# The nightly reset (03:00 Denver) runs in AWS, from an EventBridge Scheduler schedule in
+# DataStack, so this workflow is only for a reset on demand: run it from the Actions tab
+# (Actions → Reseed demo data → Run workflow).
 name: Reseed demo data
 
 on:
@@ -19,7 +20,8 @@ jobs:
   reseed:
     name: reseed
     runs-on: ubuntu-latest
-    timeout-minutes: 5
+    # The seed can wait up to 5 minutes for a deploy's migration (the demo data lock), then runs.
+    timeout-minutes: 10
     # The deploy role only trusts main, so make that explicit instead of failing at sign-in.
     if: github.ref == 'refs/heads/main'
 
@@ -32,9 +34,13 @@ jobs:
           role-session-name: trellis-reseed-${{ github.run_id }}
 
       - name: Invoke the seed Lambda
+        # Wait for the seed however long it takes (--cli-read-timeout 0), and never retry the call:
+        # a CLI retry after a read timeout would start a second seed while the first still runs.
+        env:
+          AWS_MAX_ATTEMPTS: 1
         run: |
-          aws lambda invoke --function-name trellis-seed --query FunctionError --output text \
-            result.json > status.txt
+          aws lambda invoke --function-name trellis-seed --cli-read-timeout 0 \
+            --query FunctionError --output text result.json > status.txt
           cat result.json; echo
           # FunctionError is "None" on success, or "Unhandled" if the seed threw.
           if [ "$(cat status.txt)" != "None" ]; then

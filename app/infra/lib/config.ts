@@ -33,6 +33,13 @@ export type InfraConfig = {
   };
   /** Fixed name of the seed Lambda, so people and the reseed workflow can invoke it. */
   readonly seedFunctionName: string;
+  /** When EventBridge Scheduler resets the demo data each night. */
+  readonly demoReset: {
+    /** A Scheduler cron expression: minutes, hours, day of month, month, day of week, year. */
+    readonly cron: string;
+    /** The IANA time zone the cron is read in, so the reset follows daylight saving. */
+    readonly timeZone: string;
+  };
   /**
    * Names (never values) of the SSM `SecureString` parameters holding the Neon connection strings.
    * They're created by hand, because CloudFormation can't create `SecureString` parameters.
@@ -100,6 +107,7 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): InfraConfig {
       branch: 'main',
     },
     seedFunctionName: `${project}-seed`,
+    demoReset: { cron: 'cron(0 3 * * ? *)', timeZone: 'America/Denver' },
     database: {
       pooledUrlParam: `/${project}/${stage}/database-url`,
       directUrlParam: `/${project}/${stage}/database-url-direct`,

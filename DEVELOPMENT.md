@@ -355,7 +355,7 @@ The AWS setup is a CDK app in `app/infra`. `bin/trellis.ts` creates every stack,
 | -------------- | ----------------- | ------------------------------------------------------------------------------- |
 | `AccountStack` | `trellis-account` | $5/month cost budget, and the GitHub Actions deploy role (OIDC)                 |
 | `AuthStack`    | `trellis-auth`    | Cognito user pool (Lite plan, no sign-up) and its app client                    |
-| `DataStack`    | `trellis-data`    | Migrate Lambda (runs automatically during deploys) and seed Lambda (by hand)    |
+| `DataStack`    | `trellis-data`    | Migrate Lambda (runs during deploys), seed Lambda, and its nightly schedule     |
 | `ApiStack`     | `trellis-api`     | API Gateway HTTP API with a Cognito JWT authorizer, GraphQL and sign-in Lambdas |
 | `WebStack`     | `trellis-web`     | Private S3 bucket and CloudFront, which also routes `/api/*` to the API         |
 
@@ -427,10 +427,22 @@ Migrations run by themselves during a deploy: the migrate Lambda is a CDK Trigge
 Reload the demo data (wipes and reseeds, like `npm run db:seed` locally), and create or reset the Cognito demo users. Run it once after the first deploy of `AuthStack`, or the sign-in buttons have no users to sign in as. The easiest way is GitHub: **Actions → Reseed demo data → Run workflow** (on `main`). From your machine:
 
 ```powershell
-aws lambda invoke --function-name trellis-seed --profile trellis "$env:TEMP/seed.json"; Get-Content "$env:TEMP/seed.json"
+$env:AWS_MAX_ATTEMPTS = 1; aws lambda invoke --function-name trellis-seed --cli-read-timeout 0 --profile trellis "$env:TEMP/seed.json"; Get-Content "$env:TEMP/seed.json"; Remove-Item Env:AWS_MAX_ATTEMPTS
 ```
 
+`--cli-read-timeout 0` waits for the seed to finish, and `AWS_MAX_ATTEMPTS=1` stops the CLI retrying, which would start a second seed while the first still runs.
+
 To look at the live data, use the **SQL Editor** in the Neon console.
+
+### Nightly reset
+
+An EventBridge Scheduler schedule, `trellis-nightly-demo-reset` (in `DataStack`), invokes the seed Lambda every night at **03:00 Denver time** (`America/Denver`, so it follows daylight saving), so visitors' changes don't pile up. A failed run is retried up to twice, within about an hour (both Scheduler's retry policy and the seed function's async invoke settings say so), so a retry never resets the demo in the middle of the day. Scheduler's role may only invoke the seed function. It's free: Scheduler, Lambda and its logs all stay well inside the free tier.
+
+- **See it:** AWS console → **EventBridge → Schedules** shows the schedule and its next run. Each run's output is in the seed function's log group in CloudWatch.
+- **Change the time:** edit `demoReset` in `app/infra/lib/config.ts` (a Scheduler cron and an IANA time zone) and ship it like any change.
+- **Deploys and resets never overlap.** Migrations and seeds (the Lambdas, and `npm run db:migrate` / `npm run db:seed` locally) all take the demo data lock (`app/api/src/db/run-lock.ts`), a Postgres advisory lock on a connection of its own, which in AWS uses Neon's direct URL. A run that finds it taken waits up to 5 minutes, then fails saying so; that's why the migrate and seed Lambdas have 7-minute timeouts.
+- **Pause it:** **Disable** the schedule in the EventBridge console, or set `enabled: false` on the `Schedule` in `app/infra/lib/data-stack.ts` and ship it. A schedule disabled in the console **stays disabled** through later deploys (CloudFormation compares templates, not what's live), so the nightly reset stops until someone turns it back on.
+- **Turn it back on:** **Enable** it in the EventBridge console, or, if you paused it in code, set `enabled` back to `true` and ship it. Check that the schedule shows a next run at 03:00 Denver.
 
 ### Checking the live site
 

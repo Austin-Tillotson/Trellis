@@ -12,6 +12,11 @@ describe('loadConfig', () => {
     expect(config.region).toBe('us-east-1');
   });
 
+  it('resets the demo data at 03:00 Denver time every day', () => {
+    const { demoReset } = loadConfig({ TRELLIS_ALERT_EMAIL: 'alerts@example.com' });
+    expect(demoReset).toEqual({ cron: 'cron(0 3 * * ? *)', timeZone: 'America/Denver' });
+  });
+
   it('rejects a missing alert email', () => {
     expect(() => loadConfig({})).toThrow(/TRELLIS_ALERT_EMAIL/);
   });
