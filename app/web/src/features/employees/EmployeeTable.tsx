@@ -2,6 +2,7 @@ import { SearchX } from 'lucide-react';
 import { useCallback, useRef } from 'react';
 import { Button } from '../../components/ui/Button';
 import { Card } from '../../components/ui/Card';
+import { DataTableScroll } from '../../components/ui/DataTableScroll';
 import table from '../../components/ui/DataTable.module.css';
 import { EmptyState } from '../../components/ui/EmptyState';
 import { ErrorState } from '../../components/ui/ErrorState';
@@ -80,7 +81,7 @@ export function EmployeeTable({
   return (
     <>
       <Card flush>
-        <div className={table['data-table-scroll']}>
+        <DataTableScroll label="Employees">
           <table
             className={classNames(
               table['data-table'],
@@ -147,7 +148,7 @@ export function EmployeeTable({
                   ))}
             </tbody>
           </table>
-        </div>
+        </DataTableScroll>
       </Card>
       {(directory.hasNextPage || directory.loadMoreFailed) && (
         <div className={styles['employee-table__more']}>

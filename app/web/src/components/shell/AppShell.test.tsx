@@ -27,7 +27,7 @@ function renderShell(mocks: MockLink.MockedResponse[] = [viewerMock('MANAGER'), 
   return router;
 }
 
-const accountButton = () => screen.getByRole('button', { name: /^Account/ });
+const accountButton = () => screen.getByRole('button', { name: /^Account$|account menu/ });
 
 describe('AppShell', () => {
   it.each([
@@ -43,7 +43,11 @@ describe('AppShell', () => {
     expect(screen.getByText(viewer.jobTitle)).toBeInTheDocument();
 
     // The account menu.
-    fireEvent.click(screen.getByRole('button', { name: `Account: ${viewer.displayName}` }));
+    fireEvent.click(
+      screen.getByRole('button', {
+        name: `${viewer.initials}, account menu for ${viewer.displayName}`,
+      }),
+    );
     expect(screen.getByText(`Signed in as ${label}`)).toBeVisible();
   });
 
@@ -97,7 +101,7 @@ describe('AppShell', () => {
     expect(button).toHaveFocus();
   });
 
-  it('signs out to the login page', async () => {
+  it('signs out to the login page, with focus on its heading', async () => {
     const router = renderShell();
     await screen.findByText('Jordan Reyes');
 
@@ -107,6 +111,7 @@ describe('AppShell', () => {
     expect(await screen.findByRole('heading', { name: 'Pick a role to explore' })).toBeVisible();
     expect(router.state.location.pathname).toBe('/login');
     expect(readSession()).toBeNull();
+    expect(screen.getByRole('heading', { level: 1 })).toHaveFocus();
   });
 
   it('still offers Sign out when the profile fails to load', async () => {

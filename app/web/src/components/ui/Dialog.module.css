@@ -108,3 +108,10 @@
     transform: translateY(8px) scale(0.98);
   }
 }
+
+/* Below 768px the footer's main action is 44px tall (Button); the others match it. */
+@media (max-width: 767px) {
+  .dialog__footer :is(button, a) {
+    min-height: var(--target-primary);
+  }
+}

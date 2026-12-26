@@ -45,6 +45,10 @@ export type DialogProps = {
  * a close button, and closing on Escape or a backdrop click, all through `onClose`. When it
  * closes, focus goes back to whatever had it before (usually the button that opened it). The
  * content is only rendered while open, so a form inside starts fresh each time.
+ *
+ * On opening, focus goes to the first field in the body (the checked radio of a group). With no
+ * field, it goes to the footer's safe button, marked `data-dialog-cancel` (Cancel, Keep editing),
+ * and only then to Close. A dialog's content may still move it after, from its own effect.
  */
 export function Dialog({
   open,
@@ -80,6 +84,7 @@ export function Dialog({
           document.activeElement instanceof HTMLElement ? document.activeElement : null;
         askedForUncancelableRef.current = false;
         dialog.showModal();
+        focusInitialTarget(dialog);
       }
     } else {
       // The dialog may already be closed (the browser closed it and the parent agreed); focus
@@ -168,12 +173,14 @@ export function Dialog({
               type="button"
               className={styles['dialog__close']}
               aria-label="Close"
+              data-dialog-close
               onClick={onClose}
             >
               <Icon icon={X} />
             </button>
           </header>
           <div
+            data-dialog-body
             className={classNames(styles['dialog__body'], flush && styles['dialog__body--flush'])}
           >
             {children}
@@ -193,4 +200,29 @@ export function Dialog({
  */
 function isFromNestedDialog(event: SyntheticEvent<HTMLDialogElement>): boolean {
   return event.target !== event.currentTarget;
+}
+
+const FIELD =
+  'input:not([type="hidden"]):not(:disabled), select:not(:disabled), textarea:not(:disabled)';
+
+/**
+ * Where focus starts in a just-opened dialog: the first field in its body, else the footer's
+ * safe button, else Close.
+ */
+function focusInitialTarget(dialog: HTMLDialogElement) {
+  const field = dialog.querySelector('[data-dialog-body]')?.querySelector<HTMLElement>(FIELD);
+  const target = field
+    ? checkedRadioOf(field, dialog)
+    : (dialog.querySelector<HTMLElement>('[data-dialog-cancel]') ??
+      dialog.querySelector<HTMLElement>('[data-dialog-close]'));
+  target?.focus();
+}
+
+/** For a radio, the checked one in its group, which is the one Tab reaches; else the field. */
+function checkedRadioOf(field: HTMLElement, dialog: HTMLDialogElement): HTMLElement {
+  if (!(field instanceof HTMLInputElement) || field.type !== 'radio') return field;
+  const checked = [...dialog.querySelectorAll('input[type="radio"]')].find(
+    (radio) => radio instanceof HTMLInputElement && radio.name === field.name && radio.checked,
+  );
+  return checked instanceof HTMLElement ? checked : field;
 }

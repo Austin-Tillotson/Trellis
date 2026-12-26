@@ -20,6 +20,8 @@
 
 .empty-state__title {
   margin: 0;
+  /* The same size as a heading as when it's a paragraph. */
+  font-size: inherit;
   font-weight: var(--weight-semibold);
 }
 

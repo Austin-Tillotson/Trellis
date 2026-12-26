@@ -8,6 +8,7 @@ import { Button } from '../../../components/ui/Button';
 import { ButtonLink } from '../../../components/ui/ButtonLink';
 import { IconButton } from '../../../components/ui/IconButton';
 import { Skeleton } from '../../../components/ui/Skeleton';
+import { useFocusAfterRetry } from '../../../components/ui/useFocusAfterRetry';
 import { classNames } from '../../../lib/classNames';
 import { describeTeam } from './orgChartModel';
 import styles from './OrgPersonCard.module.css';
@@ -49,6 +50,9 @@ export function OrgPersonCard({
 }: OrgPersonCardProps) {
   const headingId = useId();
   const { data, error, refetch } = useQuery(OrgPersonQuery, { variables: { id: person.id } });
+  // A failed retry shows up in `error` again, so its promise can be ignored. A successful one
+  // removes Retry, and focus moves to the card's heading.
+  const retryAndKeepFocus = useFocusAfterRetry(() => void refetch().catch(() => undefined));
   // Each person gets a card of their own (the parent keys it by ID), so `data` is always theirs.
   // `employee` is null if they left after the chart loaded: shown as "Unavailable", like an error.
   const details = data?.employee ?? undefined;
@@ -111,13 +115,7 @@ export function OrgPersonCard({
       {error && !data && (
         <div role="alert" className={styles['org-person-card__problem']}>
           Couldn’t load all details.
-          <Button
-            size="sm"
-            variant="ghost"
-            icon={RefreshCw}
-            // A failed retry shows up in `error` again, so its promise can be ignored.
-            onClick={() => void refetch().catch(() => undefined)}
-          >
+          <Button size="sm" variant="ghost" icon={RefreshCw} onClick={retryAndKeepFocus}>
             Retry
           </Button>
         </div>

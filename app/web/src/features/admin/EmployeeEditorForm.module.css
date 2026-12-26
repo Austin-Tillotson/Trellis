@@ -88,3 +88,15 @@
   color: var(--text-2);
   font-size: var(--text-sm);
 }
+
+/* Below 768px the footer's main action is 44px tall (Button); Cancel matches it, and fields
+   scroll clear of the taller footer. */
+@media (max-width: 767px) {
+  .employee-editor-form__footer :is(button, a) {
+    min-height: var(--target-primary);
+  }
+
+  .employee-editor-form :is(input, select, textarea, button) {
+    scroll-margin-bottom: calc(var(--target-primary) + 2 * var(--space-3) + var(--space-4));
+  }
+}

@@ -106,7 +106,7 @@ export function DenyRequestDialog({
           <Button onClick={onClose}>Close</Button>
         ) : (
           <>
-            <Button onClick={onClose} disabled={loading}>
+            <Button onClick={onClose} disabled={loading} data-dialog-cancel>
               Cancel
             </Button>
             <Button type="submit" form={formId} variant="danger" loading={loading}>

@@ -51,6 +51,11 @@ describe('LoginPage', () => {
     expect(roleButton('Jordan Reyes')).toHaveTextContent('Most to explore');
   });
 
+  it('leaves focus alone on a first load', () => {
+    renderLogin();
+    expect(document.body).toHaveFocus();
+  });
+
   it('passes the axe checks', async () => {
     renderLogin();
     await expectNoA11yViolations();

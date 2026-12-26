@@ -62,7 +62,10 @@ export function AvatarMenu({ viewer }: { viewer: Viewer | undefined }) {
         className={styles['avatar-menu__button']}
         aria-expanded={open}
         aria-controls={open ? panelId : undefined}
-        aria-label={viewer ? `Account: ${viewer.displayName}` : 'Account'}
+        // Starts with the visible initials, so voice control can say "click JR" (WCAG 2.5.3).
+        aria-label={
+          viewer ? `${viewer.initials}, account menu for ${viewer.displayName}` : 'Account'
+        }
         onClick={() => setOpen((isOpen) => !isOpen)}
       >
         {viewer ? (

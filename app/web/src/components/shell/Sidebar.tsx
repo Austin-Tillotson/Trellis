@@ -1,10 +1,12 @@
 import { Leaf, RefreshCw } from 'lucide-react';
+import { useRef } from 'react';
 import { NavLink } from 'react-router';
 import type { ViewerState } from '../../features/viewer/useViewer';
 import { classNames } from '../../lib/classNames';
 import { Avatar } from '../ui/Avatar';
 import { Button } from '../ui/Button';
 import { Icon } from '../ui/Icon';
+import { useFocusAfterRetry } from '../ui/useFocusAfterRetry';
 import { BADGE_TEXT, navForRole, type NavBadgeKey } from './nav';
 import styles from './Sidebar.module.css';
 
@@ -81,9 +83,12 @@ export function Sidebar({ viewerState, onNavigate }: SidebarProps) {
 
 /** The signed-in person, at the bottom of the sidebar. */
 function UserCard({ viewerState: { viewer, loading, retry } }: { viewerState: ViewerState }) {
+  // The same element in every state, so a successful Retry can leave focus on it.
+  const cardRef = useRef<HTMLDivElement>(null);
+  const retryAndKeepFocus = useFocusAfterRetry(retry, cardRef);
   if (viewer) {
     return (
-      <div className={styles['sidebar__user']}>
+      <div ref={cardRef} className={styles['sidebar__user']}>
         <Avatar initials={viewer.initials} color={viewer.avatarColor} size="sm" />
         <div className={styles['sidebar__user-text']}>
           <strong className={styles['sidebar__user-name']}>{viewer.displayName}</strong>
@@ -93,7 +98,7 @@ function UserCard({ viewerState: { viewer, loading, retry } }: { viewerState: Vi
     );
   }
   return (
-    <div className={styles['sidebar__user']}>
+    <div ref={cardRef} className={styles['sidebar__user']}>
       {loading ? (
         <>
           <span className={styles['sidebar__skeleton-avatar']} aria-hidden="true" />
@@ -102,7 +107,7 @@ function UserCard({ viewerState: { viewer, loading, retry } }: { viewerState: Vi
       ) : (
         <>
           <span className={styles['sidebar__user-error']}>Couldn’t load your profile.</span>
-          <Button variant="ghost" size="sm" icon={RefreshCw} onClick={retry}>
+          <Button variant="ghost" size="sm" icon={RefreshCw} onClick={retryAndKeepFocus}>
             Retry
           </Button>
         </>

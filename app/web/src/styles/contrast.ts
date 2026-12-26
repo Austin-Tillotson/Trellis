@@ -143,6 +143,7 @@ export const CONTRAST_PAIRS: readonly ContrastPair[] = [
   ...onSoft('Offline banner text', '--text', '--warning-soft'),
   ...onSoft('Request dialog heads-up text', '--text-2', '--warning-soft'),
   ...onSoft('Checked radio card text', '--text', '--accent-soft'),
+  ...onSoft('Checked radio card description', '--text-2', '--accent-soft'),
   ...onSoft('Login feature icons', '--accent', '--accent-soft', MIN_NON_TEXT),
   // Icons.
   { use: 'Warning icons', fg: '--warning', bg: '--bg', min: MIN_NON_TEXT },

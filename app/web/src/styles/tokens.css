@@ -97,6 +97,10 @@
   --radius-control: 8px;
   /** One row in a list of suggestions under a search box. */
   --suggestion-row-height: 32px;
+  /** The smallest pointer target (WCAG 2.5.8), for link-style buttons that sit close to others. */
+  --target-min: 24px;
+  /** Primary and danger buttons below 768px, and the buttons in a row with them. */
+  --target-primary: 44px;
 
   /* ---------- Layout ---------- */
   /** The app shell's top bar. Sticky things below it start this far down. */

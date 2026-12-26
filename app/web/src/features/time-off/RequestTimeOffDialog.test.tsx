@@ -133,6 +133,14 @@ describe('RequestTimeOffDialog', () => {
     expect(dialog()).toHaveTextContent("Feb 15 – 19, 2027 · Presidents' Day isn't counted");
     expect(dialog()).toHaveTextContent('2.5 daysvacation left after');
     expect(dialog()).toHaveTextContent('Ravi Kumar is also out Feb 17 – 19, 2027.');
+    // Announced once, as one sentence, from the settled preview.
+    expect(within(dialog()).getByRole('status')).toHaveTextContent(
+      "4 working days, Feb 15 – 19, 2027, Presidents' Day isn't counted. 2.5 days vacation left after.",
+    );
+
+    // Changing a date empties it until the new preview arrives: no old count with new dates.
+    fireEvent.change(within(dialog()).getByLabelText('To'), { target: { value: '2027-02-18' } });
+    expect(within(dialog()).getByRole('status')).toBeEmptyDOMElement();
   });
 
   it('shows the preview’s problems under their fields; Submit focuses the first and sends nothing', async () => {

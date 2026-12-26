@@ -270,6 +270,8 @@ describe('OrgChartView toolbar', () => {
   });
 
   it('finds someone from a fully collapsed chart: opens their path, selects and focuses them', async () => {
+    // Beside the chart, focus stays in the tree; on a phone the person opens in a sheet.
+    wideScreen();
     const router = renderAt();
     await screen.findByRole('tree');
     fireEvent.click(button('Collapse all'));
@@ -284,6 +286,8 @@ describe('OrgChartView toolbar', () => {
   });
 
   it('finds someone chosen from the list under the box: opens their path, selects and focuses them', async () => {
+    // Beside the chart, focus stays in the tree; on a phone the person opens in a sheet.
+    wideScreen();
     const router = renderAt();
     await screen.findByRole('tree');
     fireEvent.click(button('Collapse all'));

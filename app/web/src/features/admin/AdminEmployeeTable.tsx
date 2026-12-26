@@ -3,6 +3,7 @@ import { useCallback, useRef } from 'react';
 import { useLocation } from 'react-router';
 import { Button } from '../../components/ui/Button';
 import { Card } from '../../components/ui/Card';
+import { DataTableScroll } from '../../components/ui/DataTableScroll';
 import table from '../../components/ui/DataTable.module.css';
 import { EmptyState } from '../../components/ui/EmptyState';
 import { ErrorState } from '../../components/ui/ErrorState';
@@ -80,7 +81,7 @@ export function AdminEmployeeTable({ list, filtered, onClearFilters }: AdminEmpl
   return (
     <>
       <Card flush>
-        <div className={table['data-table-scroll']}>
+        <DataTableScroll label="Employees">
           <table
             className={classNames(
               table['data-table'],
@@ -115,7 +116,7 @@ export function AdminEmployeeTable({ list, filtered, onClearFilters }: AdminEmpl
                   ))}
             </tbody>
           </table>
-        </div>
+        </DataTableScroll>
       </Card>
       <div className={styles['admin-employee-table__more']}>
         <p className={styles['admin-employee-table__showing']} aria-live="polite">

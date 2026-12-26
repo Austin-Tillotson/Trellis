@@ -6,6 +6,7 @@ import { MobileNavDrawer } from './MobileNavDrawer';
 import { OfflineBanner } from './OfflineBanner';
 import { Sidebar } from './Sidebar';
 import { Topbar } from './Topbar';
+import { useFocusPageHeading } from './useFocusPageHeading';
 
 /**
  * The layout around every signed-in page: sidebar, sticky top bar, and the page in `<main>`.
@@ -13,7 +14,8 @@ import { Topbar } from './Topbar';
  * asks again when the window comes back into view, so the nav badges (approvals, unread posts)
  * stay current.
  * Below 760px the sidebar moves into a drawer opened from the top bar. While the browser is
- * offline, a banner above the page says so.
+ * offline, a banner above the page says so. After a navigation from the nav, focus moves to the
+ * new page's heading (`useFocusPageHeading`).
  */
 export function AppShell() {
   const viewerState = useViewer();
@@ -22,6 +24,7 @@ export function AppShell() {
   const closeNav = useCallback(() => setNavOpen(false), []);
   const drawerId = useId();
   const mainRef = useRef<HTMLElement>(null);
+  useFocusPageHeading(mainRef);
 
   /** Moves focus to the page itself, past the sidebar and top bar, without changing the URL. */
   function skipToContent(event: MouseEvent) {

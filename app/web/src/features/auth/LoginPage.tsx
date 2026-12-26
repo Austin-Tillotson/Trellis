@@ -9,7 +9,8 @@ import {
   RefreshCw,
   Users,
 } from 'lucide-react';
-import { useRef } from 'react';
+import { useEffect, useRef } from 'react';
+import { useLocation } from 'react-router';
 import { useDemoSignIn } from '../../lib/auth/useDemoSignIn';
 import { DEMO_PEOPLE } from './demoPeople';
 import { Icon } from '../../components/ui/Icon';
@@ -36,6 +37,13 @@ export function LoginPage() {
   const { signInAs, pendingRole, failedRole } = useDemoSignIn();
   // The background glow centres itself on this word in the headline.
   const glowAnchorRef = useRef<HTMLSpanElement>(null);
+  const titleRef = useRef<HTMLHeadingElement>(null);
+  // Arriving from inside the app (Sign out, or a signed-out visit to a page): focus the heading,
+  // so focus isn't left on <body>. A first load of /login leaves focus where the browser puts it.
+  const arrivedInApp = useLocation().key !== 'default';
+  useEffect(() => {
+    if (arrivedInApp) titleRef.current?.focus();
+  }, [arrivedInApp]);
 
   return (
     <div className={styles['login']}>
@@ -52,7 +60,7 @@ export function LoginPage() {
 
           <div className={styles['login__intro']}>
             <p className={styles['login__eyebrow']}>Employee portal demo</p>
-            <h1 className={styles['login__title']}>
+            <h1 ref={titleRef} tabIndex={-1} className={styles['login__title']}>
               <span ref={glowAnchorRef}>Everything</span> your team needs, in one place.
             </h1>
             <p className={styles['login__lead']}>

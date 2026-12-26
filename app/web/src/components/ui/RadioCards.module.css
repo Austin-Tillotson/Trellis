@@ -67,6 +67,11 @@
   font-size: var(--text-sm);
 }
 
+/* On the checked card's accent tint, muted text falls below 4.5:1, so it's a step brighter. */
+.radio-cards__card--checked .radio-cards__description {
+  color: var(--text-2);
+}
+
 .radio-cards__hint {
   margin: 0;
   color: var(--text-3);

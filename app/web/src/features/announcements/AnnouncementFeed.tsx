@@ -123,7 +123,7 @@ export function AnnouncementFeed({
     );
   };
 
-  // Each group is a list named by its label; the items' titles are the headings.
+  // Each group is a list named by its label, an h2 under the page's h1; the items' titles are h3s.
   const group = (
     label: string,
     posts: FeedItemFieldsFragment[],
@@ -132,9 +132,9 @@ export function AnnouncementFeed({
   ) =>
     posts.length > 0 && (
       <div>
-        <p id={`${baseId}-${label}`} className={styles['announcement-feed__group-label']}>
+        <h2 id={`${baseId}-${label}`} className={styles['announcement-feed__group-label']}>
           {label}
-        </p>
+        </h2>
         <ul
           ref={listRef}
           aria-labelledby={`${baseId}-${label}`}

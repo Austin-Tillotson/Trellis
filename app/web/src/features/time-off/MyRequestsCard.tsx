@@ -7,6 +7,7 @@ import { RequestStatusPill } from '../../components/time-off/RequestStatusPill';
 import { Button } from '../../components/ui/Button';
 import { ButtonLink } from '../../components/ui/ButtonLink';
 import { Card } from '../../components/ui/Card';
+import { DataTableScroll } from '../../components/ui/DataTableScroll';
 import table from '../../components/ui/DataTable.module.css';
 import { EmptyState } from '../../components/ui/EmptyState';
 import { ErrorState } from '../../components/ui/ErrorState';
@@ -98,7 +99,7 @@ export function MyRequestsCard() {
     );
   } else {
     body = (
-      <div className={table['data-table-scroll']}>
+      <DataTableScroll label="My requests">
         <table className={classNames(table['data-table'], styles['my-requests__table'])}>
           <caption className="visually-hidden">My requests</caption>
           <thead>
@@ -247,7 +248,7 @@ export function MyRequestsCard() {
                 ))}
           </tbody>
         </table>
-      </div>
+      </DataTableScroll>
     );
   }
 

@@ -67,3 +67,8 @@
   max-width: 100%;
   overflow-x: auto;
 }
+
+/* While it scrolls, the box is in the tab order: the ring sits inside it, clear of the card's edge. */
+.data-table-scroll:focus-visible {
+  outline-offset: -2px;
+}

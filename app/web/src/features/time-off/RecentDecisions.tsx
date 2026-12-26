@@ -3,6 +3,7 @@ import { LeaveTypeLabel } from '../../components/time-off/LeaveTypeLabel';
 import { RequestStatusPill } from '../../components/time-off/RequestStatusPill';
 import { Avatar } from '../../components/ui/Avatar';
 import { Card } from '../../components/ui/Card';
+import { DataTableScroll } from '../../components/ui/DataTableScroll';
 import table from '../../components/ui/DataTable.module.css';
 import { ErrorState } from '../../components/ui/ErrorState';
 import { Skeleton } from '../../components/ui/Skeleton';
@@ -40,7 +41,7 @@ export function RecentDecisions() {
     body = <p className={styles['recent-decisions__empty']}>No decisions yet.</p>;
   } else {
     body = (
-      <div className={table['data-table-scroll']}>
+      <DataTableScroll label="Recently decided">
         <table className={classNames(table['data-table'], styles['recent-decisions__table'])}>
           <caption className="visually-hidden">Recently decided</caption>
           <thead>
@@ -123,7 +124,7 @@ export function RecentDecisions() {
                 ))}
           </tbody>
         </table>
-      </div>
+      </DataTableScroll>
     );
   }
 
