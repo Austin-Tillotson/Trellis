@@ -1,0 +1,21 @@
+/* A quiet inline note: secondary text with a small Info icon beside its first line. */
+.demo-notice {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-2);
+  margin: 0;
+  font-size: var(--text-md);
+  line-height: 1.45;
+}
+
+.demo-notice--info {
+  color: var(--text-2);
+}
+
+/* One line tall, so the icon sits centred on the first line however the text wraps. */
+.demo-notice__icon {
+  display: flex;
+  flex-shrink: 0;
+  align-items: center;
+  height: 1lh;
+}

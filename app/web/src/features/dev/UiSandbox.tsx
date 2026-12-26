@@ -63,6 +63,7 @@ import { ButtonLink } from '../../components/ui/ButtonLink';
 import { Button } from '../../components/ui/Button';
 import { Card } from '../../components/ui/Card';
 import table from '../../components/ui/DataTable.module.css';
+import { DemoNotice } from '../../components/ui/DemoNotice';
 import { EmptyState } from '../../components/ui/EmptyState';
 import { ErrorState } from '../../components/ui/ErrorState';
 import { Icon } from '../../components/ui/Icon';
@@ -257,6 +258,10 @@ export function UiSandbox() {
         >
           Requests you make or approve will show up here.
         </EmptyState>
+      </Card>
+
+      <Card title="DemoNotice">
+        <DemoNotice>Changes here are visible to every visitor and reset every night.</DemoNotice>
       </Card>
 
       <Card title="PageHeader">

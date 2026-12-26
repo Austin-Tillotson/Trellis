@@ -6,6 +6,7 @@ import { Link, useLocation, useNavigate, useParams } from 'react-router';
 import { Button } from '../../components/ui/Button';
 import { ButtonLink } from '../../components/ui/ButtonLink';
 import { Card } from '../../components/ui/Card';
+import { DemoNotice } from '../../components/ui/DemoNotice';
 import { Icon } from '../../components/ui/Icon';
 import { PageHeader } from '../../components/ui/PageHeader';
 import { Pill } from '../../components/ui/Pill';
@@ -74,6 +75,7 @@ export function EmployeeEditorPage() {
   );
 
   let header: ReactNode;
+  let notice: ReactNode = null;
   let body: ReactNode = null;
   const record = employeeId === undefined ? null : (person.data?.adminEmployee ?? null);
 
@@ -116,6 +118,12 @@ export function EmployeeEditorPage() {
       </div>
     );
   } else {
+    // Only with the form: there's nothing to change on the loading, not-found and error states.
+    notice = (
+      <DemoNotice className={styles['employee-editor__notice']}>
+        Changes here are visible to every visitor and reset every night.
+      </DemoNotice>
+    );
     header = record ? (
       <PageHeader
         title={record.employee.displayName}
@@ -191,6 +199,7 @@ export function EmployeeEditorPage() {
     <div className={styles['employee-editor']}>
       {back}
       {header}
+      {notice}
       {body}
       {statusDialogProps && (
         <>

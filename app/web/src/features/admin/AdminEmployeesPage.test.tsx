@@ -57,6 +57,16 @@ describe('Admin › Employees page', () => {
     ]);
     expect(screen.getByRole('heading', { level: 1, name: 'Employees' })).toBeInTheDocument();
     expect(screen.getByText('Add, edit and deactivate employee records')).toBeInTheDocument();
+    // The demo notice: after the h1, before the filters.
+    const notice = screen.getByText(
+      'Changes here are visible to every visitor and reset every night.',
+    );
+    const h1 = screen.getByRole('heading', { level: 1 });
+    expect(h1.compareDocumentPosition(notice) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(
+      notice.compareDocumentPosition(screen.getByRole('searchbox')) &
+        Node.DOCUMENT_POSITION_FOLLOWING,
+    ).toBeTruthy();
     expect(screen.getByRole('link', { name: 'Add employee' })).toHaveAttribute(
       'href',
       '/admin/employees/new',

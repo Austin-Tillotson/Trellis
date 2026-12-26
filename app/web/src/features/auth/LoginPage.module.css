@@ -220,15 +220,6 @@
   cursor: pointer;
 }
 
-.login__note {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  margin: 0;
-  color: var(--text-3);
-  font-size: 12.5px;
-}
-
 /* The focus ring itself comes from base.css; this just rounds it. */
 .login__source-link:focus-visible,
 .login__retry:focus-visible {

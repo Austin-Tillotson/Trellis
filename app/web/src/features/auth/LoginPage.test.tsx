@@ -51,6 +51,21 @@ describe('LoginPage', () => {
     expect(roleButton('Jordan Reyes')).toHaveTextContent('Most to explore');
   });
 
+  it('says under the demo people that the demo is shared and resets nightly at 3:00 am', () => {
+    renderLogin();
+    const notice = screen.getByText(/^This is a shared demo\./);
+    expect(notice.closest('p')).toHaveTextContent(
+      'This is a shared demo. Anything you change is visible to other visitors and resets every ' +
+        'night at 3:00 am Mountain Time.',
+    );
+    // After the demo people, and the only note: it replaced "Data resets nightly."
+    const lastRole = within(screen.getByRole('main')).getAllByRole('listitem').at(-1)!;
+    expect(
+      lastRole.compareDocumentPosition(notice) & Node.DOCUMENT_POSITION_FOLLOWING,
+    ).toBeTruthy();
+    expect(screen.queryByText(/Data resets nightly/)).not.toBeInTheDocument();
+  });
+
   it('leaves focus alone on a first load', () => {
     renderLogin();
     expect(document.body).toHaveFocus();

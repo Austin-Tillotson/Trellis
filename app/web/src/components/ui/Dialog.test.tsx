@@ -51,6 +51,21 @@ describe('Dialog', () => {
     expect(dialogElement().className).toMatch(/dialog--wide/);
   });
 
+  it('is described by the text describedBy names, and by nothing otherwise', () => {
+    const { rerender } = render(
+      <Dialog open onClose={() => undefined} title="Compose" describedBy="note">
+        <p id="note">Posts reset every night.</p>
+      </Dialog>,
+    );
+    expect(dialogElement()).toHaveAccessibleDescription('Posts reset every night.');
+    rerender(
+      <Dialog open onClose={() => undefined} title="Compose">
+        <p id="note">Posts reset every night.</p>
+      </Dialog>,
+    );
+    expect(dialogElement()).not.toHaveAttribute('aria-describedby');
+  });
+
   describe('focus on opening', () => {
     function renderOpen(body: ReactNode, footer?: ReactNode) {
       render(

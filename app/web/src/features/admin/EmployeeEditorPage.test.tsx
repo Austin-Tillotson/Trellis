@@ -115,8 +115,15 @@ afterEach(() => {
 describe('Add employee', () => {
   it('starts as an employee hired today, with a back link that keeps the filters', async () => {
     renderAt('/admin/employees/new?status=all', []);
+    // No demo notice while the form loads: there's nothing to change yet.
+    expect(
+      screen.queryByText('Changes here are visible to every visitor and reset every night.'),
+    ).not.toBeInTheDocument();
     expect(
       await screen.findByRole('heading', { level: 1, name: 'Add employee' }),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByText('Changes here are visible to every visitor and reset every night.'),
     ).toBeInTheDocument();
     expect(screen.getByRole('link', { name: 'Employees' })).toHaveAttribute(
       'href',
@@ -239,7 +246,15 @@ describe('Add employee', () => {
 describe('Edit employee', () => {
   it("shows the person's record, status and a link to their profile", async () => {
     renderAt(`/admin/employees/${ID}`, [adminEmployeeMock(ID, RECORD)]);
-    expect(await screen.findByRole('heading', { level: 1, name: 'Person 1' })).toBeInTheDocument();
+    const h1 = await screen.findByRole('heading', { level: 1, name: 'Person 1' });
+    // The demo notice: after the h1, before the form's first field.
+    const notice = screen.getByText(
+      'Changes here are visible to every visitor and reset every night.',
+    );
+    expect(h1.compareDocumentPosition(notice) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(
+      notice.compareDocumentPosition(field('First name')) & Node.DOCUMENT_POSITION_FOLLOWING,
+    ).toBeTruthy();
     expect(screen.getByText('Active')).toBeInTheDocument();
     expect(screen.getByRole('link', { name: 'View profile' })).toHaveAttribute(
       'href',
@@ -399,6 +414,9 @@ describe('Edit employee', () => {
     expect(
       await screen.findByRole('heading', { level: 1, name: "We couldn't find that employee" }),
     ).toBeInTheDocument();
+    expect(
+      screen.queryByText('Changes here are visible to every visitor and reset every night.'),
+    ).not.toBeInTheDocument();
     expect(screen.getByRole('link', { name: 'Back to employees' })).toHaveAttribute(
       'href',
       '/admin/employees?q=ra',
@@ -413,6 +431,9 @@ describe('Edit employee', () => {
     expect(
       await screen.findByRole('heading', { level: 1, name: "Couldn't load this employee" }),
     ).toBeInTheDocument();
+    expect(
+      screen.queryByText('Changes here are visible to every visitor and reset every night.'),
+    ).not.toBeInTheDocument();
     fireEvent.click(screen.getByRole('button', { name: 'Try again' }));
     expect(await screen.findByRole('heading', { level: 1, name: 'Person 1' })).toBeInTheDocument();
   });

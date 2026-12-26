@@ -3,6 +3,7 @@ import { CircleExclamationPoint } from 'lucide-react';
 import { useEffect, useId, useReducer, useRef, useState } from 'react';
 import { Button } from '../../components/ui/Button';
 import { ConfirmDialog } from '../../components/ui/ConfirmDialog';
+import { DemoNotice } from '../../components/ui/DemoNotice';
 import { Dialog } from '../../components/ui/Dialog';
 import { Icon } from '../../components/ui/Icon';
 import { MarkdownEditor } from '../../components/ui/MarkdownEditor';
@@ -212,8 +213,12 @@ export function ComposeDialog({
         title={post ? (editingPublished ? 'Edit announcement' : 'Edit draft') : 'New announcement'}
         size="wide"
         footer={footer}
+        describedBy={`${formId}-notice`}
       >
         <div className={styles['compose-dialog']}>
+          <DemoNotice id={`${formId}-notice`}>
+            Posts are visible to every visitor and reset every night.
+          </DemoNotice>
           {editingPublished && (
             <p className={styles['compose-dialog__note']}>Readers will see it as edited.</p>
           )}

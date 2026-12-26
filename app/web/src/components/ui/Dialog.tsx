@@ -35,6 +35,11 @@ export type DialogProps = {
   size?: 'default' | 'wide';
   /** Replaces the centred placement (used by `Drawer`). */
   placementClassName?: string;
+  /**
+   * The id of text in the dialog that describes it (`aria-describedby`), so a screen reader reads
+   * it on opening even when focus goes straight to a field, such as compose's demo notice.
+   */
+  describedBy?: string;
 };
 
 /**
@@ -59,6 +64,7 @@ export function Dialog({
   flush = false,
   size = 'default',
   placementClassName,
+  describedBy,
 }: DialogProps) {
   const dialogRef = useRef<HTMLDialogElement>(null);
   const titleId = useId();
@@ -157,6 +163,7 @@ export function Dialog({
         !placementClassName && size === 'wide' && styles['dialog--wide'],
       )}
       aria-labelledby={titleId}
+      aria-describedby={describedBy}
       onCancel={handleCancel}
       onClose={handleClose}
       onKeyDown={handleKeyDown}

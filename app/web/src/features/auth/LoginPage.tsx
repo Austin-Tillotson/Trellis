@@ -6,12 +6,13 @@ import {
   type LucideIcon,
   Megaphone,
   Network,
-  RefreshCw,
   Users,
 } from 'lucide-react';
 import { useEffect, useRef } from 'react';
 import { useLocation } from 'react-router';
+import { DemoNotice } from '../../components/ui/DemoNotice';
 import { useDemoSignIn } from '../../lib/auth/useDemoSignIn';
+import { DEMO_RESET } from '../../lib/demo';
 import { DEMO_PEOPLE } from './demoPeople';
 import { Icon } from '../../components/ui/Icon';
 import { LoginBackground } from './LoginBackground';
@@ -133,10 +134,10 @@ export function LoginPage() {
             </div>
           )}
 
-          <p className={styles['login__note']}>
-            <Icon icon={RefreshCw} size={14} />
-            Shared demo accounts. Data resets nightly.
-          </p>
+          <DemoNotice>
+            This is a shared demo. Anything you change is visible to other visitors and resets every
+            night at {DEMO_RESET.label}.
+          </DemoNotice>
         </main>
       </div>
     </div>

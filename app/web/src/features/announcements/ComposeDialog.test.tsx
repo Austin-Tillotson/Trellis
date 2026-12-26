@@ -71,6 +71,15 @@ describe('ComposeDialog, writing a new post', () => {
     renderAt('/announcements?compose=new', [feedMock('ALL'), pinnedIdsMock(1)]);
     const compose = await screen.findByRole('dialog', { name: 'New announcement' });
     expect(compose.className).toMatch(/dialog--wide/);
+    // The demo notice describes the dialog, so it's read on opening though focus goes to Title.
+    expect(compose).toHaveAccessibleDescription(
+      'Posts are visible to every visitor and reset every night.',
+    );
+    expect(
+      within(compose)
+        .getByText('Posts are visible to every visitor and reset every night.')
+        .compareDocumentPosition(title()) & Node.DOCUMENT_POSITION_FOLLOWING,
+    ).toBeTruthy();
     expect(title()).toHaveValue('');
     expect(within(compose).getByRole('toolbar', { name: 'Formatting' })).toBeInTheDocument();
     expect(within(compose).getByText(/Markdown supported/)).toBeInTheDocument();
@@ -305,6 +314,9 @@ describe('ComposeDialog, editing from ?compose=<id>', () => {
       postMock('p-mine', edited),
     ]);
     const compose = await screen.findByRole('dialog', { name: 'Edit announcement' });
+    expect(compose).toHaveAccessibleDescription(
+      'Posts are visible to every visitor and reset every night.',
+    );
     expect(within(compose).getByText('Readers will see it as edited.')).toBeInTheDocument();
     expect(within(compose).getByRole('textbox', { name: 'Title' })).toHaveValue(
       'Gateway migration',
@@ -347,6 +359,9 @@ describe('ComposeDialog, editing from ?compose=<id>', () => {
       feedMock('ALL', { latest: [published] }),
     ]);
     const compose = await screen.findByRole('dialog', { name: 'Edit draft' });
+    expect(compose).toHaveAccessibleDescription(
+      'Posts are visible to every visitor and reset every night.',
+    );
     expect(await screen.findByRole('article', { name: 'Offsite' })).toBeInTheDocument();
     fireEvent.click(within(compose).getByRole('button', { name: 'Publish' }));
     expect(await screen.findByText('Published')).toBeInTheDocument();
