@@ -3,6 +3,7 @@ import { useCallback, useRef } from 'react';
 import { useLocation } from 'react-router';
 import { Button } from '../../components/ui/Button';
 import { Card } from '../../components/ui/Card';
+import { DataTableScroll } from '../../components/ui/DataTableScroll';
 import table from '../../components/ui/DataTable.module.css';
 import { EmptyState } from '../../components/ui/EmptyState';
 import { ErrorState } from '../../components/ui/ErrorState';
@@ -80,40 +81,42 @@ export function AdminEmployeeTable({ list, filtered, onClearFilters }: AdminEmpl
   return (
     <>
       <Card flush>
-        <table
-          className={classNames(
-            table['data-table'],
-            styles['admin-employee-table'],
-            list.refreshing && styles['admin-employee-table--refreshing'],
-          )}
-          aria-busy={busy || undefined}
-        >
-          <caption className="visually-hidden">Employees</caption>
-          <thead className={styles['admin-employee-table__head']}>
-            <tr>
-              {COLUMNS.map((column) => (
-                <th
-                  key={column.label}
-                  scope="col"
-                  className={classNames(table['data-table__head'], column.className)}
-                >
-                  {column.label}
-                </th>
-              ))}
-            </tr>
-          </thead>
-          <tbody ref={bodyRef}>
-            {list.loading
-              ? Array.from({ length: SKELETON_ROWS }, (_, index) => <SkeletonRow key={index} />)
-              : list.employees.map((employee) => (
-                  <AdminEmployeeRow
-                    key={employee.id}
-                    employee={employee}
-                    to={`/admin/employees/${employee.id}${search}`}
-                  />
+        <DataTableScroll label="Employees">
+          <table
+            className={classNames(
+              table['data-table'],
+              styles['admin-employee-table'],
+              list.refreshing && styles['admin-employee-table--refreshing'],
+            )}
+            aria-busy={busy || undefined}
+          >
+            <caption className="visually-hidden">Employees</caption>
+            <thead className={styles['admin-employee-table__head']}>
+              <tr>
+                {COLUMNS.map((column) => (
+                  <th
+                    key={column.label}
+                    scope="col"
+                    className={classNames(table['data-table__head'], column.className)}
+                  >
+                    {column.label}
+                  </th>
                 ))}
-          </tbody>
-        </table>
+              </tr>
+            </thead>
+            <tbody ref={bodyRef}>
+              {list.loading
+                ? Array.from({ length: SKELETON_ROWS }, (_, index) => <SkeletonRow key={index} />)
+                : list.employees.map((employee) => (
+                    <AdminEmployeeRow
+                      key={employee.id}
+                      employee={employee}
+                      to={`/admin/employees/${employee.id}${search}`}
+                    />
+                  ))}
+            </tbody>
+          </table>
+        </DataTableScroll>
       </Card>
       <div className={styles['admin-employee-table__more']}>
         <p className={styles['admin-employee-table__showing']} aria-live="polite">

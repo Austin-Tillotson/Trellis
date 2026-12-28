@@ -1,6 +1,6 @@
 import { Match } from 'aws-cdk-lib/assertions';
 import { describe, expect, it } from 'vitest';
-import { STACK_NAMES, synthStack, templateOf } from './test-utils';
+import { STACK_NAMES, synthStack, templateOf, testConfig } from './test-utils';
 
 type Resource = { Type: string; Properties?: Record<string, unknown> };
 
@@ -113,6 +113,105 @@ describe('DataStack', () => {
     expect(policies).toContain('cognito-idp:AdminCreateUser');
     expect(policies).toContain('cognito-idp:AdminSetUserPassword');
     expect(policies).not.toContain('cognito-idp:AdminInitiateAuth');
+  });
+
+  it('gives migrate and seed 7 minutes, and the deploy 8 to wait for the migration', () => {
+    // Room for the demo data lock's 5-minute wait, then the run itself.
+    for (const fn of appFunctions('trellis-data')) {
+      expect(fn.Properties).toMatchObject({ Timeout: 420 });
+    }
+    template().hasResourceProperties('Custom::Trigger', { Timeout: '480000' });
+  });
+
+  it('lets the seed read the direct URL, for the demo data lock', () => {
+    template().hasResourceProperties('AWS::Lambda::Function', {
+      FunctionName: 'trellis-seed',
+      Environment: {
+        Variables: Match.objectLike({
+          DATABASE_URL_DIRECT_PARAM: '/trellis/prod/database-url-direct',
+        }),
+      },
+    });
+    const seed = appFunctions('trellis-data').find(
+      (fn) => fn.Properties?.FunctionName === 'trellis-seed',
+    )!;
+    expect(JSON.stringify(rolePolicies('trellis-data', seed))).toContain(
+      'parameter/trellis/prod/database-url-direct',
+    );
+  });
+
+  describe('nightly demo reset', () => {
+    const seedId = () =>
+      Object.keys(
+        template().findResources('AWS::Lambda::Function', {
+          Properties: { FunctionName: 'trellis-seed' },
+        }),
+      )[0];
+
+    it('has one schedule at 03:00 Denver, with no flexible window, targeting the seed', () => {
+      template().resourceCountIs('AWS::Scheduler::Schedule', 1);
+      template().hasResourceProperties('AWS::Scheduler::Schedule', {
+        ScheduleExpression: 'cron(0 3 * * ? *)',
+        ScheduleExpressionTimezone: 'America/Denver',
+        FlexibleTimeWindow: { Mode: 'OFF' },
+        State: 'ENABLED',
+        Target: Match.objectLike({
+          Arn: { 'Fn::GetAtt': [seedId(), 'Arn'] },
+          RetryPolicy: { MaximumRetryAttempts: 2, MaximumEventAgeInSeconds: 3600 },
+        }),
+      });
+    });
+
+    it('retries a failing seed at most twice, within the hour', () => {
+      template().resourceCountIs('AWS::Lambda::EventInvokeConfig', 1);
+      template().hasResourceProperties('AWS::Lambda::EventInvokeConfig', {
+        FunctionName: { Ref: seedId() },
+        MaximumRetryAttempts: 2,
+        MaximumEventAgeInSeconds: 3600,
+      });
+    });
+
+    it('runs as a role only Scheduler can assume, allowed only to invoke the seed', () => {
+      const schedule = Object.values(
+        template().findResources('AWS::Scheduler::Schedule'),
+      )[0] as Resource;
+      const roleId = (
+        schedule.Properties?.Target as { RoleArn: { 'Fn::GetAtt': [string, string] } }
+      ).RoleArn['Fn::GetAtt'][0];
+      const role = template().findResources('AWS::IAM::Role')[roleId] as Resource;
+      expect(role.Properties?.AssumeRolePolicyDocument).toMatchObject({
+        Statement: [
+          {
+            Action: 'sts:AssumeRole',
+            Effect: 'Allow',
+            Principal: { Service: 'scheduler.amazonaws.com' },
+            Condition: {
+              StringEquals: {
+                'aws:SourceAccount': testConfig.account,
+                // Schedules in this account's default group, which holds only this one.
+                'aws:SourceArn': `arn:aws:scheduler:us-east-1:${testConfig.account}:schedule-group/default`,
+              },
+            },
+          },
+        ],
+      });
+      expect(
+        (role.Properties?.AssumeRolePolicyDocument as { Statement: unknown[] }).Statement,
+      ).toHaveLength(1);
+
+      const policies = Object.values(template().findResources('AWS::IAM::Policy')).filter((p) =>
+        JSON.stringify((p as Resource).Properties?.Roles).includes(roleId),
+      ) as Resource[];
+      const statements = policies.flatMap(
+        (p) => (p.Properties?.PolicyDocument as { Statement: Record<string, unknown>[] }).Statement,
+      );
+      expect(statements).toHaveLength(1);
+      const [statement] = statements;
+      expect(statement).toMatchObject({ Action: 'lambda:InvokeFunction', Effect: 'Allow' });
+      // The function and its versions (`:*`), nothing else.
+      expect(JSON.stringify(statement?.Resource)).toContain(seedId());
+      expect(JSON.stringify(statement?.Resource)).not.toContain('"*"');
+    });
   });
 });
 

@@ -1,0 +1,13 @@
+/* Viewer-pending block: a page-shaped placeholder (a title, a line under it, a few rows). */
+.viewer-pending {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+.viewer-pending__rows {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  margin-top: var(--space-5);
+}

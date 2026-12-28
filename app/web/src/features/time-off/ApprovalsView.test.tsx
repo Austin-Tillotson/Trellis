@@ -4,6 +4,7 @@ import { MockedProvider } from '@apollo/client/testing/react';
 import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { createMemoryRouter, RouterProvider } from 'react-router';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { expectNoA11yViolations } from '../../test/a11y';
 import { createCache } from '../../lib/apollo';
 import {
   approveConflictMock,
@@ -102,6 +103,27 @@ describe('ApprovalsView', () => {
 
     // The tab's count comes from the viewer, like the nav badge.
     expect(screen.getByRole('link', { name: 'Approvals, 3 waiting' })).toBeInTheDocument();
+  });
+
+  it('puts Recently decided in a box that scrolls sideways, so it never widens the page', async () => {
+    renderApprovals();
+    await findCard('Nina Alvarez');
+    const table = await screen.findByRole('table', { name: 'Recently decided' });
+    expect(table.parentElement?.className).toMatch(/data-table-scroll/);
+  });
+
+  it('passes the axe checks with the queue, impact and recent decisions loaded', async () => {
+    renderApprovals();
+    await findCard('Nina Alvarez');
+    await expectNoA11yViolations();
+  });
+
+  it('passes the axe checks with the deny dialog open', async () => {
+    renderApprovals();
+    const leo = await findCard('Leo Park');
+    fireEvent.click(within(leo).getByRole('button', { name: "Deny Leo Park's personal" }));
+    screen.getByRole('dialog', { name: 'Deny request?' });
+    await expectNoA11yViolations();
   });
 
   it('lists recent decisions', async () => {

@@ -4,6 +4,7 @@ import { MockedProvider } from '@apollo/client/testing/react';
 import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { createMemoryRouter, RouterProvider } from 'react-router';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { expectNoA11yViolations } from '../../test/a11y';
 import type { Role } from '../../gql/graphql';
 import { createCache } from '../../lib/apollo';
 import {
@@ -235,6 +236,15 @@ describe('PostActions, deleting', () => {
     fireEvent.click(within(shown).getByRole('button', { name: 'Delete announcement' }));
     return screen.getByRole('dialog', { name: 'Delete this announcement?' });
   };
+
+  it('passes the axe checks with the confirmation open', async () => {
+    renderAt('/announcements/p-mine', [
+      feedMock('ALL', { latest: [MINE] }),
+      postMock('p-mine', MINE),
+    ]);
+    await openConfirm();
+    await expectNoA11yViolations();
+  });
 
   it('asks first, and Cancel deletes nothing', async () => {
     const { operations } = renderAt('/announcements/p-mine', [

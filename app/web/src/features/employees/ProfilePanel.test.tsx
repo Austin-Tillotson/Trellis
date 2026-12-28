@@ -3,6 +3,7 @@ import { MockedProvider } from '@apollo/client/testing/react';
 import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { createMemoryRouter, RouterProvider } from 'react-router';
 import { afterEach, describe, expect, it, vi } from 'vitest';
+import { expectNoA11yViolations } from '../../test/a11y';
 import { createCache } from '../../lib/apollo';
 import {
   employeeRow,
@@ -94,6 +95,12 @@ describe('ProfilePanel', () => {
     expect(screen.getByRole('complementary', { name: 'Nina Alvarez' })).not.toHaveAttribute(
       'aria-busy',
     );
+  });
+
+  it('passes the axe checks with a profile open', async () => {
+    renderAt(`/employees/${NINA_ID}`, [profileMock(NINA_ID, profile())]);
+    await within(panel()).findByRole('heading', { name: 'Nina Alvarez' });
+    await expectNoA11yViolations();
   });
 
   it('leaves focus alone on a page opened at a profile', async () => {

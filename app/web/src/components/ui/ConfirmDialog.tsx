@@ -27,8 +27,8 @@ type ConfirmDialogProps = {
 
 /**
  * A short yes-or-no question in a modal {@link Dialog}: "Delete this post?" with Cancel and
- * Delete. Opening it moves focus into it and closing puts focus back where it was, as for any
- * dialog.
+ * Delete. Opening it moves focus to the cancel button, the safe action, and closing puts focus
+ * back where it was, as for any dialog.
  */
 export function ConfirmDialog({
   open,
@@ -50,7 +50,7 @@ export function ConfirmDialog({
       title={title}
       footer={
         <>
-          <Button onClick={onCancel} disabled={busy}>
+          <Button onClick={onCancel} disabled={busy} data-dialog-cancel>
             {cancelLabel}
           </Button>
           <Button variant={tone} loading={busy} onClick={onConfirm}>

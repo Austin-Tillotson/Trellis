@@ -1,9 +1,10 @@
 import type { MockLink } from '@apollo/client/testing';
 import { MockedProvider } from '@apollo/client/testing/react';
-import { fireEvent, render, screen, within } from '@testing-library/react';
+import { act, fireEvent, render, screen, within } from '@testing-library/react';
 import { createMemoryRouter } from 'react-router';
 import { RouterProvider } from 'react-router/dom';
 import { describe, expect, it } from 'vitest';
+import { expectNoA11yViolations } from '../../test/a11y';
 import { ViewerQuery } from '../../features/viewer/queries';
 import { AuthProvider } from '../../lib/auth/AuthProvider';
 import { readSession } from '../../lib/auth/session';
@@ -26,7 +27,7 @@ function renderShell(mocks: MockLink.MockedResponse[] = [viewerMock('MANAGER'), 
   return router;
 }
 
-const accountButton = () => screen.getByRole('button', { name: /^Account/ });
+const accountButton = () => screen.getByRole('button', { name: /^Account$|account menu/ });
 
 describe('AppShell', () => {
   it.each([
@@ -42,7 +43,11 @@ describe('AppShell', () => {
     expect(screen.getByText(viewer.jobTitle)).toBeInTheDocument();
 
     // The account menu.
-    fireEvent.click(screen.getByRole('button', { name: `Account: ${viewer.displayName}` }));
+    fireEvent.click(
+      screen.getByRole('button', {
+        name: `${viewer.initials}, account menu for ${viewer.displayName}`,
+      }),
+    );
     expect(screen.getByText(`Signed in as ${label}`)).toBeVisible();
   });
 
@@ -54,6 +59,21 @@ describe('AppShell', () => {
     expect(screen.getByRole('main')).toBeInTheDocument();
     const nav = screen.getByRole('navigation', { name: 'Main' });
     expect(within(nav).getByRole('link', { name: 'Home' })).toHaveAttribute('aria-current', 'page');
+  });
+
+  it('passes the axe checks with the nav, badges and account menu open', async () => {
+    renderShell([viewerMock('MANAGER', 3, 2), myTeamMock()]);
+    const nav = await screen.findByRole('navigation', { name: 'Main' });
+    await within(nav).findByRole('link', { name: 'Time off, 3 waiting for approval' });
+    fireEvent.click(accountButton());
+    await expectNoA11yViolations();
+  });
+
+  it('passes the axe checks with the nav drawer open', async () => {
+    renderShell();
+    await screen.findAllByText('Jordan Reyes');
+    fireEvent.click(screen.getByRole('button', { name: 'Open navigation' }));
+    await expectNoA11yViolations();
   });
 
   it('starts with a skip link that moves focus to the page', async () => {
@@ -81,7 +101,7 @@ describe('AppShell', () => {
     expect(button).toHaveFocus();
   });
 
-  it('signs out to the login page', async () => {
+  it('signs out to the login page, with focus on its heading', async () => {
     const router = renderShell();
     await screen.findByText('Jordan Reyes');
 
@@ -91,6 +111,7 @@ describe('AppShell', () => {
     expect(await screen.findByRole('heading', { name: 'Pick a role to explore' })).toBeVisible();
     expect(router.state.location.pathname).toBe('/login');
     expect(readSession()).toBeNull();
+    expect(screen.getByRole('heading', { level: 1 })).toHaveFocus();
   });
 
   it('still offers Sign out when the profile fails to load', async () => {
@@ -99,6 +120,20 @@ describe('AppShell', () => {
     expect(await screen.findByText('Couldn’t load your profile.')).toBeInTheDocument();
     fireEvent.click(screen.getByRole('button', { name: 'Account' }));
     expect(screen.getByRole('button', { name: 'Sign out' })).toBeVisible();
+  });
+
+  it('offers Retry in the sidebar when the profile fails to load', async () => {
+    renderShell([
+      { request: { query: ViewerQuery }, error: new Error('Network down') },
+      viewerMock('MANAGER'),
+      myTeamMock(),
+    ]);
+    const sidebar = screen.getByRole('navigation', { name: 'Main' }).parentElement!;
+    await within(sidebar).findByText('Couldn’t load your profile.');
+
+    fireEvent.click(within(sidebar).getByRole('button', { name: 'Retry' }));
+    expect(await within(sidebar).findByText('Jordan Reyes')).toBeInTheDocument();
+    expect(within(sidebar).queryByText('Couldn’t load your profile.')).not.toBeInTheDocument();
   });
 
   it('opens the nav as a drawer, which closes when a link is followed', async () => {
@@ -158,6 +193,26 @@ describe('AppShell', () => {
     expect(
       await within(nav).findByRole('link', { name: 'Announcements, 5 unread' }),
     ).toBeInTheDocument();
+  });
+
+  it('keeps the page, nav and counts when the refresh fails', async () => {
+    renderShell([
+      viewerMock('MANAGER', 3),
+      myTeamMock(),
+      { request: { query: ViewerQuery }, error: new Error('Network down') },
+    ]);
+    const nav = await screen.findByRole('navigation', { name: 'Main' });
+    await within(nav).findByRole('link', { name: 'Time off, 3 waiting for approval' });
+
+    fireEvent(document, new Event('visibilitychange'));
+    // Let the failed refresh settle.
+    await act(() => new Promise((resolve) => setTimeout(resolve, 50)));
+    expect(
+      within(nav).getByRole('link', { name: 'Time off, 3 waiting for approval' }),
+    ).toBeVisible();
+    expect(screen.getByRole('heading', { level: 1, name: /^Good \w+, Jordan$/ })).toBeVisible();
+    expect(screen.queryByText('Couldn’t load your profile.')).not.toBeInTheDocument();
+    expect(screen.queryByText('Couldn’t load your dashboard.')).not.toBeInTheDocument();
   });
 
   it('asks for the count again when the window comes back into view', async () => {

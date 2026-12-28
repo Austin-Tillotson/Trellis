@@ -20,6 +20,11 @@
   --border-strong: #2e2e36;
   /** Borders of hovered controls. */
   --border-hover: #3a3a44;
+  /* Form controls (text fields, selects, search, combobox, date, checkbox, radio cards, switch,
+     Markdown editor) are marked out by their border alone, so it meets 3:1 on every surface
+     (WCAG 1.4.11). Decorative borders (cards, tables, dividers) keep --border. */
+  --border-control: #676771;
+  --border-control-hover: #8c8c96;
 
   /* ---------- Colour: text ---------- */
   --text: #ededf0;
@@ -92,6 +97,10 @@
   --radius-control: 8px;
   /** One row in a list of suggestions under a search box. */
   --suggestion-row-height: 32px;
+  /** The smallest pointer target (WCAG 2.5.8), for link-style buttons that sit close to others. */
+  --target-min: 24px;
+  /** Primary and danger buttons below 768px, and the buttons in a row with them. */
+  --target-primary: 44px;
 
   /* ---------- Layout ---------- */
   /** The app shell's top bar. Sticky things below it start this far down. */

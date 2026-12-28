@@ -2,6 +2,7 @@ import type { MockLink } from '@apollo/client/testing';
 import { MockedProvider } from '@apollo/client/testing/react';
 import { fireEvent, render, screen, within } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { expectNoA11yViolations } from '../../test/a11y';
 import type { Role } from '../../gql/graphql';
 import { viewerMock } from '../../test/viewer';
 import { ViewerQuery } from '../viewer/queries';
@@ -85,6 +86,15 @@ describe('DashboardPage', () => {
     fireEvent.click(within(alert).getByRole('button', { name: 'Try again' }));
 
     expect(await screen.findByRole('heading', { name: 'Good morning, Priya' })).toBeInTheDocument();
+  });
+
+  it('passes the axe checks with widgets in every area', async () => {
+    renderDashboard(
+      [viewerMock('MANAGER')],
+      [testWidget('balance', 'stats'), testWidget('news', 'main'), testWidget('team', 'side')],
+    );
+    await screen.findByTestId('balance');
+    await expectNoA11yViolations();
   });
 
   it('puts registry widgets in their areas, in order, instead of the empty state', async () => {

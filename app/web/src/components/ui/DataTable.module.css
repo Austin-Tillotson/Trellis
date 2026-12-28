@@ -6,7 +6,11 @@
        <tbody><tr className={table['data-table__row']}><td className={table['data-table__cell']}>...
 
    Modifiers: data-table__row--selected (the open item), data-table__cell--muted (secondary text),
-   data-table__cell--hide-md (a column dropped below 1100px, where side panels become drawers). */
+   data-table__cell--hide-md (a column dropped below 1100px, where side panels become drawers).
+
+   Wrap the table in a data-table-scroll box, so a table wider than its card (long names or
+   emails, between 768px and about 900px where the sidebar takes room) scrolls sideways inside the
+   card instead of widening the page. */
 .data-table {
   width: 100%;
   border-collapse: collapse;
@@ -56,4 +60,15 @@
   .data-table__cell--hide-md {
     display: none;
   }
+}
+
+/* The box around a table: scrolls sideways when the table is wider than the card. */
+.data-table-scroll {
+  max-width: 100%;
+  overflow-x: auto;
+}
+
+/* While it scrolls, the box is in the tab order: the ring sits inside it, clear of the card's edge. */
+.data-table-scroll:focus-visible {
+  outline-offset: -2px;
 }

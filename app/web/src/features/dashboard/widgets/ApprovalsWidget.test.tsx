@@ -3,6 +3,7 @@ import { MockedProvider } from '@apollo/client/testing/react';
 import { fireEvent, render, screen, within } from '@testing-library/react';
 import { MemoryRouter } from 'react-router';
 import { afterEach, describe, expect, it, vi } from 'vitest';
+import { expectNoA11yViolations } from '../../../test/a11y';
 import { LEO_MOVE, NINA_TRIP, queueMock, RAVI_SICK } from '../../../test/approvals';
 import { pinToday } from '../../../test/timeOff';
 import { ApprovalQueueQuery } from '../../time-off/queries';
@@ -51,6 +52,13 @@ describe('ApprovalsWidget', () => {
       'href',
       '/time-off/approvals',
     );
+  });
+
+  it('passes the axe checks once loaded', async () => {
+    pinToday();
+    renderWidget([queueMock([RAVI_SICK, NINA_TRIP, LEO_MOVE])]);
+    await screen.findByText(/Ravi Kumar/);
+    await expectNoA11yViolations();
   });
 
   it('stays, saying "You\'re all caught up", when nothing is waiting', async () => {

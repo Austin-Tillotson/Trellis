@@ -2,3 +2,9 @@
 .admin-employees-page {
   min-width: 0;
 }
+
+/* The demo notice, just under the header and a header's gap above the filters. */
+.admin-employees-page__notice {
+  margin-top: calc(var(--space-2) - var(--space-5));
+  margin-bottom: var(--space-5);
+}

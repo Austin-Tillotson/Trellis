@@ -4,6 +4,7 @@ import { MockedProvider } from '@apollo/client/testing/react';
 import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { createMemoryRouter, RouterProvider } from 'react-router';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { expectNoA11yViolations } from '../../test/a11y';
 import type { Role } from '../../gql/graphql';
 import { createCache } from '../../lib/apollo';
 import {
@@ -70,6 +71,15 @@ describe('ComposeDialog, writing a new post', () => {
     renderAt('/announcements?compose=new', [feedMock('ALL'), pinnedIdsMock(1)]);
     const compose = await screen.findByRole('dialog', { name: 'New announcement' });
     expect(compose.className).toMatch(/dialog--wide/);
+    // The demo notice describes the dialog, so it's read on opening though focus goes to Title.
+    expect(compose).toHaveAccessibleDescription(
+      'Posts are visible to every visitor and reset every night.',
+    );
+    expect(
+      within(compose)
+        .getByText('Posts are visible to every visitor and reset every night.')
+        .compareDocumentPosition(title()) & Node.DOCUMENT_POSITION_FOLLOWING,
+    ).toBeTruthy();
     expect(title()).toHaveValue('');
     expect(within(compose).getByRole('toolbar', { name: 'Formatting' })).toBeInTheDocument();
     expect(within(compose).getByText(/Markdown supported/)).toBeInTheDocument();
@@ -82,6 +92,12 @@ describe('ComposeDialog, writing a new post', () => {
         .map((button) => button.textContent)
         .slice(-3),
     ).toEqual(['Save draft', 'Cancel', 'Publish']);
+  });
+
+  it('passes the axe checks while open', async () => {
+    renderAt('/announcements?compose=new', [feedMock('ALL'), pinnedIdsMock(1)]);
+    await screen.findByRole('dialog', { name: 'New announcement' });
+    await expectNoA11yViolations();
   });
 
   it('ignores ?compose=new for an employee', async () => {
@@ -298,6 +314,9 @@ describe('ComposeDialog, editing from ?compose=<id>', () => {
       postMock('p-mine', edited),
     ]);
     const compose = await screen.findByRole('dialog', { name: 'Edit announcement' });
+    expect(compose).toHaveAccessibleDescription(
+      'Posts are visible to every visitor and reset every night.',
+    );
     expect(within(compose).getByText('Readers will see it as edited.')).toBeInTheDocument();
     expect(within(compose).getByRole('textbox', { name: 'Title' })).toHaveValue(
       'Gateway migration',
@@ -340,6 +359,9 @@ describe('ComposeDialog, editing from ?compose=<id>', () => {
       feedMock('ALL', { latest: [published] }),
     ]);
     const compose = await screen.findByRole('dialog', { name: 'Edit draft' });
+    expect(compose).toHaveAccessibleDescription(
+      'Posts are visible to every visitor and reset every night.',
+    );
     expect(await screen.findByRole('article', { name: 'Offsite' })).toBeInTheDocument();
     fireEvent.click(within(compose).getByRole('button', { name: 'Publish' }));
     expect(await screen.findByText('Published')).toBeInTheDocument();

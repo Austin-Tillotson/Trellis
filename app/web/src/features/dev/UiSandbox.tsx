@@ -51,16 +51,19 @@ import {
   UserCog,
   Users,
   UserX,
+  WifiOff,
   X,
   type LucideIcon,
 } from 'lucide-react';
 import { DepartmentLabel } from '../../components/employee/DepartmentLabel';
+import { OfflineBanner } from '../../components/shell/OfflineBanner';
 import { PersonSummary } from '../../components/employee/PersonSummary';
 import { Avatar } from '../../components/ui/Avatar';
 import { ButtonLink } from '../../components/ui/ButtonLink';
 import { Button } from '../../components/ui/Button';
 import { Card } from '../../components/ui/Card';
 import table from '../../components/ui/DataTable.module.css';
+import { DemoNotice } from '../../components/ui/DemoNotice';
 import { EmptyState } from '../../components/ui/EmptyState';
 import { ErrorState } from '../../components/ui/ErrorState';
 import { Icon } from '../../components/ui/Icon';
@@ -170,6 +173,7 @@ const ICONS_IN_USE: readonly LucideIcon[] = [
   UserCog,
   Users,
   UserX,
+  WifiOff,
   X,
 ];
 
@@ -254,6 +258,10 @@ export function UiSandbox() {
         >
           Requests you make or approve will show up here.
         </EmptyState>
+      </Card>
+
+      <Card title="DemoNotice">
+        <DemoNotice>Changes here are visible to every visitor and reset every night.</DemoNotice>
       </Card>
 
       <Card title="PageHeader">
@@ -357,6 +365,16 @@ export function UiSandbox() {
           <Skeleton width={110} height={12} />
         </div>
         <ErrorState title="Couldn't load employees" onRetry={() => undefined} />
+      </Card>
+
+      <Card title="OfflineBanner">
+        <div className={styles['sandbox__samples']}>
+          <p className={styles['sandbox__text']}>
+            The shell shows this above the page while the browser is offline (DevTools → Network →
+            Offline).
+          </p>
+          <OfflineBanner offline />
+        </div>
       </Card>
 
       <Card title="Icon (Lucide)">

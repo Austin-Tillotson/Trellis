@@ -4,6 +4,7 @@ import { MockedProvider } from '@apollo/client/testing/react';
 import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { createMemoryRouter, RouterProvider } from 'react-router';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { expectNoA11yViolations } from '../../test/a11y';
 import type { EmployeeInput } from '../../gql/graphql';
 import {
   adminEmployeeMock,
@@ -114,8 +115,15 @@ afterEach(() => {
 describe('Add employee', () => {
   it('starts as an employee hired today, with a back link that keeps the filters', async () => {
     renderAt('/admin/employees/new?status=all', []);
+    // No demo notice while the form loads: there's nothing to change yet.
+    expect(
+      screen.queryByText('Changes here are visible to every visitor and reset every night.'),
+    ).not.toBeInTheDocument();
     expect(
       await screen.findByRole('heading', { level: 1, name: 'Add employee' }),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByText('Changes here are visible to every visitor and reset every night.'),
     ).toBeInTheDocument();
     expect(screen.getByRole('link', { name: 'Employees' })).toHaveAttribute(
       'href',
@@ -126,6 +134,12 @@ describe('Add employee', () => {
     expect(field('Department')).toHaveValue('');
     expect(screen.getByRole('button', { name: 'Add employee' })).toBeEnabled();
     expect(screen.queryByRole('link', { name: 'View profile' })).not.toBeInTheDocument();
+  });
+
+  it('passes the axe checks on a new, empty form', async () => {
+    renderAt('/admin/employees/new', []);
+    await screen.findByRole('heading', { level: 1, name: 'Add employee' });
+    await expectNoA11yViolations();
   });
 
   it('offers the locations in use as the location is typed', async () => {
@@ -232,7 +246,15 @@ describe('Add employee', () => {
 describe('Edit employee', () => {
   it("shows the person's record, status and a link to their profile", async () => {
     renderAt(`/admin/employees/${ID}`, [adminEmployeeMock(ID, RECORD)]);
-    expect(await screen.findByRole('heading', { level: 1, name: 'Person 1' })).toBeInTheDocument();
+    const h1 = await screen.findByRole('heading', { level: 1, name: 'Person 1' });
+    // The demo notice: after the h1, before the form's first field.
+    const notice = screen.getByText(
+      'Changes here are visible to every visitor and reset every night.',
+    );
+    expect(h1.compareDocumentPosition(notice) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(
+      notice.compareDocumentPosition(field('First name')) & Node.DOCUMENT_POSITION_FOLLOWING,
+    ).toBeTruthy();
     expect(screen.getByText('Active')).toBeInTheDocument();
     expect(screen.getByRole('link', { name: 'View profile' })).toHaveAttribute(
       'href',
@@ -243,6 +265,12 @@ describe('Edit employee', () => {
     expect(screen.getByRole('combobox', { name: 'Manager' })).toHaveValue('Jordan Reyes');
     expect(field('Work email')).toHaveValue('person1@trellis.dev');
     expect(screen.getByRole('button', { name: 'Save changes' })).toBeEnabled();
+  });
+
+  it('passes the axe checks on an existing record', async () => {
+    renderAt(`/admin/employees/${ID}`, [adminEmployeeMock(ID, RECORD)]);
+    await screen.findByRole('heading', { level: 1, name: 'Person 1' });
+    await expectNoA11yViolations();
   });
 
   it('saves every field and says so, staying on the page', async () => {
@@ -386,6 +414,9 @@ describe('Edit employee', () => {
     expect(
       await screen.findByRole('heading', { level: 1, name: "We couldn't find that employee" }),
     ).toBeInTheDocument();
+    expect(
+      screen.queryByText('Changes here are visible to every visitor and reset every night.'),
+    ).not.toBeInTheDocument();
     expect(screen.getByRole('link', { name: 'Back to employees' })).toHaveAttribute(
       'href',
       '/admin/employees?q=ra',
@@ -400,12 +431,43 @@ describe('Edit employee', () => {
     expect(
       await screen.findByRole('heading', { level: 1, name: "Couldn't load this employee" }),
     ).toBeInTheDocument();
+    expect(
+      screen.queryByText('Changes here are visible to every visitor and reset every night.'),
+    ).not.toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'Try again' }));
+    expect(await screen.findByRole('heading', { level: 1, name: 'Person 1' })).toBeInTheDocument();
+  });
+
+  it('keeps the error and Try again when the retry fails too', async () => {
+    const failed = () => ({
+      ...adminEmployeeMock(ID, null),
+      result: undefined,
+      error: new Error('Network down'),
+    });
+    renderAt(`/admin/employees/${ID}`, [failed(), failed(), adminEmployeeMock(ID, RECORD)]);
+    await screen.findByRole('heading', { level: 1, name: "Couldn't load this employee" });
+
+    // The failed retry leaves the error page, with Try again ready for another go.
+    fireEvent.click(screen.getByRole('button', { name: 'Try again' }));
+    await waitFor(() => expect(screen.getByRole('button', { name: 'Try again' })).toBeEnabled());
+    expect(
+      await screen.findByRole('heading', { level: 1, name: "Couldn't load this employee" }),
+    ).toBeInTheDocument();
     fireEvent.click(screen.getByRole('button', { name: 'Try again' }));
     expect(await screen.findByRole('heading', { level: 1, name: 'Person 1' })).toBeInTheDocument();
   });
 });
 
 describe('Leaving with unsaved changes', () => {
+  it('passes the axe checks with the prompt open', async () => {
+    renderAt(`/admin/employees/${ID}`, [adminEmployeeMock(ID, RECORD)]);
+    await screen.findByRole('heading', { name: 'Person 1' });
+    type('Pronouns', 'they/them');
+    fireEvent.click(screen.getByRole('button', { name: 'Cancel' }));
+    await screen.findByRole('dialog', { name: 'Discard your changes?' });
+    await expectNoA11yViolations();
+  });
+
   it('asks first: Keep editing stays, Discard leaves', async () => {
     const router = renderAt(`/admin/employees/${ID}`, [adminEmployeeMock(ID, RECORD)]);
     await screen.findByRole('heading', { name: 'Person 1' });

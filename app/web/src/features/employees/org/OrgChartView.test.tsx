@@ -3,6 +3,7 @@ import type { MockLink } from '@apollo/client/testing';
 import { act, fireEvent, render, screen, within } from '@testing-library/react';
 import { createMemoryRouter, RouterProvider } from 'react-router';
 import { afterEach, describe, expect, it, vi } from 'vitest';
+import { expectNoA11yViolations } from '../../../test/a11y';
 import type { Role } from '../../../gql/graphql';
 import { createCache } from '../../../lib/apollo';
 import { addDays, companyToday } from '../../../lib/dates';
@@ -16,6 +17,7 @@ import {
 } from '../../../test/orgChart';
 import { viewerMock } from '../../../test/viewer';
 import { OrgChartView } from './OrgChartView';
+import { OrgPersonQuery } from './queries';
 
 /** The org chart at `url`, signed in as the demo person for `role`. */
 function renderAt(
@@ -178,6 +180,12 @@ describe('OrgChartView', () => {
     expect(item('Jordan Reyes').tabIndex).toBe(0);
   });
 
+  it('passes the axe checks with the tree and a person selected', async () => {
+    renderAt('/employees/org/nina');
+    await screen.findByRole('tree', { name: 'Org chart' });
+    await expectNoA11yViolations();
+  });
+
   it('selects with Enter or a click, keeping the search, and Back returns', async () => {
     const router = renderAt('/employees/org?department=design');
     await screen.findByRole('tree');
@@ -262,6 +270,8 @@ describe('OrgChartView toolbar', () => {
   });
 
   it('finds someone from a fully collapsed chart: opens their path, selects and focuses them', async () => {
+    // Beside the chart, focus stays in the tree; on a phone the person opens in a sheet.
+    wideScreen();
     const router = renderAt();
     await screen.findByRole('tree');
     fireEvent.click(button('Collapse all'));
@@ -276,6 +286,8 @@ describe('OrgChartView toolbar', () => {
   });
 
   it('finds someone chosen from the list under the box: opens their path, selects and focuses them', async () => {
+    // Beside the chart, focus stays in the tree; on a phone the person opens in a sheet.
+    wideScreen();
     const router = renderAt();
     await screen.findByRole('tree');
     fireEvent.click(button('Collapse all'));
@@ -467,6 +479,26 @@ describe('OrgChartView person card', () => {
       'Location: New York',
       'Team: Leads 8 (3 direct)',
     ]);
+  });
+
+  it("says when the card's details fail, with Retry for just those", async () => {
+    wideScreen();
+    renderAt('/employees/org/helen', {
+      mocks: [
+        orgChartMock(),
+        {
+          request: { query: OrgPersonQuery, variables: { id: 'helen' } },
+          error: new Error('Network error'),
+        },
+      ],
+    });
+    const helen = await screen.findByRole('region', { name: 'Helen Ward' });
+    expect(await within(helen).findByRole('alert')).toHaveTextContent('Couldn’t load all details.');
+    expect(factsOf(helen)).toContain('Location: Unavailable');
+
+    fireEvent.click(within(helen).getByRole('button', { name: 'Retry' }));
+    expect(await within(helen).findByText('New York')).toBeInTheDocument();
+    expect(within(helen).queryByRole('alert')).not.toBeInTheDocument();
   });
 
   it("shows a manager's facts, with their manager as a button that selects them", async () => {

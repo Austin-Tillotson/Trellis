@@ -1,0 +1,24 @@
+/* Offline-banner block: an amber note across the top of the page while there's no connection.
+   The block itself is the status region. It stays rendered (never display: none) so screen
+   readers are watching it when the message appears; empty, it has no height. */
+.offline-banner {
+  min-width: 0;
+}
+
+.offline-banner__message {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  margin: 0 0 var(--space-5);
+  padding: var(--space-2) var(--space-3);
+  border: 1px solid color-mix(in srgb, var(--warning) 40%, transparent);
+  border-radius: var(--radius-control);
+  background: var(--warning-soft);
+  color: var(--text);
+  font-size: var(--text-md);
+}
+
+.offline-banner__icon {
+  flex: none;
+  color: var(--warning);
+}

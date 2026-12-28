@@ -7,6 +7,12 @@
   box-sizing: border-box;
 }
 
+/* Keyboard focus, find-in-page and #links scroll their target clear of the sticky top bar
+   (WCAG 2.4.11), with a little room. */
+html {
+  scroll-padding-top: calc(var(--topbar-height) + var(--space-2));
+}
+
 body {
   margin: 0;
   background: var(--bg);

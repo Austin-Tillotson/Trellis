@@ -308,9 +308,6 @@ export function RequestTimeOffDialog({ open, onClose, onSent }: RequestTimeOffDi
             styles['request-time-off__summary'],
             inputKey !== null && !previewCurrent && styles['request-time-off__summary--stale'],
           )}
-          aria-live="polite"
-          aria-atomic="true"
-          aria-busy={inputKey !== null && !previewCurrent && !previewResult.error}
         >
           {counted ? (
             <>
@@ -336,6 +333,13 @@ export function RequestTimeOffDialog({ open, onClose, onSent }: RequestTimeOffDi
             </span>
           )}
         </div>
+        {/* What the summary says, announced once per settled preview. Empty while one is on its
+            way, so a screen reader never hears the new dates with the old count (3.2.3). */}
+        <p role="status" className="visually-hidden">
+          {previewCurrent && counted
+            ? `${workingDaysText(preview.days)}, ${formatDateRange(values.startDate, values.endDate, today)}, ${holidaysText(preview.holidays)}. ${formatDays(preview.remainingAfter)} ${typeLabel} left after.`
+            : ''}
+        </p>
         {previewResult.error && (
           <p className={styles['request-time-off__preview-error']}>
             Couldn't work out the cost just now. You can still submit; the request is checked when

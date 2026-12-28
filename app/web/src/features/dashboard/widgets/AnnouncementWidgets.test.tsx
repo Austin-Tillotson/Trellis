@@ -4,6 +4,7 @@ import { fireEvent, render, screen, waitFor, within } from '@testing-library/rea
 import { useState } from 'react';
 import { MemoryRouter } from 'react-router';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { expectNoA11yViolations } from '../../../test/a11y';
 import type { Role } from '../../../gql/graphql';
 import { createCache } from '../../../lib/apollo';
 import {
@@ -54,6 +55,15 @@ describe('UnreadAnnouncementsWidget', () => {
     );
     expect(tile()).toHaveAttribute('href', '/announcements?filter=unread');
     expect(region).not.toHaveAttribute('aria-busy');
+  });
+
+  it('passes the axe checks once loaded', async () => {
+    renderWidgets(<UnreadAnnouncementsWidget />, [
+      viewerMock('EMPLOYEE', 0, 2),
+      feedMock('UNREAD', { pinned: [PINNED], latest: [PLANNING] }),
+    ]);
+    await waitFor(() => expect(tile()).toHaveTextContent('Latest: Q1 planning kick-off'));
+    await expectNoA11yViolations();
   });
 
   it("says you're all caught up with nothing unread", async () => {
@@ -108,6 +118,15 @@ describe('UnreadAnnouncementsWidget', () => {
 
 describe('LatestAnnouncementsWidget', () => {
   const card = () => screen.getByRole('region', { name: 'Announcements' });
+
+  it('passes the axe checks once loaded', async () => {
+    renderWidgets(<LatestAnnouncementsWidget />, [
+      viewerMock('EMPLOYEE'),
+      feedMock('ALL', { pinned: [PINNED], latest: [PLANNING, EXPENSES] }),
+    ]);
+    await within(card()).findAllByRole('listitem');
+    await expectNoA11yViolations();
+  });
 
   it('lists up to five posts, pinned first, each opening its post', async () => {
     const latest = [PLANNING, EXPENSES, post('p-3'), post('p-4'), post('p-5')];

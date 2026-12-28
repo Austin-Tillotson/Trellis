@@ -111,6 +111,14 @@
   font-size: var(--text-sm);
 }
 
+/* The profile couldn't load: the message wraps beside its Retry button. */
+.sidebar__user-error {
+  flex: 1;
+  min-width: 0;
+  color: var(--text-3);
+  font-size: var(--text-sm);
+}
+
 .sidebar__skeleton-avatar {
   width: 28px;
   height: 28px;

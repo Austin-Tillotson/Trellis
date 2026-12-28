@@ -30,7 +30,7 @@
   flex-direction: column;
   gap: 2px;
   padding: 10px;
-  border: 1px solid var(--border);
+  border: 1px solid var(--border-control);
   border-radius: var(--radius-control);
   background: var(--surface-2);
   color: var(--text-2);
@@ -41,7 +41,7 @@
 }
 
 .radio-cards__card:hover {
-  border-color: var(--border-hover);
+  border-color: var(--border-control-hover);
 }
 
 .radio-cards__card--checked,
@@ -67,6 +67,11 @@
   font-size: var(--text-sm);
 }
 
+/* On the checked card's accent tint, muted text falls below 4.5:1, so it's a step brighter. */
+.radio-cards__card--checked .radio-cards__description {
+  color: var(--text-2);
+}
+
 .radio-cards__hint {
   margin: 0;
   color: var(--text-3);
@@ -80,7 +85,7 @@
 }
 
 .radio-cards--disabled .radio-cards__card:hover {
-  border-color: var(--border);
+  border-color: var(--border-control);
 }
 
 .radio-cards--disabled .radio-cards__card--checked:hover {

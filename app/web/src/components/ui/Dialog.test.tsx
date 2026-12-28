@@ -1,7 +1,7 @@
 // jsdom has no real modal dialogs: test/setup.ts stubs showModal() and close(), so these tests
 // cover the component's own logic. Focus trapping and the backdrop are checked in the browser.
 import { act, fireEvent, render, screen } from '@testing-library/react';
-import { useState } from 'react';
+import { type ReactNode, useState } from 'react';
 import { describe, expect, it, vi } from 'vitest';
 import { Dialog } from './Dialog';
 import { Drawer } from './Drawer';
@@ -49,6 +49,70 @@ describe('Dialog', () => {
     );
     expect(dialogElement().className).toMatch(/dialog--centred/);
     expect(dialogElement().className).toMatch(/dialog--wide/);
+  });
+
+  it('is described by the text describedBy names, and by nothing otherwise', () => {
+    const { rerender } = render(
+      <Dialog open onClose={() => undefined} title="Compose" describedBy="note">
+        <p id="note">Posts reset every night.</p>
+      </Dialog>,
+    );
+    expect(dialogElement()).toHaveAccessibleDescription('Posts reset every night.');
+    rerender(
+      <Dialog open onClose={() => undefined} title="Compose">
+        <p id="note">Posts reset every night.</p>
+      </Dialog>,
+    );
+    expect(dialogElement()).not.toHaveAttribute('aria-describedby');
+  });
+
+  describe('focus on opening', () => {
+    function renderOpen(body: ReactNode, footer?: ReactNode) {
+      render(
+        <Dialog open onClose={() => undefined} title="Question" footer={footer}>
+          {body}
+        </Dialog>,
+      );
+    }
+
+    it('starts in the first field of the body', () => {
+      renderOpen(
+        <>
+          <p>Some text</p>
+          <input aria-label="Title" />
+          <textarea aria-label="Body" />
+        </>,
+      );
+      expect(screen.getByRole('textbox', { name: 'Title' })).toHaveFocus();
+    });
+
+    it('starts on the checked radio of a group', () => {
+      renderOpen(
+        <>
+          <input type="radio" name="type" aria-label="Vacation" />
+          <input type="radio" name="type" aria-label="Sick" defaultChecked />
+        </>,
+      );
+      expect(screen.getByRole('radio', { name: 'Sick' })).toHaveFocus();
+    });
+
+    it('starts on the safe button when there is no field', () => {
+      renderOpen(
+        <p>It will be removed for everyone.</p>,
+        <>
+          <button type="button" data-dialog-cancel>
+            Cancel
+          </button>
+          <button type="button">Delete</button>
+        </>,
+      );
+      expect(screen.getByRole('button', { name: 'Cancel' })).toHaveFocus();
+    });
+
+    it('starts on Close when there is neither', () => {
+      renderOpen(<p>Details</p>);
+      expect(screen.getByRole('button', { name: 'Close' })).toHaveFocus();
+    });
   });
 
   it('renders nothing inside while closed', () => {

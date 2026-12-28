@@ -4,6 +4,7 @@ import { MockedProvider } from '@apollo/client/testing/react';
 import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { createMemoryRouter, RouterProvider } from 'react-router';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { expectNoA11yViolations } from '../../test/a11y';
 import type { Role } from '../../gql/graphql';
 import { createCache } from '../../lib/apollo';
 import {
@@ -166,6 +167,34 @@ describe('MyRequestsCard', () => {
     expect(row(/Apr 7/)).toHaveTextContent('Denied · “Release week, can we move this?”');
     // Only pending rows can be cancelled.
     expect(within(table).getAllByRole('button')).toHaveLength(1);
+  });
+
+  it('puts My requests in a box that scrolls sideways, so a wide table never widens the page', async () => {
+    renderAt('/time-off?when=all', 'EMPLOYEE', [
+      balancesMock(),
+      upcomingHolidaysMock(),
+      requestsMock('ALL', [PENDING_TRIP]),
+    ]);
+    const table = await screen.findByRole('table', { name: 'My requests' });
+    expect(table.parentElement?.className).toMatch(/data-table-scroll/);
+  });
+
+  it('passes the axe checks with balances, requests and holidays loaded', async () => {
+    renderAt('/time-off?when=all', 'EMPLOYEE', [
+      balancesMock(),
+      upcomingHolidaysMock(),
+      requestsMock('ALL', [PENDING_TRIP, APPROVED_DAY, DENIED_DAY]),
+    ]);
+    await screen.findByRole('table', { name: 'My requests' });
+    await findRow(/Dec 22, 2026/);
+    await expectNoA11yViolations();
+  });
+
+  it('passes the axe checks with the cancel dialog open', async () => {
+    renderAt('/time-off', 'EMPLOYEE', myTimeOffMocks());
+    fireEvent.click(await screen.findByRole('button', { name: /^Cancel your vacation request/ }));
+    await screen.findByRole('dialog');
+    await expectNoA11yViolations();
   });
 
   it('keeps the filter in the URL, replacing the entry', async () => {

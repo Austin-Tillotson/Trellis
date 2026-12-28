@@ -68,3 +68,12 @@
   padding: 0 10px;
   font-size: var(--text-sm);
 }
+
+/* Phones and small tablets: primary and danger actions are at least 44px tall (3.2.3). A row
+   with one in it (a dialog footer, a form footer, an approval card) matches it in its own CSS. */
+@media (max-width: 767px) {
+  .button--primary,
+  .button--danger {
+    min-height: var(--target-primary);
+  }
+}

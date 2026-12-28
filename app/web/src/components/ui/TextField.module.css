@@ -20,7 +20,7 @@
   width: 100%;
   height: var(--control-height-lg);
   padding: 0 10px;
-  border: 1px solid var(--border);
+  border: 1px solid var(--border-control);
   border-radius: var(--radius-control);
   background: var(--surface);
   color: var(--text);
@@ -29,7 +29,7 @@
 }
 
 .text-field__control:hover {
-  border-color: var(--border-hover);
+  border-color: var(--border-control-hover);
 }
 
 .text-field__control::placeholder {
@@ -42,7 +42,7 @@
 }
 
 .text-field__control:disabled:hover {
-  border-color: var(--border);
+  border-color: var(--border-control);
 }
 
 .text-field__control[aria-invalid='true'] {

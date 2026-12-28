@@ -105,3 +105,10 @@
     grid-column: 2;
   }
 }
+
+/* Below 768px Approve is 44px tall (Button); Deny matches it. */
+@media (max-width: 767px) {
+  .approval-card__actions :is(button, a) {
+    min-height: var(--target-primary);
+  }
+}

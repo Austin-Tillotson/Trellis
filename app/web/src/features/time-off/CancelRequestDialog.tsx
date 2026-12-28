@@ -79,7 +79,7 @@ export function CancelRequestDialog({ request, onClose, onCancelled }: CancelReq
           <Button onClick={onClose}>Close</Button>
         ) : (
           <>
-            <Button onClick={onClose} disabled={loading}>
+            <Button onClick={onClose} disabled={loading} data-dialog-cancel>
               Keep request
             </Button>
             <Button variant="danger" loading={loading} onClick={() => void confirm()}>

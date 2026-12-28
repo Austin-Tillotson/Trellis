@@ -4,6 +4,7 @@ import { MockedProvider } from '@apollo/client/testing/react';
 import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { createMemoryRouter, RouterProvider } from 'react-router';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { expectNoA11yViolations } from '../../test/a11y';
 import type { Role } from '../../gql/graphql';
 import { createCache } from '../../lib/apollo';
 import {
@@ -95,6 +96,16 @@ describe('AnnouncementsPage', () => {
     expect(feedLink('Holiday schedule')).not.toHaveAttribute('aria-current');
     expect(feedLink('Holiday schedule')).toHaveTextContent(/^Unread:/);
     expect(operations).not.toContain('MarkAnnouncementRead');
+  });
+
+  it('passes the axe checks with the feed and an open post', async () => {
+    renderAt('/announcements/p-holidays', [
+      demoFeedMock(),
+      postMock(PINNED.id, PINNED),
+      markReadMock(PINNED.id),
+    ]);
+    await screen.findByRole('article', { name: 'Holiday schedule' });
+    await expectNoA11yViolations();
   });
 
   it('shows each item with its dot, excerpt, author, department, age and tag', async () => {
@@ -279,6 +290,42 @@ describe('AnnouncementsPage', () => {
     expect(screen.getByRole('radio', { name: 'Unread' })).toBeInTheDocument();
     expect(feedLink('Q1 planning kick-off')).not.toHaveTextContent('Unread');
     expect(operations).toContain('MarkAllAnnouncementsRead');
+  });
+
+  it('keeps the posts and shows the error under the list when Load more fails', async () => {
+    const failedPage = { ...feedMock('ALL', { latest: [EXPENSES], after: 'c-p-planning' }) };
+    delete failedPage.result;
+    renderAt('/announcements', [
+      feedMock('ALL', { latest: [PLANNING], next: 'c-p-planning' }),
+      postMock(PLANNING.id, PLANNING),
+      { ...failedPage, error: new Error('Network error') },
+      feedMock('ALL', { latest: [EXPENSES], after: 'c-p-planning' }),
+    ]);
+    fireEvent.click(await screen.findByRole('button', { name: 'Load more' }));
+
+    expect(await screen.findByRole('alert')).toHaveTextContent("Couldn't load more announcements.");
+    expect(feedLink('Q1 planning kick-off')).toBeInTheDocument();
+
+    // Try again loads the page, and the error goes away.
+    fireEvent.click(screen.getByRole('button', { name: 'Try again' }));
+    expect(await screen.findByRole('link', { name: /New expense tool/ })).toBeInTheDocument();
+    expect(screen.queryByText("Couldn't load more announcements.")).not.toBeInTheDocument();
+  });
+
+  it('shows a failed Mark all as read beside the button, which stays for another try', async () => {
+    renderAt('/announcements', [
+      demoFeedMock(),
+      postMock(PINNED.id, PINNED),
+      { ...markAllMock(2), result: undefined, error: new Error('Network error') },
+    ]);
+    await screen.findByRole('article', { name: 'Holiday schedule' });
+    fireEvent.click(await screen.findByRole('button', { name: 'Mark all as read' }));
+
+    expect(await screen.findByRole('alert')).toHaveTextContent(
+      "Couldn't mark them as read. Try again.",
+    );
+    expect(screen.getByRole('button', { name: 'Mark all as read' })).toBeInTheDocument();
+    expect(feedLink('Q1 planning kick-off')).toHaveTextContent('Unread');
   });
 
   it('loads more latest posts under the list, then focuses the first new one', async () => {

@@ -4,6 +4,7 @@ import { MockedProvider } from '@apollo/client/testing/react';
 import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { createMemoryRouter, RouterProvider } from 'react-router';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { expectNoA11yViolations } from '../../test/a11y';
 import { createCache } from '../../lib/apollo';
 import {
   approverMock,
@@ -93,6 +94,17 @@ describe('RequestTimeOffDialog', () => {
     expect(within(dialog()).queryByRole('checkbox')).not.toBeInTheDocument();
   });
 
+  it('passes the axe checks while open', async () => {
+    renderDialog([]);
+    await screen.findByRole('dialog', { name: 'Request time off' });
+    await waitFor(() =>
+      expect(within(dialog()).getByRole('radio', { name: 'Sick' })).toHaveAccessibleDescription(
+        '6 days left',
+      ),
+    );
+    await expectNoA11yViolations();
+  });
+
   it('fills To from From, previews the cost, and names holidays and teammates who are out', async () => {
     const input = requestInput({ startDate: '2027-02-15', endDate: '2027-02-19' });
     renderDialog([
@@ -121,6 +133,14 @@ describe('RequestTimeOffDialog', () => {
     expect(dialog()).toHaveTextContent("Feb 15 – 19, 2027 · Presidents' Day isn't counted");
     expect(dialog()).toHaveTextContent('2.5 daysvacation left after');
     expect(dialog()).toHaveTextContent('Ravi Kumar is also out Feb 17 – 19, 2027.');
+    // Announced once, as one sentence, from the settled preview.
+    expect(within(dialog()).getByRole('status')).toHaveTextContent(
+      "4 working days, Feb 15 – 19, 2027, Presidents' Day isn't counted. 2.5 days vacation left after.",
+    );
+
+    // Changing a date empties it until the new preview arrives: no old count with new dates.
+    fireEvent.change(within(dialog()).getByLabelText('To'), { target: { value: '2027-02-18' } });
+    expect(within(dialog()).getByRole('status')).toBeEmptyDOMElement();
   });
 
   it('shows the preview’s problems under their fields; Submit focuses the first and sends nothing', async () => {
